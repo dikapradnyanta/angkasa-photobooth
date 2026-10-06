@@ -31,8 +31,17 @@ return [
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
-            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
+            'channel'              => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
 
+    // ─── Google OAuth (Socialite) ─────────────────────────────────
+    'google' => [
+        'client_id'     => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        // Callback URL yang sudah didaftarkan di Google Cloud Console
+        'redirect'      => env('GOOGLE_REDIRECT_URI', '/api/auth/google/callback'),
+    ],
+
 ];
+
