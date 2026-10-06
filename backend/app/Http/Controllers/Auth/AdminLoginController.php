@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\AdminUser;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Controller untuk autentikasi admin AngkasaBooth.
+ *
+ * POST /api/auth/login  — login, return Sanctum token
+ * POST /api/admin/logout — logout, revoke token aktif
+ */
+class AdminLoginController extends Controller
+{
+    /**
+     * Login admin dan kembalikan Sanctum access token.
+     *
+     * @throws ValidationException
+     */
+    public function login(Request $request): JsonResponse
+    {
+        $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        // Cari admin user yang aktif
+        $admin = AdminUser::active()
+            ->where('email', $request->email)
+            ->first();
+
+        // Validasi password
+        if (! $admin || ! Hash::check($request->password, $admin->password)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'INVALID_CREDENTIALS',
+                    'message' => 'Email atau password salah.',
+                ],
+            ], 401);
+        }
+
+        // Hapus token lama agar tidak menumpuk (opsional: bisa dipertahankan untuk multi-device)
+        $admin->tokens()->delete();
+
+        // Buat Sanctum token baru
+        $token = $admin->createToken(
+            name: 'admin-token',
+            abilities: [$admin->role], // abilities = role (admin / superadmin)
+        )->plainTextToken;
+
+        return response()->json([
+            'data' => [
+                'token' => $token,
+                'token_type' => 'Bearer',
+                'admin' => [
+                    'id' => $admin->_id,
+                    'name' => $admin->name,
+                    'email' => $admin->email,
+                    'role' => $admin->role,
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Logout — revoke token yang sedang dipakai.
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        // Hapus token yang digunakan saat ini
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'data' => [
+                'message' => 'Logout berhasil.',
+            ],
+        ]);
+    }
+}
