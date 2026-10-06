@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\PresetController;
 use App\Http\Controllers\Auth\AdminLoginController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -50,7 +51,8 @@ Route::middleware(['auth:sanctum', 'role.admin'])->prefix('admin')->group(functi
     // Route::apiResource('sessions', SessionController::class);
 
     // ── Presets management ───────────────────────────────────────
-    // Route::apiResource('presets', PresetController::class);
+    Route::apiResource('presets', PresetController::class);
+    Route::post('presets/{id}/duplicate', [PresetController::class, 'duplicate']);
 
     // ── Assets management ────────────────────────────────────────
     // Route::apiResource('assets', AssetController::class);
