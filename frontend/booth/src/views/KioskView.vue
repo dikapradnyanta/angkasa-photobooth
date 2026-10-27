@@ -484,12 +484,13 @@ const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor
 const sessionCode = ref('ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase())
 const networkHost = computed(() => {
   const hostname = window.location.hostname
-  const port = window.location.port ? `:${window.location.port}` : ''
-  // If kiosk is accessed from localhost, substitute with the WiFi adapter IP so phone scanning works
+  // If kiosk is accessed from localhost, use the WiFi adapter IP + decoration port (5175)
+  // so phones scanning QR can open the mobile editor app
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return `10.100.121.13${port || ':5173'}`
+    return `10.100.121.13:5175`
   }
-  return window.location.host
+  // In production/staging, decoration runs on same domain (different path or subdomain)
+  return window.location.hostname + ':5175'
 })
 const mobileEditorUrl = computed(() => {
   return `http://${networkHost.value}/editor?session=${sessionCode.value}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}`
