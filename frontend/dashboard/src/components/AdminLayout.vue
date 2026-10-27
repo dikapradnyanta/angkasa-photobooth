@@ -5,9 +5,7 @@
       <!-- Sidebar Brand Header -->
       <div class="p-6 border-b border-surface-container-high/60">
         <router-link to="/admin/ringkasan" class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-primary-container text-on-primary flex items-center justify-center shadow-soft-sm">
-            <span class="material-symbols-outlined text-[22px]">auto_awesome</span>
-          </div>
+          <div class="w-10 h-10 rounded-2xl bg-white border border-surface-container-high/60 shadow-soft-sm shrink-0"></div>
           <div>
             <span class="text-base font-bold text-primary tracking-tight block">Angkasa</span>
             <span class="text-[10px] uppercase font-bold text-secondary tracking-widest block -mt-0.5">Admin Studio</span>

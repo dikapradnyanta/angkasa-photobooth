@@ -8,10 +8,8 @@
     <!-- Top Terminal Kiosk Bar -->
     <header class="w-full px-8 py-5 flex items-center justify-between z-20 bg-surface-container-lowest/60 backdrop-blur-md border-b border-surface-container-high/50 shadow-soft-sm">
       <div class="flex items-center gap-3">
-        <router-link to="/" class="flex items-center gap-2 group">
-          <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-soft-sm group-hover:scale-105 transition-transform">
-            <span class="material-symbols-outlined text-[22px]">auto_awesome</span>
-          </div>
+        <router-link to="/" class="flex items-center gap-2.5 group">
+          <div class="w-10 h-10 rounded-full bg-white border border-surface-container-high/60 shadow-soft-sm group-hover:scale-105 transition-transform shrink-0"></div>
           <div>
             <span class="text-base font-bold text-primary tracking-tight block">Angkasa</span>
             <span class="text-[10px] uppercase font-bold text-secondary tracking-widest block -mt-0.5">Photostudio Kiosk</span>
