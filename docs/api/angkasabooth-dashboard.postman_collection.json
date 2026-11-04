@@ -1,0 +1,472 @@
+{
+  "info": {
+    "_postman_id": "a93108c2-208b-4a37-b992-1249fa81bc31",
+    "name": "AngkasaBooth - Admin Dashboard API (AB-3)",
+    "description": "Koleksi Postman resmi untuk Frontend dan Backend AngkasaBooth. Dilengkapi mock data normal dan data kosong (Empty State) untuk evaluasi tampilan UI dashboard, riwayat sesi, preset, dan aset.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NzAxOWYwMGY4MjM0YTFiOGM5MTAwMDEiLCJuYW1lIjoiQWRtaW4gQW5na2FzYSIsInJvbGUiOiJTdXBlciBBZG1pbiJ9.mockTokenForDevelopment",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Autentikasi Admin",
+      "item": [
+        {
+          "name": "Login Admin via Google ID Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_token\": \"eyJhbGciOiJSUzI1NiIsImtpZCI6IjEyMyJ9...google_oauth_token\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/google",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "google"]
+            },
+            "description": "Verifikasi token Google OAuth2 dan peroleh JWT token untuk admin."
+          },
+          "response": [
+            {
+              "name": "200 OK - Login Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_token\": \"valid_google_token\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/google",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "google"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"access_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NzAxOWYwMGY4MjM0YTFiOGM5MTAwMDEiLCJuYW1lIjoiQWRtaW4gQW5na2FzYSJ9.mockToken\",\n  \"token_type\": \"Bearer\",\n  \"expires_in\": 86400,\n  \"user\": {\n    \"id\": \"67019f00f8234a1b8c910001\",\n    \"name\": \"Dika Pradnyanta\",\n    \"email\": \"ikomangdikapradnyanta@gmail.com\",\n    \"role\": \"Super Admin\"\n  },\n  \"booth\": {\n    \"id\": \"6701a001f8234a1b8c911001\",\n    \"booth_id\": \"BOOTH-ATRIUM-01\",\n    \"name\": \"AngkasaBooth Grand Atrium\",\n    \"is_active\": true\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden - Email Belum Terdaftar",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_token\": \"unregistered_google_token\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/google",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["auth", "google"]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"error\",\n  \"message\": \"Akun Google Anda tidak terdaftar sebagai operator booth yang diizinkan.\",\n  \"code\": 403\n}"
+            }
+          ]
+        },
+        {
+          "name": "Logout Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Logout Berhasil",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Berhasil logout dan token dinonaktifkan\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Dashboard & Telemetri",
+      "item": [
+        {
+          "name": "GET Dashboard Summary (Normal State)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard?range=Harian",
+              "host": ["{{baseUrl}}"],
+              "path": ["dashboard"],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "Harian",
+                  "description": "Pilihan: Harian | Mingguan | Bulanan"
+                }
+              ]
+            },
+            "description": "Mengambil ringkasan pendapatan, sesi hari ini/minggu ini/bulan ini, grafik tren, dan popular presets."
+          },
+          "response": [
+            {
+              "name": "200 OK - Data Normal Terisi",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Data dashboard berhasil dimuat\",\n  \"data\": {\n    \"summary\": {\n      \"today\": { \"revenue\": 245000, \"revenue_formatted\": \"Rp 245.000\", \"sessions\": 6, \"prints\": 10, \"downloads\": 20, \"comparison_yesterday_pct\": 14.5 },\n      \"this_week\": { \"revenue\": 1475000, \"revenue_formatted\": \"Rp 1.475.000\", \"sessions\": 42, \"prints\": 68, \"downloads\": 112, \"comparison_last_week_pct\": 8.2 },\n      \"this_month\": { \"revenue\": 5890000, \"revenue_formatted\": \"Rp 5.890.000\", \"sessions\": 168, \"prints\": 284, \"downloads\": 490, \"comparison_last_month_pct\": 21.0 }\n    },\n    \"chart\": {\n      \"range\": \"Harian\",\n      \"labels\": [\"10:00\", \"12:00\", \"14:00\", \"16:00\", \"18:00\", \"20:00\", \"22:00\"],\n      \"series\": [\n        { \"label\": \"10:00\", \"sessions\": 12, \"revenue\": 420000 },\n        { \"label\": \"12:00\", \"sessions\": 28, \"revenue\": 1120000 },\n        { \"label\": \"14:00\", \"sessions\": 24, \"revenue\": 960000 },\n        { \"label\": \"16:00\", \"sessions\": 36, \"revenue\": 1440000 },\n        { \"label\": \"18:00\", \"sessions\": 52, \"revenue\": 2180000 },\n        { \"label\": \"20:00\", \"sessions\": 68, \"revenue\": 2860000 },\n        { \"label\": \"22:00\", \"sessions\": 41, \"revenue\": 1640000 }\n      ]\n    },\n    \"top_presets\": [\n      { \"id\": \"6701a5a0f8234a1b8c912001\", \"name\": \"Twin Classic Strips (2x3)\", \"category\": \"Photostrip\", \"count\": 48, \"percentage\": 46.2, \"revenue\": 1680000, \"revenue_formatted\": \"Rp 1.680.000\", \"color\": \"#8E8AE0\" },\n      { \"id\": \"6701a5a0f8234a1b8c912002\", \"name\": \"Quad Grid 4-Cut\", \"category\": \"Grid Photo\", \"count\": 32, \"percentage\": 30.8, \"revenue\": 1440000, \"revenue_formatted\": \"Rp 1.440.000\", \"color\": \"#ABA7FF\" }\n    ],\n    \"kiosk_telemetry\": {\n      \"booth_id\": \"BOOTH-ATRIUM-01\",\n      \"is_online\": true,\n      \"hardware\": {\n        \"camera\": { \"status\": \"Optimal\", \"name\": \"Canon EOS M50 Mark II\", \"fps\": 60, \"resolution\": \"4K UHD\" },\n        \"printer\": { \"status\": \"Siap Cetak\", \"name\": \"DNP DS-RX1HS\", \"paper_remaining\": 412, \"total_capacity\": 700 },\n        \"payment\": { \"status\": \"Aktif Terhubung\", \"gateway\": \"QRIS Midtrans (Sandbox)\", \"ping_ms\": 18 }\n      }\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET Dashboard Summary (Data Kosong / Empty State)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard?range=Harian&empty=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["dashboard"],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "Harian"
+                },
+                {
+                  "key": "empty",
+                  "value": "true",
+                  "description": "Simulasi keadaan bilik foto belum ada transaksi sama sekali"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Response Kosong Valid (Empty State)",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Data dashboard berhasil dimuat (Data Kosong)\",\n  \"data\": {\n    \"summary\": {\n      \"today\": { \"revenue\": 0, \"revenue_formatted\": \"Rp 0\", \"sessions\": 0, \"prints\": 0, \"downloads\": 0, \"comparison_yesterday_pct\": 0 },\n      \"this_week\": { \"revenue\": 0, \"revenue_formatted\": \"Rp 0\", \"sessions\": 0, \"prints\": 0, \"downloads\": 0, \"comparison_last_week_pct\": 0 },\n      \"this_month\": { \"revenue\": 0, \"revenue_formatted\": \"Rp 0\", \"sessions\": 0, \"prints\": 0, \"downloads\": 0, \"comparison_last_month_pct\": 0 }\n    },\n    \"chart\": {\n      \"range\": \"Harian\",\n      \"metric\": \"sessions\",\n      \"labels\": [],\n      \"series\": []\n    },\n    \"top_presets\": [],\n    \"kiosk_telemetry\": {\n      \"booth_id\": \"BOOTH-ATRIUM-01\",\n      \"is_online\": true,\n      \"hardware\": {\n        \"camera\": { \"status\": \"Standby\", \"name\": \"Canon EOS M50 Mark II\", \"fps\": 0, \"resolution\": \"4K UHD\" },\n        \"printer\": { \"status\": \"Siap Cetak\", \"name\": \"DNP DS-RX1HS\", \"paper_remaining\": 700, \"total_capacity\": 700 },\n        \"payment\": { \"status\": \"Aktif Terhubung\", \"gateway\": \"QRIS Midtrans (Sandbox)\", \"ping_ms\": 22 }\n      }\n    },\n    \"recent_sessions\": []\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET Booth Hardware Telemetry",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booths/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["booths", "me"]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Telemetri Hardware",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"booth_id\": \"BOOTH-ATRIUM-01\",\n    \"name\": \"AngkasaBooth Grand Atrium\",\n    \"location\": \"Grand Atrium, Lantai GF - Mall Living World\",\n    \"is_online\": true,\n    \"screen_timeout_seconds\": 120,\n    \"hardware_telemetry\": {\n      \"camera\": { \"status\": \"Optimal\", \"name\": \"Canon EOS M50 Mark II\", \"fps\": 60, \"resolution\": \"4K UHD\" },\n      \"printer\": { \"status\": \"Siap Cetak\", \"name\": \"DNP DS-RX1HS\", \"paper_remaining\": 412, \"total_capacity\": 700 },\n      \"payment_gateway\": { \"status\": \"Aktif Terhubung\", \"gateway\": \"QRIS Midtrans (Sandbox)\", \"ping_ms\": 18 }\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03. Riwayat Sesi & Invoices",
+      "item": [
+        {
+          "name": "GET Sessions List (Search, Filter, Pagination)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions?page=1&limit=10&status=Semua&search=",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "Semua" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Riwayat Sesi Normal",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"data\": [\n    {\n      \"id\": \"SES-20261025-089\",\n      \"customer_name\": \"Nadia & Farhan\",\n      \"preset\": { \"id\": \"6701a5a0f8234a1b8c912001\", \"name\": \"Twin Classic Strips (2x3)\", \"category\": \"Photostrip\", \"poses\": 3, \"prints\": 2 },\n      \"created_at_formatted\": \"25 Okt 2026, 01:42 WIB\",\n      \"amount\": 35000,\n      \"payment\": { \"method\": \"QRIS BCA\", \"status\": \"PAID\" },\n      \"status\": \"COMPLETED\",\n      \"status_label\": \"Lunas\",\n      \"print_status\": \"Tercetak (2/2)\",\n      \"download_count\": 3\n    }\n  ],\n  \"meta\": {\n    \"current_page\": 1,\n    \"per_page\": 10,\n    \"total\": 6,\n    \"total_pages\": 1\n  }\n}"
+            },
+            {
+              "name": "200 OK - Data Sesi Kosong (Empty State)",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Daftar sesi kosong (Data Kosong)\",\n  \"data\": [],\n  \"meta\": {\n    \"current_page\": 1,\n    \"per_page\": 10,\n    \"total\": 0,\n    \"total_pages\": 0\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET Session Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/SES-20261025-089",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", "SES-20261025-089"]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Detail Sesi",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"id\": \"SES-20261025-089\",\n    \"customer_name\": \"Nadia & Farhan\",\n    \"status\": \"COMPLETED\",\n    \"status_label\": \"Lunas\",\n    \"pricing\": { \"base_price\": 35000, \"total_amount\": 35000, \"formatted_total\": \"Rp 35.000\" },\n    \"payment\": { \"method\": \"QRIS BCA\", \"status\": \"PAID\", \"amount\": 35000, \"paid_at\": \"2026-10-25T01:43:12+07:00\" },\n    \"print_job\": { \"status\": \"PRINTED\", \"copies\": 2 },\n    \"photos\": [\n      { \"pose_index\": 1, \"raw_photo_url\": \"https://res.cloudinary.com/angkasabooth/image/upload/v1729824101/sessions/SES-089-pose1.jpg\" },\n      { \"pose_index\": 2, \"raw_photo_url\": \"https://res.cloudinary.com/angkasabooth/image/upload/v1729824108/sessions/SES-089-pose2.jpg\" },\n      { \"pose_index\": 3, \"raw_photo_url\": \"https://res.cloudinary.com/angkasabooth/image/upload/v1729824115/sessions/SES-089-pose3.jpg\" }\n    ],\n    \"tokens\": {\n      \"decoration_token\": \"dec_89a19c72f1023a890123\",\n      \"share_token\": \"shr_99a8b7c6d5e4f3a2b101\",\n      \"download_count\": 3\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Create Session Baru (Snapshot Preset)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preset_id\": \"6701a5a0f8234a1b8c912001\",\n  \"customer_name\": \"Nadia & Farhan\",\n  \"price_override\": 30000,\n  \"price_note\": \"Diskon Promo Pelajar\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions"]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - Sesi Baru Berhasil Dimulai",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"id\": \"6701a91cf8234a1b8c913089\",\n    \"session_code\": \"SES-20261025-089\",\n    \"status\": \"CAPTURING\",\n    \"decoration_token\": \"dec_89a19c72f1023a890123\",\n    \"decoration_expires_at\": \"2026-10-25T02:12:00Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PATCH Update Status Sesi",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sessions/SES-20261025-089/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", "SES-20261025-089", "status"]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Status Diubah",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Status sesi berhasil diubah menjadi PAID\",\n  \"data\": {\n    \"id\": \"SES-20261025-089\",\n    \"status\": \"PAID\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04. Presets (Katalog Paket Foto)",
+      "item": [
+        {
+          "name": "GET List Presets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/presets?category=Semua",
+              "host": ["{{baseUrl}}"],
+              "path": ["presets"],
+              "query": [
+                { "key": "category", "value": "Semua" }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Daftar Preset",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"data\": [\n    {\n      \"id\": \"6701a5a0f8234a1b8c912001\",\n      \"code\": \"P01\",\n      \"name\": \"Twin Classic Strips (2x3)\",\n      \"category\": \"Photostrip\",\n      \"active\": true,\n      \"pricing_config\": { \"session_price\": 35000, \"free_prints_included\": 2 },\n      \"layout_config\": { \"strip_format\": \"2x3\", \"poses_per_session\": 3 }\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Create Preset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Retro Vintage 3-Cut\",\n  \"category\": \"Photostrip\",\n  \"description\": \"Tampilan bernuansa hangat vintage 90an\",\n  \"active\": true,\n  \"layout_config\": {\n    \"strip_format\": \"1x3\",\n    \"countdown_seconds\": 5,\n    \"poses_per_session\": 3\n  },\n  \"pricing_config\": {\n    \"session_price\": 35000,\n    \"print_price_per_copy\": 10000,\n    \"free_prints_included\": 2\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/presets",
+              "host": ["{{baseUrl}}"],
+              "path": ["presets"]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - Preset Berhasil Dibuat",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Preset baru berhasil ditambahkan\",\n  \"data\": {\n    \"id\": \"6701a5a0f8234a1b8c912005\",\n    \"name\": \"Retro Vintage 3-Cut\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05. Assets (Frames & Stickers)",
+      "item": [
+        {
+          "name": "GET List Assets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assets",
+              "host": ["{{baseUrl}}"],
+              "path": ["assets"]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Daftar Frame & Stiker",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"frames\": [\n      { \"id\": \"6701a711f8234a1b8c913001\", \"name\": \"Lavender Ethereal Wave\", \"category\": \"Pastel Minimal\", \"uses_count\": 842, \"active\": true }\n    ],\n    \"stickers\": [\n      { \"id\": \"6701a822f8234a1b8c913101\", \"name\": \"Sparkle Star Periwinkle\", \"category\": \"Sparkles\", \"uses_count\": 3210, \"active\": true }\n    ]\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

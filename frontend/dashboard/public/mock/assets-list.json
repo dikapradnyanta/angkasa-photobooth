@@ -1,0 +1,136 @@
+{
+  "status": "success",
+  "message": "Daftar aset berhasil diambil",
+  "data": {
+    "frames": [
+      {
+        "id": "6701a711f8234a1b8c913001",
+        "code": "F01",
+        "name": "Lavender Ethereal Wave",
+        "type": "frame",
+        "category": "Pastel Minimal",
+        "uses_count": 842,
+        "active": true,
+        "format": "svg",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800001/assets/frames/frame_lavender_wave.svg",
+        "thumbnail_url": "https://res.cloudinary.com/angkasabooth/image/upload/w_200/assets/frames/frame_lavender_wave.svg"
+      },
+      {
+        "id": "6701a711f8234a1b8c913002",
+        "code": "F02",
+        "name": "Y2K Cyber Chrome Star",
+        "type": "frame",
+        "category": "Trendy Y2K",
+        "uses_count": 1205,
+        "active": true,
+        "format": "svg",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800002/assets/frames/frame_y2k_chrome.svg",
+        "thumbnail_url": "https://res.cloudinary.com/angkasabooth/image/upload/w_200/assets/frames/frame_y2k_chrome.svg"
+      },
+      {
+        "id": "6701a711f8234a1b8c913003",
+        "code": "F03",
+        "name": "Soft Cream Vintage Film",
+        "type": "frame",
+        "category": "Vintage",
+        "uses_count": 620,
+        "active": true,
+        "format": "svg",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800003/assets/frames/frame_vintage_film.svg",
+        "thumbnail_url": "https://res.cloudinary.com/angkasabooth/image/upload/w_200/assets/frames/frame_vintage_film.svg"
+      },
+      {
+        "id": "6701a711f8234a1b8c913004",
+        "code": "F04",
+        "name": "Midnight Indigo Geometric",
+        "type": "frame",
+        "category": "Modern Dark",
+        "uses_count": 490,
+        "active": true,
+        "format": "svg",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800004/assets/frames/frame_indigo_geom.svg",
+        "thumbnail_url": "https://res.cloudinary.com/angkasabooth/image/upload/w_200/assets/frames/frame_indigo_geom.svg"
+      },
+      {
+        "id": "6701a711f8234a1b8c913005",
+        "code": "F05",
+        "name": "Sweet Daisy Pastel Spring",
+        "type": "frame",
+        "category": "Cute & Floral",
+        "uses_count": 774,
+        "active": true,
+        "format": "svg",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800005/assets/frames/frame_daisy_spring.svg",
+        "thumbnail_url": "https://res.cloudinary.com/angkasabooth/image/upload/w_200/assets/frames/frame_daisy_spring.svg"
+      }
+    ],
+    "stickers": [
+      {
+        "id": "6701a822f8234a1b8c913101",
+        "code": "S01",
+        "name": "Sparkle Star Periwinkle",
+        "type": "sticker",
+        "category": "Sparkles",
+        "uses_count": 3210,
+        "active": true,
+        "icon": "auto_awesome",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800101/assets/stickers/sparkle_star.svg"
+      },
+      {
+        "id": "6701a822f8234a1b8c913102",
+        "code": "S02",
+        "name": "Heart Ribbon Candy",
+        "type": "sticker",
+        "category": "Romantic",
+        "uses_count": 2840,
+        "active": true,
+        "icon": "favorite",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800102/assets/stickers/heart_ribbon.svg"
+      },
+      {
+        "id": "6701a822f8234a1b8c913103",
+        "code": "S03",
+        "name": "Y2K Flame Acid",
+        "type": "sticker",
+        "category": "Retro Y2K",
+        "uses_count": 1980,
+        "active": true,
+        "icon": "local_fire_department",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800103/assets/stickers/y2k_flame.svg"
+      },
+      {
+        "id": "6701a822f8234a1b8c913104",
+        "code": "S04",
+        "name": "Cute Bunny & Kitty",
+        "type": "sticker",
+        "category": "Cute Emoticons",
+        "uses_count": 2450,
+        "active": true,
+        "icon": "pets",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800104/assets/stickers/cute_bunny.svg"
+      },
+      {
+        "id": "6701a822f8234a1b8c913105",
+        "code": "S05",
+        "name": "Vintage Camera Lens",
+        "type": "sticker",
+        "category": "Accessories",
+        "uses_count": 1420,
+        "active": true,
+        "icon": "photo_camera",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800105/assets/stickers/vintage_lens.svg"
+      },
+      {
+        "id": "6701a822f8234a1b8c913106",
+        "code": "S06",
+        "name": "Music Melody Groove",
+        "type": "sticker",
+        "category": "Fun Vibes",
+        "uses_count": 1110,
+        "active": true,
+        "icon": "music_note",
+        "url": "https://res.cloudinary.com/angkasabooth/image/upload/v1729800106/assets/stickers/music_note.svg"
+      }
+    ]
+  }
+}
