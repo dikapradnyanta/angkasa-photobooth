@@ -1,0 +1,30 @@
+version: "3.9"
+
+# ============================================================
+# AngkasaBooth — Docker Compose (Staging Override)
+# Gunakan dengan: docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d
+# ============================================================
+
+services:
+  app:
+    build:
+      target: production
+    container_name: angkasabooth_app_staging
+    restart: always
+    environment:
+      - APP_ENV=staging
+      - APP_DEBUG=false
+      - PHP_OPCACHE_ENABLE=1
+    volumes:
+      # Staging: tidak mount source code (gunakan image)
+      - vendor_data:/var/www/html/vendor
+
+  nginx:
+    container_name: angkasabooth_nginx_staging
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/staging.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
