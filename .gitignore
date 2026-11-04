@@ -6,9 +6,14 @@
 .env
 .env.*
 !.env.example
+!.env.ci
 *.pem
 *.key
 *.p12
+
+# ---- Temp / local dirs ----
+laravel-tmp/
+
 
 # ---- Laravel (backend/) ----
 backend/vendor/

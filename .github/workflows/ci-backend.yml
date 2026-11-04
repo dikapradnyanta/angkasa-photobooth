@@ -17,10 +17,16 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
+      # MongoDB lokal untuk CI (bukan Atlas) — digunakan oleh .env.ci
       mongodb:
         image: mongo:7
         ports:
           - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     defaults:
       run:
@@ -30,10 +36,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup PHP 8.3
+      - name: Setup PHP 8.4
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: mongodb, mbstring, xml, curl, zip
           coverage: xdebug
 
@@ -47,7 +53,7 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
-      - name: Copy .env
+      - name: Copy .env.ci
         run: cp .env.ci .env
 
       - name: Generate app key
@@ -76,12 +82,17 @@ jobs:
           username: ${{ secrets.STAGING_USER }}
           key: ${{ secrets.STAGING_SSH_KEY }}
           script: |
-            cd /var/www/angkasabooth/backend
+            cd /var/www/angkasabooth
             git pull origin staging
-            composer install --no-interaction --prefer-dist --optimize-autoloader
-            php artisan migrate --force
-            php artisan config:cache
-            php artisan route:cache
-            php artisan optimize
-            sudo systemctl restart php8.3-fpm
-            echo "✅ Staging backend deployed"
+
+            # Rebuild dan restart containers
+            docker compose -f docker-compose.yml -f docker-compose.staging.yml pull
+            docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d --build --remove-orphans
+
+            # Laravel post-deploy
+            docker compose exec app php artisan config:cache
+            docker compose exec app php artisan route:cache
+            docker compose exec app php artisan view:cache
+            docker compose exec app php artisan optimize
+
+            echo "✅ Staging backend deployed via Docker"

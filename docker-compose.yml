@@ -1,0 +1,54 @@
+version: "3.9"
+
+# ============================================================
+# AngkasaBooth — Docker Compose (Local Development)
+# MongoDB Atlas digunakan sebagai remote database.
+# Container ini hanya untuk service lokal: PHP-FPM + Nginx.
+# ============================================================
+
+services:
+  # ─── PHP-FPM (Laravel) ───────────────────────────────────
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: angkasabooth_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+      - vendor_data:/var/www/html/vendor
+    environment:
+      - APP_ENV=${APP_ENV:-local}
+      - PHP_OPCACHE_ENABLE=0
+    env_file:
+      - ./backend/.env
+    networks:
+      - angkasabooth_network
+    depends_on: []
+
+  # ─── Nginx Web Server ────────────────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: angkasabooth_nginx
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - angkasabooth_network
+    depends_on:
+      - app
+
+# ─── Volumes ─────────────────────────────────────────────
+volumes:
+  vendor_data:
+    driver: local
+
+# ─── Networks ────────────────────────────────────────────
+networks:
+  angkasabooth_network:
+    driver: bridge
