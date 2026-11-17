@@ -25,7 +25,15 @@ class CloudinaryStorageService implements StorageInterface
         $this->apiKey = (string) ($config['api_key'] ?? '');
         $this->apiSecret = (string) ($config['api_secret'] ?? '');
         $this->secure = (bool) ($config['secure'] ?? true);
+    }
 
+    /**
+     * Validasi dilakukan saat dipakai (bukan di constructor) agar container
+     * tetap bisa me-resolve service ini saat boot (mis. package:discover di CI
+     * ketika .env belum ada).
+     */
+    private function ensureConfigured(): void
+    {
         if ($this->cloudName === '' || $this->apiKey === '' || $this->apiSecret === '') {
             throw new RuntimeException('Konfigurasi Cloudinary belum lengkap.');
         }
@@ -33,6 +41,8 @@ class CloudinaryStorageService implements StorageInterface
 
     public function upload(UploadedFile $file, array $options = []): array
     {
+        $this->ensureConfigured();
+
         $resourceType = $options['resource_type'] ?? 'image';
         $endpoint = sprintf(
             'https://api.cloudinary.com/v1_1/%s/%s/upload',
@@ -88,6 +98,8 @@ class CloudinaryStorageService implements StorageInterface
 
     public function delete(string $publicId, array $options = []): bool
     {
+        $this->ensureConfigured();
+
         $resourceType = $options['resource_type'] ?? 'image';
         $endpoint = sprintf(
             'https://api.cloudinary.com/v1_1/%s/%s/destroy',
