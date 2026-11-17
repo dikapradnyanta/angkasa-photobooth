@@ -38,7 +38,7 @@ class Session extends MongoModel
 
     protected $connection = 'mongodb';
 
-    protected $collection = 'sessions';
+    protected $collection = 'photo_sessions';
 
     protected $fillable = [
         'session_number',
@@ -53,6 +53,7 @@ class Session extends MongoModel
         'payment_id',
         'started_at',
         'completed_at',
+        'share_link_expires_at',  // TTL tautan unduh foto (default 24 jam dari completed_at)
     ];
 
     protected $attributes = [
@@ -70,6 +71,7 @@ class Session extends MongoModel
             'decoration_data' => 'array',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
+            'share_link_expires_at' => 'datetime',
         ];
     }
 
@@ -78,6 +80,20 @@ class Session extends MongoModel
 
     /** Status yang masih bisa diakses client */
     const ACCESSIBLE_STATUSES = ['ACTIVE', 'CAPTURING', 'DECORATING'];
+
+    /**
+     * State machine: transisi status yang diizinkan.
+     * Key = status saat ini, Value = array status tujuan yang boleh.
+     */
+    const ALLOWED_TRANSITIONS = [
+        'PENDING' => ['ACTIVE', 'CANCELLED', 'EXPIRED'],
+        'ACTIVE' => ['CAPTURING', 'CANCELLED', 'EXPIRED'],
+        'CAPTURING' => ['DECORATING', 'CANCELLED'],
+        'DECORATING' => ['DONE', 'CANCELLED'],
+        'DONE' => [],       // terminal
+        'EXPIRED' => [],       // terminal
+        'CANCELLED' => [],       // terminal
+    ];
 
     /**
      * Scope: cari sesi berdasarkan share_token (digunakan middleware EnsureClientToken).
@@ -106,6 +122,47 @@ class Session extends MongoModel
         return in_array($this->status, ['DONE', 'EXPIRED', 'CANCELLED']);
     }
 
+    /**
+     * Apakah transisi ke status baru diizinkan oleh state machine?
+     */
+    public function canTransitionTo(string $newStatus): bool
+    {
+        $allowed = self::ALLOWED_TRANSITIONS[$this->status] ?? [];
+
+        return in_array($newStatus, $allowed);
+    }
+
+    /**
+     * Lakukan transisi status dengan validasi state machine.
+     * Lempar exception jika transisi tidak valid.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function transitionTo(string $newStatus): void
+    {
+        if (! in_array($newStatus, self::STATUSES)) {
+            throw new \InvalidArgumentException("Status '{$newStatus}' tidak valid.");
+        }
+
+        if (! $this->canTransitionTo($newStatus)) {
+            throw new \InvalidArgumentException(
+                "Transisi dari '{$this->status}' ke '{$newStatus}' tidak diizinkan."
+            );
+        }
+
+        $this->status = $newStatus;
+
+        // Set timestamp otomatis berdasarkan status baru
+        match ($newStatus) {
+            'ACTIVE' => $this->started_at = now(),
+            'DONE' => (function () {
+                $this->completed_at = now();
+                $this->activateShareLink(); // aktifkan tautan unduh 24 jam
+            })(),
+            default => null,
+        };
+    }
+
     /** Jumlah foto yang sudah diambil */
     public function photoCount(): int
     {
@@ -118,5 +175,51 @@ class Session extends MongoModel
         $photos = $this->photos ?? [];
         $photos[] = array_merge($photo, ['taken_at' => now()->toIso8601String()]);
         $this->update(['photos' => $photos]);
+    }
+
+    // ─── Share Link (AB-15) ───────────────────────────────────────────────────
+
+    /** Durasi default tautan unduh foto dalam jam */
+    const SHARE_LINK_TTL_HOURS = 24;
+
+    /**
+     * Aktifkan tautan unduh foto saat sesi selesai (DONE).
+     * Set share_link_expires_at ke completed_at + 24 jam.
+     *
+     * @param  int  $hours  Durasi aktif dalam jam (default 24)
+     */
+    public function activateShareLink(int $hours = self::SHARE_LINK_TTL_HOURS): void
+    {
+        $base = $this->completed_at ?? now();
+        $this->share_link_expires_at = $base->copy()->addHours($hours);
+    }
+
+    /**
+     * Apakah tautan unduh foto masih valid (belum expired)?
+     * Harus DONE dan share_link_expires_at > sekarang.
+     */
+    public function isShareLinkValid(): bool
+    {
+        if ($this->status !== 'DONE') {
+            return false;
+        }
+
+        if (! $this->share_link_expires_at) {
+            return false;
+        }
+
+        return $this->share_link_expires_at->isFuture();
+    }
+
+    /**
+     * Apakah tautan unduh foto sudah expired?
+     */
+    public function isShareLinkExpired(): bool
+    {
+        if (! $this->share_link_expires_at) {
+            return true;
+        }
+
+        return $this->share_link_expires_at->isPast();
     }
 }

@@ -5,9 +5,12 @@ use Illuminate\Support\Facades\Schema;
 use MongoDB\Laravel\Schema\Blueprint;
 
 /**
- * Index migration untuk koleksi `sessions`.
+ * Index migration untuk koleksi `photo_sessions`.
  *
- * Sessions adalah koleksi paling sering di-query — index sangat penting.
+ * Nama koleksi `photo_sessions` (bukan `sessions`) untuk menghindari konflik
+ * dengan koleksi `sessions` bawaan Laravel (HTTP session driver).
+ *
+ * photo_sessions adalah koleksi paling sering di-query — index sangat penting.
  */
 return new class extends Migration
 {
@@ -15,7 +18,7 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::connection('mongodb')->table('sessions', function (Blueprint $collection) {
+        Schema::connection('mongodb')->table('photo_sessions', function (Blueprint $collection) {
             // share_token harus unik — dipakai EnsureClientToken middleware
             $collection->unique('share_token');
 
@@ -46,7 +49,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::connection('mongodb')->table('sessions', function (Blueprint $collection) {
+        Schema::connection('mongodb')->table('photo_sessions', function (Blueprint $collection) {
             $collection->dropIndex(['share_token' => 1]);
             $collection->dropIndex(['session_number' => 1]);
             $collection->dropIndex(['kiosk_id' => 1, 'status' => 1]);

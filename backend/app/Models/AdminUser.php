@@ -5,9 +5,9 @@ namespace App\Models;
 use Carbon\Carbon;
 use Database\Factories\AdminUserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use MongoDB\Laravel\Auth\User as Authenticatable;
 
 /**
  * Model AdminUser — pengguna yang bisa login ke sistem admin AngkasaBooth.

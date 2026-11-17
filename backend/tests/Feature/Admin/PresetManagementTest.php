@@ -4,11 +4,11 @@ namespace Tests\Feature\Admin;
 
 use App\Models\AdminUser;
 use App\Models\Preset;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\RefreshMongoDatabase;
 use Tests\TestCase;
 
 /**
@@ -35,7 +35,7 @@ use Tests\TestCase;
 #[Group('fr-002')]
 class PresetManagementTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshMongoDatabase;
 
     /** Admin yang digunakan untuk semua test yang butuh auth. */
     private AdminUser $admin;
@@ -215,10 +215,14 @@ class PresetManagementTest extends TestCase
     #[DataProvider('invalidPresetPayloadProvider')]
     public function create_preset_validates_required_fields(array $payload, string $field): void
     {
+        // Kasus slug tidak unik membutuhkan preset dengan slug tersebut
+        if ($field === 'slug') {
+            Preset::factory()->create(['slug' => 'existing-slug']);
+        }
+
         $response = $this->postJson('/api/admin/presets', $payload);
 
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors([$field]);
+        $this->assertValidationError($response, $field);
     }
 
     public static function invalidPresetPayloadProvider(): array
@@ -329,8 +333,7 @@ class PresetManagementTest extends TestCase
             'slug' => 'taken-slug',
         ]);
 
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['slug']);
+        $this->assertValidationError($response, 'slug');
     }
 
     #[Test]
@@ -521,10 +524,12 @@ class PresetManagementTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Karena kelas ini mendefinisikan setUp sendiri, trait RefreshMongoDatabase
+        // tidak otomatis menjalankan pembersihan koleksi. Panggil eksplisit.
+        $this->clearMongoCollections();
+
         $this->admin = AdminUser::factory()->create();
         Sanctum::actingAs($this->admin);
-
-        // Buat preset dengan slug 'existing-slug' untuk DataProvider test
-        Preset::factory()->create(['slug' => 'existing-slug']);
     }
 }

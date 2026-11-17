@@ -5,9 +5,9 @@ namespace Tests\Feature\Auth;
 use App\Models\AdminUser;
 use App\Models\Session;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\RefreshMongoDatabase;
 use Tests\TestCase;
 
 /**
@@ -20,7 +20,7 @@ use Tests\TestCase;
  */
 class AccessIsolationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshMongoDatabase;
 
     // =========================================================================
     // ADMIN ENDPOINT TESTS

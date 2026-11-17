@@ -23,7 +23,7 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <!-- MongoDB Atlas untuk testing (gunakan .env.ci di CI, .env lokal di dev) -->
+        <!-- MongoDB untuk testing: gunakan .env.ci di CI, .env lokal di dev -->
         <env name="DB_CONNECTION" value="mongodb"/>
         <env name="MONGODB_URI" value="mongodb://localhost:27017"/>
         <env name="MONGODB_DATABASE" value="angkasabooth_test"/>

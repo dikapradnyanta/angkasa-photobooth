@@ -7,6 +7,7 @@ use Database\Factories\CounterFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use MongoDB\BSON\UTCDateTime;
 use MongoDB\Collection;
+use MongoDB\Laravel\Connection;
 use MongoDB\Laravel\Eloquent\Model as MongoModel;
 use MongoDB\Operation\FindOneAndUpdate;
 
@@ -62,8 +63,11 @@ class Counter extends MongoModel
      */
     public static function nextVal(string $name, int $start = 1): int
     {
+        /** @var Connection $connection */
+        $connection = (new static)->getConnection();
+
         /** @var Collection $collection */
-        $collection = (new static)->getCollection();
+        $collection = $connection->getCollection('counters');
 
         $result = $collection->findOneAndUpdate(
             ['name' => $name],

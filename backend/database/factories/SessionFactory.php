@@ -18,14 +18,23 @@ class SessionFactory extends Factory
     public function definition(): array
     {
         return [
-            'kiosk_id'        => (string) Str::uuid(),
-            'preset_id'       => (string) Str::uuid(),
-            'share_token'     => Str::random(32),
-            'status'          => 'ACTIVE',
-            'amount_idr'      => $this->faker->numberBetween(25000, 100000),
-            'photos'          => [],
+            'session_number' => $this->faker->unique()->numberBetween(1, 999999),
+            'kiosk_id' => (string) Str::uuid(),
+            'preset_id' => (string) Str::uuid(),
+            'share_token' => Str::random(32),
+            'status' => 'ACTIVE',
+            'amount_idr' => $this->faker->numberBetween(25000, 100000),
+            'photos' => [],
             'decoration_data' => [],
         ];
+    }
+
+    /**
+     * State: sesi baru dibuat, belum dimulai.
+     */
+    public function pending(): static
+    {
+        return $this->state(['status' => 'PENDING']);
     }
 
     /**
@@ -33,7 +42,15 @@ class SessionFactory extends Factory
      */
     public function active(): static
     {
-        return $this->state(['status' => 'ACTIVE']);
+        return $this->state(['status' => 'ACTIVE', 'started_at' => now()]);
+    }
+
+    /**
+     * State: sesi sedang mengambil foto.
+     */
+    public function capturing(): static
+    {
+        return $this->state(['status' => 'CAPTURING', 'started_at' => now()]);
     }
 
     /**
@@ -41,15 +58,33 @@ class SessionFactory extends Factory
      */
     public function decorating(): static
     {
-        return $this->state(['status' => 'DECORATING']);
+        return $this->state(['status' => 'DECORATING', 'started_at' => now()]);
     }
 
     /**
-     * State: sesi sudah selesai.
+     * State: sesi sudah selesai, tautan unduh masih aktif (belum expired).
      */
     public function done(): static
     {
-        return $this->state(['status' => 'DONE']);
+        return $this->state([
+            'status' => 'DONE',
+            'started_at' => now()->subMinutes(30),
+            'completed_at' => now(),
+            'share_link_expires_at' => now()->addHours(24),
+        ]);
+    }
+
+    /**
+     * State: sesi DONE tapi tautan unduh sudah expired (> 24 jam).
+     */
+    public function doneExpired(): static
+    {
+        return $this->state([
+            'status' => 'DONE',
+            'started_at' => now()->subHours(30),
+            'completed_at' => now()->subHours(25),
+            'share_link_expires_at' => now()->subHours(1), // sudah expired
+        ]);
     }
 
     /**

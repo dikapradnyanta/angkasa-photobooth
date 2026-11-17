@@ -22,9 +22,11 @@ use Symfony\Component\HttpFoundation\Response;
  *   ATAU query param: ?share_token=<token>
  *
  * Response:
- *   401 — jika token tidak ada
- *   403 — jika token tidak valid / sesi tidak ditemukan
- *   410 Gone — jika sesi sudah expired atau cancelled
+ *   401 — jika token tidak ada (TOKEN_MISSING)
+ *   403 — jika token tidak valid / sesi tidak ditemukan (TOKEN_INVALID)
+ *   410 Gone — jika sesi tidak bisa diakses:
+ *              - SESSION_NOT_STARTED : status PENDING (sesi belum dimulai)
+ *              - SESSION_ENDED       : status DONE / EXPIRED / CANCELLED
  */
 class EnsureClientToken
 {
@@ -55,12 +57,19 @@ class EnsureClientToken
             ], Response::HTTP_FORBIDDEN);
         }
 
-        // Cek apakah sesi masih bisa diakses
-        if (in_array($session->status, ['EXPIRED', 'CANCELLED'])) {
+        // Cek apakah sesi masih bisa diakses oleh client.
+        // Terminal states (DONE, EXPIRED, CANCELLED) → 410 Gone
+        // PENDING → sesi belum dimulai, belum bisa diakses client
+        if (! $session->isAccessible()) {
+            $code = $session->isTerminal() ? 'SESSION_ENDED' : 'SESSION_NOT_STARTED';
+            $message = $session->isTerminal()
+                ? 'Sesi sudah berakhir dan tidak bisa diakses.'
+                : 'Sesi belum dimulai.';
+
             return response()->json([
                 'error' => [
-                    'code' => 'SESSION_ENDED',
-                    'message' => 'Sesi sudah berakhir dan tidak bisa diakses.',
+                    'code' => $code,
+                    'message' => $message,
                 ],
             ], Response::HTTP_GONE);
         }
