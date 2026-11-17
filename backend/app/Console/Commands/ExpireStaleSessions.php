@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Schedule: setiap jam (atau lebih sering sesuai kebutuhan)
  */
-class ExpirestaleSessions extends Command
+class ExpireStaleSessions extends Command
 {
     protected $signature = 'sessions:expire-stale
         {--pending-ttl=30  : Menit batas waktu sesi PENDING (default: 30)}
