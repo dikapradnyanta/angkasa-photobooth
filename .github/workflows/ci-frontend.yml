@@ -49,35 +49,35 @@ jobs:
       - name: Build check
         run: npm run build
 
-  deploy-staging:
-    name: Deploy Frontend to Staging
-    needs: lint-and-test
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/staging' && github.event_name == 'push'
-    strategy:
-      matrix:
-        app: [booth, decoration, dashboard]
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Build ${{ matrix.app }}
-        working-directory: frontend/${{ matrix.app }}
-        run: |
-          npm ci
-          VITE_API_URL=${{ secrets.STAGING_API_URL }} npm run build
-
-      - name: Deploy to staging server
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.STAGING_HOST }}
-          username: ${{ secrets.STAGING_USER }}
-          key: ${{ secrets.STAGING_SSH_KEY }}
-          script: |
-            echo "✅ Frontend ${{ matrix.app }} deployed to staging"
+  # ─── Deploy Staging (dinonaktifkan sementara — server belum siap) ───────────
+  # Aktifkan kembali setelah STAGING_HOST, STAGING_USER, STAGING_SSH_KEY,
+  # dan STAGING_API_URL diisi di GitHub Secrets (Settings → Secrets → Actions).
+  #
+  # deploy-staging:
+  #   name: Deploy Frontend to Staging
+  #   needs: lint-and-test
+  #   runs-on: ubuntu-latest
+  #   if: github.ref == 'refs/heads/staging' && github.event_name == 'push'
+  #   strategy:
+  #     matrix:
+  #       app: [booth, decoration, dashboard]
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
+  #     - name: Setup Node.js 20
+  #       uses: actions/setup-node@v4
+  #       with:
+  #         node-version: '20'
+  #     - name: Build ${{ matrix.app }}
+  #       working-directory: frontend/${{ matrix.app }}
+  #       run: |
+  #         npm ci
+  #         VITE_API_URL=${{ secrets.STAGING_API_URL }} npm run build
+  #     - name: Deploy to staging server
+  #       uses: appleboy/ssh-action@v1
+  #       with:
+  #         host: ${{ secrets.STAGING_HOST }}
+  #         username: ${{ secrets.STAGING_USER }}
+  #         key: ${{ secrets.STAGING_SSH_KEY }}
+  #         script: |
+  #           echo "✅ Frontend ${{ matrix.app }} deployed to staging"
