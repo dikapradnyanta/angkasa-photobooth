@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Session;
 use Carbon\Carbon;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -95,16 +94,16 @@ class LiveStatusController extends Controller
             $updatedAt = $session->updated_at ?? $session->created_at;
 
             return [
-                'kiosk_id'         => $session->kiosk_id,
-                'session_id'       => (string) $session->_id,
-                'session_number'   => $session->session_number,
-                'status'           => $session->status,
-                'preset_id'        => $session->preset_id,
-                'started_at'       => $session->started_at
+                'kiosk_id' => $session->kiosk_id,
+                'session_id' => (string) $session->_id,
+                'session_number' => $session->session_number,
+                'status' => $session->status,
+                'preset_id' => $session->preset_id,
+                'started_at' => $session->started_at
                     ? Carbon::instance($session->started_at)->setTimezone($tz)->toIso8601String()
                     : null,
                 'duration_seconds' => $durationSeconds,
-                'updated_at'       => $updatedAt
+                'updated_at' => $updatedAt
                     ? Carbon::instance($updatedAt)->setTimezone($tz)->toIso8601String()
                     : null,
             ];
@@ -112,9 +111,9 @@ class LiveStatusController extends Controller
 
         $payload = [
             'data' => [
-                'as_of'        => $now->toIso8601String(),
+                'as_of' => $now->toIso8601String(),
                 'active_count' => count($kioskList),
-                'kiosks'       => $kioskList,
+                'kiosks' => $kioskList,
             ],
         ];
 
@@ -122,7 +121,7 @@ class LiveStatusController extends Controller
         // Ini memastikan 304 dikembalikan jika tidak ada perubahan sesi,
         // meskipun as_of berbeda antar request.
         $etagSource = json_encode($kioskList, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $etag       = hash('sha256', $etagSource ?: '');
+        $etag = hash('sha256', $etagSource ?: '');
 
         $response = response()->json($payload);
         $response->setEtag($etag);

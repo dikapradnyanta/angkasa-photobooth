@@ -8,8 +8,8 @@ use Carbon\Carbon;
 use MongoDB\BSON\UTCDateTime;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
 use Tests\RefreshMongoDatabase;
+use Tests\TestCase;
 
 /**
  * Test suite untuk AB-23: GET /api/admin/sessions/live-status
@@ -24,6 +24,7 @@ class LiveStatusTest extends TestCase
     use RefreshMongoDatabase;
 
     private AdminUser $admin;
+
     private string $token;
 
     protected function setUp(): void
@@ -33,10 +34,10 @@ class LiveStatusTest extends TestCase
 
         // Buat admin dan token autentikasi
         $this->admin = AdminUser::create([
-            'name'     => 'Admin Test',
-            'email'    => 'admin-live@test.com',
+            'name' => 'Admin Test',
+            'email' => 'admin-live@test.com',
             'password' => bcrypt('password'),
-            'role'     => 'admin',
+            'role' => 'admin',
         ]);
         $this->token = $this->admin->createToken('test')->plainTextToken;
     }
@@ -47,7 +48,7 @@ class LiveStatusTest extends TestCase
 
     private function authHeader(): array
     {
-        return ['Authorization' => 'Bearer ' . $this->token];
+        return ['Authorization' => 'Bearer '.$this->token];
     }
 
     private function makeSession(array $overrides = []): Session
@@ -58,12 +59,12 @@ class LiveStatusTest extends TestCase
         unset($overrides['created_at'], $overrides['started_at']);
 
         $data = array_merge([
-            'kiosk_id'        => 'kiosk-live-test',
-            'preset_id'       => 'preset-live-test',
-            'status'          => 'PENDING',
-            'session_number'  => rand(100, 9999),
-            'amount_idr'      => 50000,
-            'photos'          => [],
+            'kiosk_id' => 'kiosk-live-test',
+            'preset_id' => 'preset-live-test',
+            'status' => 'PENDING',
+            'session_number' => rand(100, 9999),
+            'amount_idr' => 50000,
+            'photos' => [],
             'decoration_data' => [],
         ], $overrides);
 
@@ -183,11 +184,11 @@ class LiveStatusTest extends TestCase
     public function setiap_kiosk_memiliki_field_yang_lengkap(): void
     {
         $this->makeSession([
-            'status'         => 'ACTIVE',
-            'kiosk_id'       => 'kiosk-full',
-            'preset_id'      => 'preset-full',
+            'status' => 'ACTIVE',
+            'kiosk_id' => 'kiosk-full',
+            'preset_id' => 'preset-full',
             'session_number' => 999,
-            'started_at'     => now()->subMinutes(5),
+            'started_at' => now()->subMinutes(5),
         ]);
 
         $response = $this->getJson('/api/admin/sessions/live-status', $this->authHeader());
@@ -196,22 +197,22 @@ class LiveStatusTest extends TestCase
         $this->assertCount(1, $kiosks);
 
         $k = $kiosks[0];
-        $this->assertArrayHasKey('kiosk_id',         $k);
-        $this->assertArrayHasKey('session_id',        $k);
-        $this->assertArrayHasKey('session_number',    $k);
-        $this->assertArrayHasKey('status',            $k);
-        $this->assertArrayHasKey('preset_id',         $k);
-        $this->assertArrayHasKey('started_at',        $k);
-        $this->assertArrayHasKey('duration_seconds',  $k);
-        $this->assertArrayHasKey('updated_at',        $k);
+        $this->assertArrayHasKey('kiosk_id', $k);
+        $this->assertArrayHasKey('session_id', $k);
+        $this->assertArrayHasKey('session_number', $k);
+        $this->assertArrayHasKey('status', $k);
+        $this->assertArrayHasKey('preset_id', $k);
+        $this->assertArrayHasKey('started_at', $k);
+        $this->assertArrayHasKey('duration_seconds', $k);
+        $this->assertArrayHasKey('updated_at', $k);
     }
 
     #[Test]
     public function duration_seconds_terhitung_untuk_sesi_active(): void
     {
         $this->makeSession([
-            'status'     => 'ACTIVE',
-            'kiosk_id'   => 'kiosk-dur',
+            'status' => 'ACTIVE',
+            'kiosk_id' => 'kiosk-dur',
             'started_at' => now()->subMinutes(10),
         ]);
 
@@ -230,8 +231,8 @@ class LiveStatusTest extends TestCase
     {
         // Status PENDING: belum ada started_at
         $this->makeSession([
-            'status'     => 'PENDING',
-            'kiosk_id'   => 'kiosk-fallback',
+            'status' => 'PENDING',
+            'kiosk_id' => 'kiosk-fallback',
             'created_at' => now()->subMinutes(5),
         ]);
 
@@ -309,7 +310,7 @@ class LiveStatusTest extends TestCase
     {
         // Ambil ETag dari response pertama
         $first = $this->getJson('/api/admin/sessions/live-status', $this->authHeader());
-        $etag  = $first->headers->get('ETag');
+        $etag = $first->headers->get('ETag');
 
         $this->assertNotEmpty($etag);
 
@@ -333,7 +334,7 @@ class LiveStatusTest extends TestCase
 
         // ETag kedua: harus berbeda
         $second = $this->getJson('/api/admin/sessions/live-status', $this->authHeader());
-        $etag2  = $second->headers->get('ETag');
+        $etag2 = $second->headers->get('ETag');
 
         $this->assertNotEquals($etag1, $etag2, 'ETag harus berubah setelah ada sesi baru');
     }
@@ -343,7 +344,7 @@ class LiveStatusTest extends TestCase
     {
         // ETag pertama
         $first = $this->getJson('/api/admin/sessions/live-status', $this->authHeader());
-        $etag  = $first->headers->get('ETag');
+        $etag = $first->headers->get('ETag');
 
         // Tambah sesi baru → konten berubah
         $this->makeSession(['status' => 'PENDING', 'kiosk_id' => 'kiosk-new-data']);
@@ -394,7 +395,7 @@ class LiveStatusTest extends TestCase
     {
         for ($i = 1; $i <= 5; $i++) {
             $this->makeSession([
-                'status'   => 'ACTIVE',
+                'status' => 'ACTIVE',
                 'kiosk_id' => "kiosk-multi-{$i}",
             ]);
         }

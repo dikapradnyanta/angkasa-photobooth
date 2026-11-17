@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\AdminUser;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * Factory untuk AdminUser — digunakan di tests.
@@ -18,11 +17,11 @@ class AdminUserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name'              => $this->faker->name(),
-            'email'             => $this->faker->unique()->safeEmail(),
-            'password'          => 'password', // Akan di-hash oleh cast
-            'role'              => 'admin',
-            'is_active'         => true,
+            'name' => $this->faker->name(),
+            'email' => $this->faker->unique()->safeEmail(),
+            'password' => 'password', // Akan di-hash oleh cast
+            'role' => 'admin',
+            'is_active' => true,
             'email_verified_at' => now(),
         ];
     }
