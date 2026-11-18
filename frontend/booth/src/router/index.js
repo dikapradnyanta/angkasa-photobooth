@@ -1,4 +1,4 @@
-﻿import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import KioskView from '@/views/KioskView.vue'
 import MobileEditorView from '@/views/MobileEditorView.vue'
 
