@@ -36,6 +36,7 @@
         <env name="NIGHTWATCH_ENABLED" value="false"/>
 
         <!-- Dummy Third-Party Services untuk Test CI -->
+        <env name="SANCTUM_STATEFUL_DOMAINS" value=""/>
         <env name="MIDTRANS_SERVER_KEY" value="SB-Mid-server-test"/>
         <env name="MIDTRANS_CLIENT_KEY" value="SB-Mid-client-ci-dummy"/>
         <env name="MIDTRANS_IS_PRODUCTION" value="false"/>

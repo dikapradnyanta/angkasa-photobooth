@@ -158,8 +158,7 @@ class AdminAuthTest extends TestCase
     {
         $response = $this->postJson('/api/auth/login', $payload);
 
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors([$field]);
+        $this->assertValidationError($response, $field);
     }
 
     public static function invalidLoginInputProvider(): array
@@ -366,6 +365,8 @@ class AdminAuthTest extends TestCase
         // Logout
         $this->withToken($token)->postJson('/api/admin/logout')->assertStatus(200);
 
+        $this->flushSession();
+
         // Coba gunakan token yang sama → harus ditolak
         $response = $this->withToken($token)->getJson('/api/auth/me');
 
@@ -454,6 +455,7 @@ class AdminAuthTest extends TestCase
 
         // Token masing-masing hanya valid untuk adminnya sendiri
         $me1 = $this->withToken($token1)->getJson('/api/auth/me')->json('data.email');
+        $this->flushSession();
         $me2 = $this->withToken($token2)->getJson('/api/auth/me')->json('data.email');
 
         $this->assertEquals('admin1@angkasa.dev', $me1);

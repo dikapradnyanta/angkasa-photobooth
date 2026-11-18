@@ -44,8 +44,17 @@ trait RefreshMongoDatabase
     ];
 
     /**
-     * Setup yang dijalankan sebelum setiap test method.
-     * Membersihkan semua koleksi MongoDB agar setiap test mulai dari state bersih.
+     * Hook otomatis Laravel setUpTraits.
+     * Dipanggil oleh TestCase::setUp() -> setUpTraits() untuk SEMUA test
+     * yang memakai trait ini, bahkan jika test class meng-override setUp().
+     */
+    public function setUpRefreshMongoDatabase(): void
+    {
+        $this->clearMongoCollections();
+    }
+
+    /**
+     * Setup fallback jika test class tidak meng-override setUp().
      */
     protected function setUp(): void
     {
