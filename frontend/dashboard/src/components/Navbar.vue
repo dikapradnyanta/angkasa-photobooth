@@ -3,9 +3,7 @@
     <div class="max-w-7xl mx-auto h-20 px-6 lg:px-10 flex items-center justify-between">
       <!-- Logo -->
       <button @click="setTab('beranda')" class="flex items-center gap-2.5 group cursor-pointer text-left">
-        <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-soft-sm group-hover:scale-105 transition-transform">
-          <span class="material-symbols-outlined text-[22px]">auto_awesome</span>
-        </div>
+        <div class="w-10 h-10 rounded-full bg-white border border-surface-container-high/60 shadow-soft-sm group-hover:scale-105 transition-transform shrink-0"></div>
         <div>
           <span class="text-xl font-bold text-primary tracking-tight block">Angkasa</span>
           <span class="text-[10px] uppercase font-semibold text-secondary tracking-widest block -mt-1">Photobooth</span>

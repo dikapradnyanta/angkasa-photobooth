@@ -12,6 +12,13 @@ export default defineConfig({
   server: {
     port: 5175,
     host: '0.0.0.0',
-    open: false
+    open: false,
+    // Proxy /api/session/* to booth dev server (5173) which holds the in-memory session store
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5173',
+        changeOrigin: true,
+      }
+    }
   }
 })

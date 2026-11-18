@@ -1,0 +1,210 @@
+﻿<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "error-container": "#ffdad6", "tertiary": "#121032", "on-primary-container": "#938cb2", "on-primary-fixed": "#1c1736", "surface-container-highest": "#e5deff", "primary-fixed": "#e6deff", "on-error": "#ffffff", "outline-variant": "#c9c5ce", "on-secondary": "#ffffff", "surface-bright": "#fcf8ff", "on-tertiary-fixed-variant": "#444367", "on-surface": "#1b1830", "background": "#fcf8ff", "inverse-on-surface": "#f4eeff", "on-surface-variant": "#48464d", "on-secondary-fixed": "#130661", "secondary-fixed-dim": "#c4c0ff", "surface-container": "#f1ebff", "on-secondary-fixed-variant": "#403c8d", "primary-container": "#2a2545", "tertiary-container": "#262548", "on-background": "#1b1830", "error": "#ba1a1a", "on-secondary-container": "#3d3889", "on-error-container": "#93000a", "on-tertiary-fixed": "#191739", "inverse-primary": "#c9c1ea", "secondary-container": "#aba7ff", "secondary": "#5854a6", "on-tertiary": "#ffffff", "surface": "#fcf8ff", "primary-fixed-dim": "#c9c1ea", "outline": "#79767e", "surface-variant": "#e5deff", "on-primary": "#ffffff", "on-primary-fixed-variant": "#484264", "tertiary-fixed": "#e3dfff", "surface-container-high": "#ebe5ff", "surface-dim": "#dcd6f7", "on-tertiary-container": "#8e8cb5", "surface-tint": "#605a7d", "surface-container-lowest": "#ffffff", "tertiary-fixed-dim": "#c5c2ee", "inverse-surface": "#312d47", "surface-container-low": "#f7f1ff", "primary": "#15102f", "secondary-fixed": "#e3dfff" }, borderRadius: { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, spacing: { "space-md": "1rem", "margin": "3rem", "space-xl": "2.5rem", "space-sm": "0.5rem", "gutter-mobile": "1rem", "space-lg": "1.5rem", "margin-mobile": "1.25rem", "gutter": "1.5rem", "space-xs": "0.25rem" }, fontFamily: { "headline-md": ["Plus Jakarta Sans"], "body-lg": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], "display-lg-mobile": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "label-lg": ["Plus Jakarta Sans"], "label-sm": ["Plus Jakarta Sans"], "title-lg": ["Plus Jakarta Sans"], "title-md": ["Plus Jakarta Sans"] }, fontSize: { "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "500"}], "body-lg": ["16px", {"lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "400"}], "body-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400"}], "display-lg-mobile": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "300"}], "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "400"}], "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}], "headline-lg-mobile": ["26px", {"lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "400"}], "display-lg": ["56px", {"lineHeight": "64px", "letterSpacing": "-0.03em", "fontWeight": "300"}], "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500"}], "title-lg": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.005em", "fontWeight": "600"}], "title-md": ["16px", {"lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600"}] } } } }</script><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior:none;background-color:#fcf8ff;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen antialiased"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter-mobile flex items-center justify-between"><div class="flex items-center gap-space-sm"><button aria-label="Kembali" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface active:bg-surface-container-high transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-title-lg text-title-lg text-on-surface leading-tight">Detail Sesi</h1></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex flex-col relative w-full pt-16 pb-safe bg-surface min-h-screen"><div class="flex flex-col w-full pb-10 px-gutter-mobile gap-y-space-lg">
+<!-- Header Sesi Card -->
+<div class="relative overflow-hidden rounded-lg bg-surface-container p-5 shadow-sm mt-2">
+<div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-secondary-container/20 blur-xl pointer-events-none"></div>
+<div class="flex items-start justify-between gap-2 mb-3">
+<div>
+<span class="font-label-sm text-on-surface-variant uppercase tracking-wider block">ID Transaksi &amp; Sesi</span>
+<h2 class="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight">SES-0042</h2>
+</div>
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-lowest shadow-sm">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+<span class="font-label-sm text-secondary font-medium">Selesai &amp; Cetak</span>
+</div>
+</div>
+<div class="flex flex-col gap-1.5 pt-2 border-t-0 bg-surface-container-lowest/60 rounded-xl p-3">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-secondary">calendar_today</span>
+<span class="font-body-md text-body-md">19 Okt 2025 ΓÇó 19:42 WIB</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-secondary">location_on</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">Booth Senopati-01</span>
+</div>
+</div>
+</div>
+<!-- Pratinjau Strip Foto (Centerpiece Delight) -->
+<div class="flex flex-col items-center">
+<div class="w-full flex items-center justify-between mb-3 px-1">
+<h3 class="font-title-md text-title-md text-on-surface">Pratinjau Fisik Strip</h3>
+<span class="font-label-sm text-secondary font-medium bg-surface-container-high px-2.5 py-1 rounded-full">2 Lembar Sublimasi</span>
+</div>
+<!-- Analogue Style Keepsake Strip Card -->
+<div class="relative w-64 bg-surface-container-lowest rounded-2xl p-3.5 pt-6 pb-6 shadow-[0_12px_36px_-6px_rgba(42,37,69,0.12)] flex flex-col items-center">
+<!-- Washi Tape Accent Decor -->
+<div class="absolute -top-3 w-24 h-6 bg-secondary-fixed/90 backdrop-blur-sm -rotate-2 rounded-sm shadow-sm flex items-center justify-center pointer-events-none">
+<span class="w-full h-[1px] bg-secondary-fixed-dim/40 block"></span>
+</div>
+<!-- 4 Poses Vertical Photo Strip -->
+<div class="w-full flex flex-col gap-2">
+<div class="w-full h-28 rounded-lg overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Two Indonesian young friends laughing genuinely inside a soft studio photobooth, authentic smile, cinematic pastel cool lighting, clean aesthetic composition, high resolution photograph." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAUZt6on1rV1xyDTnxQUguzSLrKJvkWB4sBlv_L8Ok8K1NaqPHCBFlTFUOEuN0383NW7xbxpqDVNhkSO_cB8cWQibd07nsckOGTMcbRhnVRbktF0edqSmeH0qHra2Q6pzP6Pl5D4eJZkAC3Dslfjx-OtdNin6RPSa2uNVz6vuK8ipDRVlofwXnnASJcxVut_C9EFCi9mTX0KddJkWsii8ftB74uhiZz5HE6Yg_qCGfGjo2qz-eACA7LgA"/>
+</div>
+<div class="w-full h-28 rounded-lg overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Playful cheerful Indonesian girl making peace sign with cute facial expression in studio photobooth setting, dreamy soft purple and cool tone background, sharp detail." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCt_Kiim8pJKQOXLxVt-deSxz87zNtnfqluCNEcGUcBli5Z9F0n1J3-7898urdFXmcwaBXtEFbhHLduBGffLBIyu1gV6ijxmgtvihA8EMyg_2DGt-7FFoYb_fd4TT2zhBmMJq0tasYMfzvAOVS5cYZKG7_SSyxzQ4GCpfiVS6m8QMP1w9_Q8SeikQt8PSFkUh-7mh6RPSBcMBJUeGXX4foEN-vxT_ifox6KzOHM8W-COhqHOLru0jHtsg"/>
+</div>
+<div class="w-full h-28 rounded-lg overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Two happy young Indonesians wearing stylish casual jackets making goofy high-energy poses together, candid studio flash lighting, bright lively atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCwna4AcwLavPDlt_QLrBta08mGln4L64NuNVkxTiatlJyIMER1jxV2mgAd61wPRIYjzDjVUk7mGE0PoFJMxq975e3tAlW3C9OqlYHTgT-ula9Ve-V-X-kMvpi5ze_SLsQpxJEfqrURJ9qClicdZ86NHg11WqLYcbl_UtjvnNZhl6qWmSO1KSB7mbmAY7h8eUYNERNoXL5nHmcuwN0j8wHajLJwTYcGIbTyp-VXfLUD4-XC6CfiFNNdqw"/>
+</div>
+<div class="w-full h-28 rounded-lg overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Sweet heartwarming portrait of young Indonesian couple smiling warmly at camera, photobooth film keepsake aesthetic, crisp studio illumination." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC36YTJR7UEwm7KixClq1LYNML_UNfE_6xdjgHGzudMqX8fjBY0tEoLqW1kurq27ohhlzavW4Ir-m0ZYd4rsjK5Mv1TdOnJ2zKrgx-ilC_0S-0WBDTtP0KtlZ8E3psC8hM82Pnqbh5t3lrb2Mi0xksfkmkeJYI96YiO6cpiHhdZWYGNdDo4Z6p1nMR40m-Dhw0SmbbCvQNhFBog86chRCdbagXoL7CcaV-1zMPdW94n_Vtc0mWc9vUMeA"/>
+</div>
+</div>
+<!-- Watermark & Branding Details -->
+<div class="w-full mt-4 flex flex-col items-center justify-center">
+<div class="flex items-center gap-1.5 opacity-90">
+<span class="material-symbols-outlined text-[15px] text-primary">auto_awesome</span>
+<span class="font-label-md text-label-md tracking-widest text-primary font-bold">ANGKASA STUDIO</span>
+</div>
+<span class="font-label-sm text-outline tracking-wider text-[9px] mt-0.5">SENOPATI ΓÇó 19.10.2025 #SES-0042</span>
+</div>
+</div>
+</div>
+<!-- Timeline Siklus Sesi (Vertical Stepper) -->
+<div class="bg-surface-container-low rounded-2xl p-5 shadow-sm flex flex-col gap-y-1">
+<h3 class="font-title-md text-title-md text-on-surface mb-3">Siklus Alur Sesi</h3>
+<!-- Step 1 -->
+<div class="relative flex items-start gap-3.5 pb-5">
+<div class="absolute left-[13px] top-[26px] bottom-0 w-[2px] bg-secondary-fixed"></div>
+<div class="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-on-secondary shrink-0 z-10 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<h4 class="font-label-lg text-label-lg text-on-surface">Pilih Preset &amp; Sesi Foto</h4>
+<span class="font-label-sm text-outline">19:38 WIB</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">4 Pose DSLR High-Res Capture</p>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="relative flex items-start gap-3.5 pb-5">
+<div class="absolute left-[13px] top-[26px] bottom-0 w-[2px] bg-secondary-fixed"></div>
+<div class="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-on-secondary shrink-0 z-10 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<h4 class="font-label-lg text-label-lg text-on-surface">Dekorasi Frame &amp; Stiker</h4>
+<span class="font-label-sm text-outline">19:40 WIB</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Frame Pastel + 2 Stiker Kustom</p>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="relative flex items-start gap-3.5 pb-5">
+<div class="absolute left-[13px] top-[26px] bottom-0 w-[2px] bg-secondary-fixed"></div>
+<div class="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-on-secondary shrink-0 z-10 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<h4 class="font-label-lg text-label-lg text-on-surface">Pembayaran Lunas</h4>
+<span class="font-label-sm text-outline">19:41 WIB</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">QRIS Dinamis Rp 25.000</p>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="relative flex items-start gap-3.5">
+<div class="w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-on-secondary shrink-0 z-10 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<h4 class="font-label-lg text-label-lg text-on-surface">Cetak Selesai</h4>
+<span class="font-label-sm text-outline">19:42 WIB</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">2 Lembar Tercetak Kertas Sublimasi</p>
+</div>
+</div>
+</div>
+<!-- Rincian Transaksi Card -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between pb-2 border-b-0">
+<h3 class="font-title-md text-title-md text-on-surface">Rincian Transaksi</h3>
+<span class="material-symbols-outlined text-outline">receipt_long</span>
+</div>
+<div class="space-y-2 text-on-surface-variant">
+<div class="flex justify-between items-center">
+<span class="font-body-md text-body-md text-outline">No. Invoice</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">INV-20251019-0042</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-body-md text-body-md text-outline">Preset Foto</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">Klasik 4 Pose</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-body-md text-body-md text-outline">Metode Pembayaran</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">QRIS Dinamis</span>
+</div>
+<div class="pt-2 mt-1 flex justify-between items-center bg-surface-container-low px-3 py-2.5 rounded-xl">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Total Tagihan</span>
+<div class="text-right">
+<span class="font-title-md text-title-md text-primary font-bold">Rp 25.000</span>
+<span class="block font-label-sm text-secondary font-medium">(Lunas)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Tautan Galeri Digital & Aksi Cepat -->
+<div class="bg-surface-container rounded-2xl p-5 shadow-sm flex flex-col gap-3.5">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">cloud_download</span>
+<h3 class="font-title-md text-title-md text-on-surface">Galeri Digital &amp; Softcopy</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+      Akses foto digital beresolusi penuh, GIF animasi, dan video live motion photobooth Anda.
+    </p>
+<!-- URL Display Pill -->
+<div class="w-full flex items-center justify-between bg-surface-container-lowest px-4 py-3 rounded-full">
+<span class="font-body-md text-body-md text-primary font-medium truncate pr-2" id="gallery-url">https://angkasa.id/d/SES-0042</span>
+<button aria-label="Salin Tautan" class="text-secondary active:scale-90 transition-transform" id="copy-icon-btn" onclick="copyLink()">
+<span class="material-symbols-outlined text-[20px]">content_copy</span>
+</button>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-2.5 mt-1">
+<button class="w-full py-3.5 px-6 rounded-full bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-md active:bg-primary-container transition-all" id="main-copy-btn" onclick="copyLink()">
+<span class="material-symbols-outlined text-[20px]">link</span>
+<span id="copy-btn-text">Salin Tautan Galeri</span>
+</button>
+<button class="w-full py-3.5 px-6 rounded-full bg-surface-container-lowest text-primary font-label-lg text-label-lg flex items-center justify-center gap-2 active:bg-surface-container-high transition-colors shadow-sm" onclick="handleReprintReceipt()">
+<span class="material-symbols-outlined text-[20px] text-secondary">print</span>
+<span>Cetak Ulang Struk</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+  function copyLink() {
+    const urlText = "https://angkasa.id/d/SES-0042";
+    navigator.clipboard.writeText(urlText).then(() => {
+      const btnText = document.getElementById("copy-btn-text");
+      const originalText = btnText.innerText;
+      btnText.innerText = "Tautan Berhasil Disalin!";
+      
+      const copyIcon = document.querySelector("#copy-icon-btn span");
+      if (copyIcon) copyIcon.innerText = "done";
+
+      setTimeout(() => {
+        btnText.innerText = originalText;
+        if (copyIcon) copyIcon.innerText = "content_copy";
+      }, 2400);
+    }).catch(() => {
+      alert("Tautan: " + urlText);
+    });
+  }
+
+  function handleReprintReceipt() {
+    alert("Permintaan cetak ulang struk untuk sesi SES-0042 telah dikirim ke printer kasir.");
+  }
+</script></main><script src="router.js"></script></body></html>

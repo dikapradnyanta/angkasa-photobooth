@@ -1,0 +1,246 @@
+﻿<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><title>Angkasa Photobooth Admin</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"outline":"#79767e","secondary-container":"#aba7ff","secondary-fixed":"#e3dfff","secondary":"#5854a6","primary-fixed-dim":"#c9c1ea","on-tertiary-container":"#8e8cb5","tertiary":"#121032","on-tertiary-fixed":"#191739","inverse-primary":"#c9c1ea","background":"#fcf8ff","on-background":"#1b1830","on-primary":"#ffffff","primary":"#15102f","primary-container":"#2a2545","surface-tint":"#605a7d","tertiary-container":"#262548","tertiary-fixed":"#e3dfff","surface-bright":"#fcf8ff","surface-dim":"#dcd6f7","surface-variant":"#e5deff","on-secondary":"#ffffff","surface-container-low":"#f7f1ff","on-error-container":"#93000a","inverse-on-surface":"#f4eeff","on-error":"#ffffff","on-tertiary-fixed-variant":"#444367","error":"#ba1a1a","primary-fixed":"#e6deff","error-container":"#ffdad6","on-secondary-fixed-variant":"#403c8d","on-surface-variant":"#48464d","on-primary-fixed":"#1c1736","on-primary-fixed-variant":"#484264","outline-variant":"#c9c5ce","on-secondary-fixed":"#130661","surface-container":"#f1ebff","on-secondary-container":"#3d3889","on-primary-container":"#938cb2","on-surface":"#1b1830","inverse-surface":"#312d47","surface":"#fcf8ff","surface-container-high":"#ebe5ff","tertiary-fixed-dim":"#c5c2ee","surface-container-highest":"#e5deff","on-tertiary":"#ffffff","surface-container-lowest":"#ffffff","secondary-fixed-dim":"#c4c0ff"},borderRadius:{"DEFAULT":"1rem","lg":"2rem","xl":"3rem","full":"9999px"},spacing:{"space-md":"1rem","space-sm":"0.5rem","margin-mobile":"1.25rem","space-xs":"0.25rem","margin":"3rem","space-xl":"2.5rem","space-lg":"1.5rem","gutter":"1.5rem","gutter-mobile":"1rem"},fontFamily:{"body-lg":["Plus Jakarta Sans"],"label-lg":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"label-md":["Plus Jakarta Sans"],"display-lg-mobile":["Plus Jakarta Sans"],"label-sm":["Plus Jakarta Sans"],"title-lg":["Plus Jakarta Sans"],"title-md":["Plus Jakarta Sans"],"body-md":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"]},fontSize:{"body-lg":["16px",{"lineHeight":"24px","letterSpacing":"0em","fontWeight":"400"}],"label-lg":["14px",{"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"600"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"500"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"400"}],"display-lg":["56px",{"lineHeight":"64px","letterSpacing":"-0.03em","fontWeight":"300"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"500"}],"display-lg-mobile":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"300"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.03em","fontWeight":"500"}],"title-lg":["20px",{"lineHeight":"28px","letterSpacing":"-0.005em","fontWeight":"600"}],"title-md":["16px",{"lineHeight":"24px","letterSpacing":"0em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","letterSpacing":"0em","fontWeight":"400"}],"headline-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.015em","fontWeight":"400"}]}}}}</script></head><body class="bg-surface text-on-surface font-body-md text-body-md min-h-screen relative selection:bg-secondary-fixed selection:text-on-secondary-fixed"><div class="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_70%_50%_at_15%_10%,rgba(171,167,255,0.12),transparent_70%)]"></div><aside class="fixed left-4 top-4 bottom-4 w-60 bg-surface-container-lowest rounded-lg shadow-[0_10px_30px_-10px_rgba(42,37,69,0.06),0_4px_12px_-2px_rgba(142,138,224,0.08)] z-50 flex flex-col justify-between p-space-md"><div class="flex flex-col gap-space-lg"><div class="flex items-center gap-space-sm px-space-xs py-space-xs"><div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[20px]">auto_awesome</span></div><div class="flex flex-col"><span class="font-title-md text-title-md text-primary tracking-tight">Angkasa</span><span class="font-label-sm text-label-sm text-outline tracking-wider uppercase">Admin Panel</span></div></div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary font-label-lg rounded-full shadow-[0_8px_24px_-4px_rgba(42,37,69,0.35)]"><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant font-label-lg text-label-lg transition-all hover:bg-surface-container-low hover:text-on-surface" data-path="ringkasan" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Ringkasan</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant font-label-lg text-label-lg transition-all hover:bg-surface-container-low hover:text-on-surface" data-path="preset" href="#"><span class="material-symbols-outlined text-[20px]">style</span><span>Preset</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant font-label-lg text-label-lg transition-all hover:bg-surface-container-low hover:text-on-surface" data-path="aset" href="#"><span class="material-symbols-outlined text-[20px]">perm_media</span><span>Aset</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant font-label-lg text-label-lg transition-all hover:bg-surface-container-low hover:text-on-surface" data-path="riwayat-sesi" href="#"><span class="material-symbols-outlined text-[20px]">history</span><span>Riwayat Sesi</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant font-label-lg text-label-lg transition-all hover:bg-surface-container-low hover:text-on-surface" data-path="pengaturan" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span>Pengaturan</span></a></nav></div><div class="flex items-center justify-between p-space-xs rounded-full bg-surface-container-low"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col"><span class="font-label-md text-label-md text-on-surface leading-tight">Admin Booth</span><span class="font-label-sm text-label-sm text-outline leading-none">Terminal 01</span></div></div><a class="w-8 h-8 rounded-full flex items-center justify-center text-outline hover:text-error hover:bg-error-container/30 transition-colors" data-path="keluar" href="#" title="Keluar"><span class="material-symbols-outlined text-[20px]">logout</span></a></div></aside><div class="pl-[264px] min-h-screen flex flex-col"><header class="fixed top-0 left-[264px] right-0 h-20 bg-surface/85 backdrop-blur-xl z-40 px-margin flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="flex items-center gap-space-md"><div class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-surface-container text-secondary font-label-md text-label-md shadow-[0_2px_8px_rgba(171,167,255,0.2)]"><span class="w-2 h-2 rounded-full bg-[#3FA37A] animate-pulse"></span><span>Kiosk Aktif: Booth Senopati-01</span></div></div><div class="flex items-center gap-space-md"><a class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all shadow-[0_4px_12px_-2px_rgba(142,138,224,0.08)] relative" data-path="notifikasi" href="#" title="Notifikasi"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest"></span></a><a class="flex items-center gap-space-sm pl-space-xs pr-space-md py-space-xs rounded-full bg-surface-container-lowest hover:bg-surface-container-low transition-all shadow-[0_4px_12px_-2px_rgba(142,138,224,0.08)]" data-path="profil" href="#"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-label-md text-label-md text-on-surface">Operator</span></a></div></header><main class="w-full pt-20 px-margin pb-space-xl flex-1"><div class="flex flex-col w-full relative">
+<!-- DASHBOARD BACKGROUND (A2 - Ringkasan Content Simulation Under Overlay) -->
+<div class="w-full flex flex-col gap-space-lg select-none pointer-events-none filter blur-[2px] opacity-75 transition-all duration-300">
+<!-- Top KPI Row -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Total Sesi Hari Ini -->
+<div class="col-span-4 bg-surface-container-lowest p-space-lg rounded-[28px] shadow-[0_10px_30px_-10px_rgba(42,37,69,0.06),0_4px_12px_-2px_rgba(142,138,224,0.08)] flex flex-col justify-between h-44 relative overflow-hidden">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-outline uppercase tracking-wider">Total Sesi Hari Ini</span>
+<span class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+</span>
+</div>
+<div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight">142</span>
+<span class="font-label-sm text-label-sm text-[#3FA37A] font-semibold bg-[#DDE6F7] px-2 py-0.5 rounded-full">+18.4%</span>
+</div>
+<span class="font-body-md text-body-md text-outline">Target harian 120 sesi tercapai</span>
+</div>
+</div>
+<!-- Pendapatan Sesi -->
+<div class="col-span-4 bg-surface-container-lowest p-space-lg rounded-[28px] shadow-[0_10px_30px_-10px_rgba(42,37,69,0.06),0_4px_12px_-2px_rgba(142,138,224,0.08)] flex flex-col justify-between h-44 relative overflow-hidden">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-outline uppercase tracking-wider">Pendapatan QRIS</span>
+<span class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+</span>
+</div>
+<div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight">Rp 4.970.000</span>
+</div>
+<span class="font-body-md text-body-md text-outline">Rerata transaksi Rp 35.000 / cetak</span>
+</div>
+</div>
+<!-- Status Kertas Roll -->
+<div class="col-span-4 bg-surface-container-lowest p-space-lg rounded-[28px] shadow-[0_10px_30px_-10px_rgba(42,37,69,0.06),0_4px_12px_-2px_rgba(142,138,224,0.08)] flex flex-col justify-between h-44 relative overflow-hidden">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-outline uppercase tracking-wider">Kertas &amp; Tinta Cetak</span>
+<span class="w-8 h-8 rounded-full bg-secondary-fixed-dim flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">print</span>
+</span>
+</div>
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="font-title-md text-title-md text-on-surface font-semibold">284 / 400 Lembar</span>
+<span class="font-label-sm text-label-sm text-outline">71% Sisa</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 71%"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Middle Bento Row -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Activity Stream Table -->
+<div class="col-span-8 bg-surface-container-lowest p-space-lg rounded-[28px] shadow-[0_10px_30px_-10px_rgba(42,37,69,0.06),0_4px_12px_-2px_rgba(142,138,224,0.08)] flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface font-semibold">Sesi Pemotretan Terbaru</h3>
+<p class="font-label-md text-label-md text-outline">Aktivitas real-time Booth Senopati-01</p>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-secondary font-label-sm text-label-sm font-semibold">Live Feed</span>
+</div>
+<div class="flex flex-col gap-space-sm pt-space-xs">
+<!-- Session Row 1 -->
+<div class="flex items-center justify-between p-space-sm rounded-2xl bg-surface-container-low/60">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="High-aesthetic photobooth strip print of two joyful friends holding retro film cameras, natural soft ring lighting, warm minimalist tones, subtle lilac overlay border" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBxrJ6k6LwRRitWDae3fo0Wu5WHpoq32iKfVw4b1E5hq3JLJHZBqza_59n-ix2KgHgU_xXmxFsBSaM55Gbt5skPp8tsEglfXkpaE52pWSTMK5lPRsLFcCOLTo9aceNKKNJ_5FTt8rpUps7QNFk8fGNAEFMB0BTxu5HJK7ZuCzV7AXp9SI2lXj2RZYoqwZ3y3vuox2Cy0JA-TLdxHgxptVCpdgzQQkmV7mn3OTS_sLStdyTXZWrcZl2Otg"/>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">#ANG-9921 ΓÇó Strip 2x6 (Glossy)</span>
+<span class="font-label-sm text-label-sm text-outline">14:28:10 ΓÇó 4 Kolase ΓÇó QRIS ShopeePay</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Rp 35.000</span>
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-highest text-[#3FA37A] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#3FA37A]"></span> Selesai
+              </span>
+</div>
+</div>
+<!-- Session Row 2 -->
+<div class="flex items-center justify-between p-space-sm rounded-2xl bg-surface-container-low/60">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Close up photobooth square print card of an elegant young woman smiling with ethereal pastel stickers, studio lighting with clean white reflective surfaces" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-U9-Uq2yiB1vy-NnSDPfibvYCP7OJjD_BD9R383dfX7v0PnbpneatiXKBosvrRqafs5Y8JyZbEWn5cdQLZSWXQUJf2TK3xk2pamolPjyLXQVBFBHGKI0TEB6jxit1OQu0uOxMbQIc7hOCmFU1fru0BzHDGvyww0ZasG_yNVpu9BCeLTQD0_yH0sxy15Uk7V74-iwKxLTmkYWwKkY6wHfGc47kH4SQgPqwCF_srGblu94vz3CduQAkIw"/>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">#ANG-9920 ΓÇó Wide 4x6 (Matte)</span>
+<span class="font-label-sm text-label-sm text-outline">14:19:44 ΓÇó 6 Kolase ΓÇó QRIS BCA</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Rp 45.000</span>
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-highest text-[#3FA37A] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#3FA37A]"></span> Selesai
+              </span>
+</div>
+</div>
+<!-- Session Row 3 -->
+<div class="flex items-center justify-between p-space-sm rounded-2xl bg-surface-container-low/60">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Playful group of three friends in a booth studio with washi tape graphic frame, soft lilac and neutral minimalist aesthetic, joyful expressions" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCGTXoXyr8S8lgiLsRnv6jLyeKlxa4j9wte_6YIiZNsADsdW_utPP7QAOMRUKbOumxeDylDLW1Byb8dRky3Fce_Z_XknMkwjJMWa1L5sQ_G3WH-CSYA4FFo1HQ7qEnX5edCmT2ozyD9Fs_cK7Vnrri1_CxttgE_bnNVxug9gxIPERLVjI1yS2fChfcYtSh2_PlLXT5-Zxz4PTzEMos0TjXkYQpsiy6TCsUyxedfUjc6KZlaYG_ADeh4JQ"/>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">#ANG-9919 ΓÇó Strip 2x6 (Glossy)</span>
+<span class="font-label-sm text-label-sm text-outline">14:02:15 ΓÇó 4 Kolase ΓÇó QRIS GoPay</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Rp 35.000</span>
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-highest text-[#3FA37A] font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#3FA37A]"></span> Selesai
+              </span>
+</div>
+</div>
+</div>
+</div>
+<!-- Quick Controls & Camera Health -->
+<div class="col-span-4 flex flex-col gap-gutter">
+<div class="bg-surface-container-lowest p-space-lg rounded-[28px] shadow-[0_10px_30px_-10px_rgba(42,37,69,0.06),0_4px_12px_-2px_rgba(142,138,224,0.08)] flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h4 class="font-title-md text-title-md text-on-surface font-semibold">Status Perangkat</h4>
+<span class="w-2.5 h-2.5 rounded-full bg-[#3FA37A] animate-ping"></span>
+</div>
+<div class="flex flex-col gap-space-xs text-body-md font-body-md text-outline">
+<div class="flex items-center justify-between py-1">
+<span>DSLR Canon EOS R100</span>
+<span class="font-label-md text-label-md text-[#3FA37A]">Tersambung (98%)</span>
+</div>
+<div class="flex items-center justify-between py-1">
+<span>DNP RX1-HS Thermal</span>
+<span class="font-label-md text-label-md text-[#3FA37A]">Siap Cetak</span>
+</div>
+<div class="flex items-center justify-between py-1">
+<span>Studio Ringlight 18"</span>
+<span class="font-label-md text-label-md text-[#3FA37A]">5600K 80%</span>
+</div>
+</div>
+</div>
+<div class="bg-primary p-space-lg rounded-[28px] text-on-primary flex items-center justify-between shadow-[0_16px_40px_-8px_rgba(42,37,69,0.25)]">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-primary-fixed-dim uppercase tracking-widest">Kunci Panel</span>
+<span class="font-title-md text-title-md font-semibold">Mode Kiosk Terproteksi</span>
+</div>
+<span class="material-symbols-outlined text-[28px] text-secondary-container">shield_lock</span>
+</div>
+</div>
+</div>
+</div>
+<!-- FIXED MODAL OVERLAY (Scrim + Centered Dialog) -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-tertiary/40 backdrop-blur-md transition-opacity duration-300" id="logout-modal-backdrop">
+<!-- Centered Confirmation Modal Dialog Card -->
+<div class="bg-surface-container-lowest rounded-[28px] p-8 max-w-md w-full shadow-[0_24px_60px_-12px_rgba(42,37,69,0.28),0_0_20px_rgba(142,138,224,0.18)] text-center relative overflow-hidden flex flex-col items-center" id="logout-dialog-card">
+<!-- Subtle Ambient Decorative Glow in Modal Card -->
+<div class="absolute -top-16 -right-16 w-36 h-36 rounded-full bg-secondary-fixed/40 blur-2xl pointer-events-none"></div>
+<div class="absolute -bottom-16 -left-16 w-36 h-36 rounded-full bg-error-container/30 blur-2xl pointer-events-none"></div>
+<!-- Icon: Soft red/coral circular container with logout / exit door icon and sparkle accent -->
+<div class="relative mb-5 flex items-center justify-center">
+<!-- Soft Coral/Red Container -->
+<div class="w-16 h-16 rounded-full bg-error-container/60 flex items-center justify-center shadow-[0_4px_16px_rgba(186,26,26,0.12)]">
+<span class="material-symbols-outlined text-[30px] text-error">logout</span>
+</div>
+<!-- Sparkle / Asterisk Accent Badge -->
+<div class="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-surface-container-lowest shadow-[0_2px_8px_rgba(42,37,69,0.1)] flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px] text-secondary">auto_awesome</span>
+</div>
+</div>
+<!-- Title: "Keluar dari panel admin?", with "panel admin" in periwinkle or dark indigo -->
+<h2 class="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight mb-2">
+        Keluar dari <span class="text-secondary font-semibold">panel admin</span>?
+      </h2>
+<!-- Text Description -->
+<p class="font-body-md text-body-md text-on-surface-variant max-w-sm mb-5 leading-relaxed">
+        Sesi kerja Anda saat ini akan diakhiri. Pastikan semua perubahan pengaturan kiosk telah tersimpan sebelum keluar.
+      </p>
+<!-- Session Info Chip -->
+<div class="inline-flex items-center gap-space-xs px-4 py-1.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-md text-label-md mb-8">
+<span class="w-2 h-2 rounded-full bg-[#3FA37A]"></span>
+<span>Sesi aktif: <strong class="text-on-surface font-semibold">Admin Booth</strong> ΓÇó Kiosk #01</span>
+</div>
+<!-- Action Buttons in Flex Row -->
+<div class="flex items-center justify-center gap-space-md w-full">
+<!-- Secondary button: "Batal" (light lavender/gray pill button) -->
+<button class="flex-1 py-3 px-6 rounded-full bg-surface-container text-on-surface font-label-lg text-label-lg transition-all hover:bg-surface-container-high focus:outline-none focus:ring-4 focus:ring-secondary-fixed shadow-[0_2px_8px_rgba(42,37,69,0.04)] active:scale-95" id="btn-cancel" type="button">
+          Batal
+        </button>
+<!-- Destructive button: red outline pill button "Keluar" with exit door icon -->
+<button class="flex-1 py-3 px-6 rounded-full bg-error-container/40 text-error font-label-lg text-label-lg transition-all hover:bg-error-container hover:text-on-error-container focus:outline-none focus:ring-4 focus:ring-error-container/50 flex items-center justify-center gap-2 active:scale-95 shadow-[0_4px_14px_-2px_rgba(186,26,26,0.15)]" id="btn-confirm-logout" type="button">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+<span>Keluar</span>
+</button>
+</div>
+<!-- Helper metadata footnote -->
+<span class="mt-5 font-label-sm text-label-sm text-outline tracking-wider uppercase">
+        Terminal ID: ANGKASA-SENOPATI-01
+      </span>
+</div>
+</div>
+</div>
+<script>
+  // Micro-interaction handlers for the exit confirmation dialog
+  const cancelBtn = document.getElementById('btn-cancel');
+  const confirmBtn = document.getElementById('btn-confirm-logout');
+  const backdrop = document.getElementById('logout-modal-backdrop');
+  const dialogCard = document.getElementById('logout-dialog-card');
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', () => {
+      dialogCard.classList.add('scale-95', 'opacity-0');
+      backdrop.classList.add('opacity-0');
+      setTimeout(() => {
+        // Return to active dashboard state
+        window.history.back();
+      }, 200);
+    });
+  }
+
+  if (confirmBtn) {
+    confirmBtn.addEventListener('click', () => {
+      confirmBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>Mengakhiri Sesi...</span>';
+      confirmBtn.disabled = true;
+      setTimeout(() => {
+        // Proceed to lock/login screen
+        window.location.hash = '#login';
+      }, 600);
+    });
+  }
+
+  // Dismiss on clicking backdrop outside dialog
+  if (backdrop) {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) {
+        cancelBtn.click();
+      }
+    });
+  }
+</script></main></div><script src="router.js"></script></body></html>
