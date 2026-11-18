@@ -1,0 +1,77 @@
+{
+  "status": "success",
+  "message": "Data dashboard berhasil dimuat (Data Kosong)",
+  "data": {
+    "summary": {
+      "today": {
+        "revenue": 0,
+        "revenue_formatted": "Rp 0",
+        "sessions": 0,
+        "prints": 0,
+        "downloads": 0,
+        "comparison_yesterday_pct": 0
+      },
+      "this_week": {
+        "revenue": 0,
+        "revenue_formatted": "Rp 0",
+        "sessions": 0,
+        "prints": 0,
+        "downloads": 0,
+        "comparison_last_week_pct": 0
+      },
+      "this_month": {
+        "revenue": 0,
+        "revenue_formatted": "Rp 0",
+        "sessions": 0,
+        "prints": 0,
+        "downloads": 0,
+        "comparison_last_month_pct": 0
+      }
+    },
+    "chart": {
+      "range": "Harian",
+      "metric": "sessions",
+      "labels": [],
+      "series": [],
+      "trend_summary": {
+        "peak_hour": "-",
+        "peak_sessions": 0,
+        "total_range_sessions": 0,
+        "total_range_revenue": 0
+      }
+    },
+    "top_presets": [],
+    "kiosk_telemetry": {
+      "booth_id": "BOOTH-ATRIUM-01",
+      "booth_name": "AngkasaBooth Grand Atrium",
+      "location": "Grand Atrium, Lantai GF - Mall Living World",
+      "is_online": true,
+      "last_ping_at": "2026-10-25T01:45:00Z",
+      "hardware": {
+        "camera": {
+          "status": "Standby",
+          "name": "Canon EOS M50 Mark II",
+          "fps": 0,
+          "resolution": "4K UHD",
+          "temperature_celsius": 28.0
+        },
+        "printer": {
+          "status": "Siap Cetak",
+          "name": "DNP DS-RX1HS",
+          "paper_remaining": 700,
+          "total_capacity": 700,
+          "paper_percentage": 100.0,
+          "ribbon_status": "OK"
+        },
+        "payment": {
+          "status": "Aktif Terhubung",
+          "gateway": "QRIS Midtrans (Sandbox)",
+          "ping_ms": 22,
+          "qris_active": true
+        }
+      },
+      "screen_timeout_seconds": 120
+    },
+    "recent_sessions": []
+  }
+}
