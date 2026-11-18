@@ -37,10 +37,10 @@ return [
 
     // ─── Google OAuth (Socialite) ─────────────────────────────────
     'google' => [
-        'client_id'     => env('GOOGLE_CLIENT_ID'),
+        'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         // Callback URL yang sudah didaftarkan di Google Cloud Console
-        'redirect'      => env('GOOGLE_REDIRECT_URI', '/api/auth/google/callback'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/api/auth/google/callback'),
     ],
 
     /*
@@ -69,6 +69,4 @@ return [
         'api_secret' => env('CLOUDINARY_API_SECRET'),
         'secure' => env('CLOUDINARY_SECURE', true),
     ],
-
 ];
-
