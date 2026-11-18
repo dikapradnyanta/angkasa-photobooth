@@ -254,29 +254,59 @@
       <div v-else-if="stage === 'qr-connect'" class="w-full max-w-3xl text-center">
         <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 2 dari 4</span>
         <h2 class="text-3xl font-light text-primary mb-2">Seluruh Pose Berhasil Diambil!</h2>
-        <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-8">Scan QR dengan HP kamu untuk mendekorasi foto, atau langsung hias di layar booth ini.</p>
+        <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Scan QR dengan HP kamu untuk mendekorasi foto di luar bilik, atau langsung hias di layar booth ini.</p>
 
         <!-- QR dengan URL dinamis ke IP lokal -->
-        <div class="p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md max-w-sm mx-auto flex flex-col items-center mb-8">
+        <div class="p-6 sm:p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md max-w-sm mx-auto flex flex-col items-center mb-6">
           <div class="mb-3 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Scan dari HP — Jaringan WiFi yang Sama</span>
           </div>
           <!-- QR Mockup -->
-          <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-4">
+          <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
             <img :src="mobileEditorQR" alt="QR Code Editor Mobile" class="w-44 h-44" />
           </div>
-          <span class="text-[10px] font-mono bg-surface-container px-3 py-1.5 rounded-full text-primary break-all">{{ mobileEditorUrl }}</span>
-          <span class="text-[10px] text-on-surface-variant mt-2">Buka di browser HP → dekorasi → bayar</span>
+          <span class="text-[10px] font-mono bg-surface-container px-3 py-1.5 rounded-full text-primary break-all mb-1">{{ mobileEditorUrl }}</span>
+          <span class="text-[11px] font-bold text-secondary">Kode Sesi: {{ sessionCode }}</span>
+          <span class="text-[10px] text-on-surface-variant mt-1">Buka di browser HP → dekorasi → bayar di HP / kasir</span>
         </div>
 
-        <div class="flex flex-wrap items-center justify-center gap-4">
+        <!-- Info Card: Bebaskan Bilik untuk Antrean -->
+        <div class="p-4 rounded-2xl bg-secondary-fixed/20 border border-secondary-fixed/60 max-w-md mx-auto mb-6 flex items-start gap-3 text-left">
+          <span class="material-symbols-outlined text-secondary text-[22px] shrink-0 mt-0.5">storefront</span>
+          <div class="text-xs text-on-surface-variant">
+            <p class="font-bold text-primary mb-0.5">Bebaskan Bilik untuk Antrean Berikutnya</p>
+            <p class="text-[11px] leading-relaxed">Sudah scan QR di HP? Tekan tombol <strong>"Lanjut ke Kasir & Antrean Baru"</strong> agar pengunjung berikutnya bisa langsung masuk foto, sementara kamu bisa santai menghias di HP atau meja kasir.</p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <!-- Tombol Prioritas: Bebaskan Bilik & Kembali ke Layar Awal/Kamera untuk Antrean Baru -->
+          <button
+            @click="finishAndFreeBooth"
+            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-[18px]">person_add</span>
+            <span>Lanjut ke Kasir & Antrean Baru</span>
+          </button>
+
+          <!-- Tombol Hias di Layar Kiosk Ini -->
           <button
             @click="stage = 'live-decor'"
-            class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
+            class="px-6 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
           >
+            <span class="material-symbols-outlined text-[18px]">brush</span>
             <span>Hias di Layar Kiosk Ini</span>
-            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </button>
+
+          <!-- Tombol Foto Ulang / Retake -->
+          <button
+            @click="retakePhotos"
+            class="px-5 py-3 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold border border-surface-container-high/60 transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-[16px]">replay</span>
+            <span>Foto Ulang</span>
           </button>
         </div>
       </div>
@@ -725,6 +755,27 @@ function finishSession() {
   printProgress.value = 0
   capturedPhotos.value = []
   currentPose.value = 1
+  sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
+}
+
+function finishAndFreeBooth() {
+  const currentCode = sessionCode.value
+  stopWebcam()
+  stage.value = 'idle'
+  printProgress.value = 0
+  capturedPhotos.value = []
+  currentPose.value = 1
+  sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
+  showToast(`Sesi ${currentCode} tersimpan! Bilik kamera siap untuk antrean berikutnya. Silakan lanjutkan menghias di HP atau ke kasir.`, 'success', 6000)
+}
+
+function retakePhotos() {
+  stopWebcam()
+  capturedPhotos.value = []
+  currentPose.value = 1
+  stage.value = 'camera'
+  startWebcam()
+  showToast('Mengulang sesi foto. Bersiap untuk pose 1!', 'info', 2500)
 }
 
 onMounted(() => {
