@@ -4,7 +4,7 @@ import ShareDownloadView from '@/views/ShareDownloadView.vue'
 
 const routes = [
   { path: '/', name: 'mobile-editor', component: MobileEditorView },
-  { path: '/editor', redirect: '/' },
+  { path: '/editor', name: 'editor-direct', component: MobileEditorView },
   { path: '/share/:token?', name: 'share-download', component: ShareDownloadView },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
