@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\AdminLoginController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -8,12 +9,15 @@ use Illuminate\Support\Facades\Route;
 | API Routes — AngkasaBooth
 |--------------------------------------------------------------------------
 |
-| Semua route API terdaftar di sini. Auth menggunakan Sanctum token-based.
-| Role: admin (login) | client (token sesi, tanpa login)
+| Otorisasi:
+|   - Admin: auth:sanctum + role.admin
+|   - Client (pengunjung): client.token (share_token, tanpa login)
+|
+| Semua endpoint di bawah /api (prefix otomatis dari bootstrap/app.php)
 |
 */
 
-// ─── Health Check ─────────────────────────────────────────────────────────────
+// ─── Health Check (public) ────────────────────────────────────────────────────
 Route::get('/health', function () {
     return response()->json([
         'status' => 'ok',
@@ -23,37 +27,53 @@ Route::get('/health', function () {
     ]);
 });
 
-// ─── Auth (Admin Login) ───────────────────────────────────────────────────────
+// ─── Auth (public) ────────────────────────────────────────────────────────────
 Route::prefix('auth')->group(function () {
-    // POST /api/auth/login
-    // Route::post('/login', [AuthController::class, 'login']);
+    // POST /api/auth/login — login admin, return Sanctum token
+    Route::post('/login', [AdminLoginController::class, 'login']);
 });
 
-// ─── Protected Routes (Sanctum) ──────────────────────────────────────────────
-Route::middleware('auth:sanctum')->group(function () {
+// ─── Admin Routes (auth:sanctum + role.admin) ─────────────────────────────────
+// Semua route di sini hanya bisa diakses admin yang terautentikasi.
+// 401 jika belum login, 403 jika bukan admin.
+Route::middleware(['auth:sanctum', 'role.admin'])->prefix('admin')->group(function () {
 
-    Route::get('/user', function (Request $request) {
-        return $request->user();
+    // Profil admin yang sedang login
+    Route::get('/me', function (Request $request) {
+        return response()->json(['data' => $request->user()]);
     });
 
-    // Sessions
+    // POST /api/auth/logout (butuh autentikasi)
+    Route::post('/logout', [AdminLoginController::class, 'logout']);
+
+    // ── Sessions management ──────────────────────────────────────
     // Route::apiResource('sessions', SessionController::class);
 
-    // Photos
-    // Route::apiResource('photos', PhotoController::class);
-
-    // Presets (Admin only)
+    // ── Presets management ───────────────────────────────────────
     // Route::apiResource('presets', PresetController::class);
 
-    // Assets (Admin only)
+    // ── Assets management ────────────────────────────────────────
     // Route::apiResource('assets', AssetController::class);
 
-    // Payments
-    // Route::apiResource('payments', PaymentController::class);
+    // ── Payments ─────────────────────────────────────────────────
+    // Route::get('payments', [PaymentController::class, 'index']);
 });
 
-// ─── Client (Token-based, tanpa login) ────────────────────────────────────────
-Route::middleware('auth:sanctum')->prefix('client')->group(function () {
-    // Akses sesi via QR token
-    // Route::get('/session/{token}', [ClientSessionController::class, 'show']);
+// ─── Client Routes (share_token — tanpa login) ────────────────────────────────
+// Diakses pengunjung via QR code. Hanya bisa mengakses sesi miliknya sendiri.
+// 401 jika token tidak ada, 403 jika token tidak valid, 410 jika sesi expired.
+Route::middleware('client.token')->prefix('client')->group(function () {
+
+    // GET /api/client/session — info sesi dari share_token
+    Route::get('/session', function (Request $request) {
+        $session = $request->attributes->get('client_session');
+
+        return response()->json(['data' => $session]);
+    });
+
+    // ── Decoration ───────────────────────────────────────────────
+    // GET  /api/client/session/decoration  — ambil data dekorasi
+    // PATCH /api/client/session/decoration — update layer dekorasi
+    // Route::get('/session/decoration', [ClientDecorationController::class, 'show']);
+    // Route::patch('/session/decoration', [ClientDecorationController::class, 'update']);
 });

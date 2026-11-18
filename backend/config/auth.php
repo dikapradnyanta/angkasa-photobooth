@@ -62,15 +62,17 @@ return [
     */
 
     'providers' => [
-        'users' => [
+        // Provider untuk admin (koleksi admin_users di MongoDB)
+        'admin_users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
+            'model'  => \App\Models\AdminUser::class,
         ],
 
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
+        // Provider default (tidak dipakai aktif, tapi dipertahankan)
+        'users' => [
+            'driver' => 'eloquent',
+            'model'  => env('AUTH_MODEL', \App\Models\User::class),
+        ],
     ],
 
     /*
