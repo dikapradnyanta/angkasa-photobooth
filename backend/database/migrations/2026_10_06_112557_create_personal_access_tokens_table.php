@@ -1,33 +1,25 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
+/**
+ * Migration ini sengaja dikosongkan.
+ *
+ * Personal access tokens untuk Sanctum disimpan di MongoDB melalui model
+ * App\Models\PersonalAccessToken yang di-extend dengan DocumentModel.
+ * Model ini sudah didaftarkan via Sanctum::usePersonalAccessTokenModel()
+ * di AppServiceProvider — koleksi `personal_access_tokens` dibuat otomatis
+ * oleh MongoDB saat pertama kali token dibuat, tanpa DDL SQL.
+ */
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('personal_access_tokens', function (Blueprint $table) {
-            $table->id();
-            $table->morphs('tokenable');
-            $table->text('name');
-            $table->string('token', 64)->unique();
-            $table->text('abilities')->nullable();
-            $table->timestamp('last_used_at')->nullable();
-            $table->timestamp('expires_at')->nullable()->index();
-            $table->timestamps();
-        });
+        // No-op: Sanctum tokens disimpan di MongoDB (PersonalAccessToken model).
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('personal_access_tokens');
+        // No-op
     }
 };

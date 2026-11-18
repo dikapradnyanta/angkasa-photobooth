@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Security;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -18,6 +19,16 @@ use Tests\TestCase;
 #[Group('rate-limit')]
 class RateLimitingTest extends TestCase
 {
+    /**
+     * Reset cache (termasuk rate limiter) sebelum setiap test agar state
+     * throttle dari test sebelumnya tidak memengaruhi test berikutnya.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+    }
+
     // =========================================================================
     // LOGIN — anti brute-force
     // =========================================================================
