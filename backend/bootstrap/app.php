@@ -110,7 +110,7 @@ return Application::configure(basePath: dirname(__DIR__))
                         'code' => $codeMap[$statusCode] ?? 'HTTP_ERROR',
                         'message' => $e->getMessage() ?: "HTTP {$statusCode} error.",
                     ],
-                ], $statusCode);
+                ], $statusCode, $e->getHeaders());
             }
         });
     })->create();

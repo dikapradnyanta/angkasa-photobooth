@@ -34,12 +34,12 @@ use Illuminate\Support\Facades\Route;
 // ─── Midtrans Webhook (public, dikunci via signature SHA-512) ─────────────────
 // Tidak pakai auth middleware — Midtrans mengirim notifikasi tanpa Bearer token.
 // Keamanan dijamin lewat verifikasi HMAC-SHA512 di dalam controller.
-Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle']);
+Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])->middleware('throttle:webhook');
 
 // ─── Share Link — Tautan Unduh Foto Berbatas Waktu (AB-15) ───────────────────
 // Public endpoint — keamanan via share_token 32 char yang tidak bisa ditebak.
 // 410 Gone jika tautan expired (> 24 jam sejak sesi DONE).
-Route::get('/share/{token}', [ShareController::class, 'show']);
+Route::get('/share/{token}', [ShareController::class, 'show'])->middleware('throttle:public');
 
 // ─── Health Check (public) ────────────────────────────────────────────────────
 Route::get('/health', function () {
@@ -52,7 +52,7 @@ Route::get('/health', function () {
 });
 
 // ─── Auth (public) ────────────────────────────────────────────────────────────
-Route::prefix('auth')->group(function () {
+Route::prefix('auth')->middleware('throttle:login')->group(function () {
     // POST /api/auth/login — login admin, return Sanctum token
     Route::post('/login', [AdminLoginController::class, 'login']);
 });
@@ -137,7 +137,7 @@ Route::middleware(['auth:sanctum', 'role.admin'])->prefix('admin')->group(functi
 // ─── Client Routes (share_token — tanpa login) ────────────────────────────────
 // Diakses pengunjung via QR code. Hanya bisa mengakses sesi miliknya sendiri.
 // 401 jika token tidak ada, 403 jika token tidak valid, 410 jika sesi expired.
-Route::middleware('client.token')->prefix('client')->group(function () {
+Route::middleware(['throttle:client', 'client.token'])->prefix('client')->group(function () {
 
     // GET /api/client/session — info sesi dari share_token
     Route::get('/session', function (Request $request) {
