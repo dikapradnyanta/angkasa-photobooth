@@ -4,6 +4,7 @@ use App\Http\Middleware\CacheDashboardResponse;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureClientToken;
 use App\Http\Middleware\EnsureIdempotency;
+use App\Http\Middleware\SanitizeApiInput;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -37,6 +38,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // ─── Sanctum stateful domains untuk SPA ────────────────────
         $middleware->statefulApi();
+
+        // AB-89: tolak operator injection & bersihkan XSS di semua route /api
+        $middleware->api(append: [
+            SanitizeApiInput::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // ─── AB-10: Format Error Seragam ─────────────────────────────────────
