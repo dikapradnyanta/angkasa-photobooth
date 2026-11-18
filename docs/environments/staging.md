@@ -4,10 +4,10 @@
 Environment integrasi untuk QA dan PM testing sebelum rilis ke production. Auto-deploy setiap merge ke branch `staging`.
 
 ## URL
-- **Backend API:** `https://staging-api.angkasabooth.app`
-- **Booth App:** `https://staging.angkasabooth.app`
-- **Dashboard:** `https://staging-dashboard.angkasabooth.app`
-- **Decoration Client:** `https://staging-deco.angkasabooth.app`
+- **Backend API:** `https://staging-api.angkasa.digital`
+- **Booth App:** `https://staging.angkasa.digital`
+- **Dashboard:** `https://staging-dashboard.angkasa.digital`
+- **Decoration Client:** `https://staging-deco.angkasa.digital`
 
 ## Bagaimana Staging Bekerja
 
