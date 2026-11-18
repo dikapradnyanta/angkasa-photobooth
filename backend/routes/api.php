@@ -1,8 +1,21 @@
 <?php
 
+use App\Http\Controllers\Admin\AssetController;
+use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\LiveStatusController;
+use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PresetController;
+use App\Http\Controllers\Admin\SessionController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\SummaryController;
+use App\Http\Controllers\Admin\TopPresetsController;
+use App\Http\Controllers\Admin\TrendController;
 use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Client\ClientDecorationController;
+use App\Http\Controllers\Client\ClientInvoiceController;
+use App\Http\Controllers\ShareController;
+use App\Http\Controllers\Webhook\MidtransWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +32,16 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// ─── Midtrans Webhook (public, dikunci via signature SHA-512) ─────────────────
+// Tidak pakai auth middleware — Midtrans mengirim notifikasi tanpa Bearer token.
+// Keamanan dijamin lewat verifikasi HMAC-SHA512 di dalam controller.
+Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])->middleware('throttle:webhook');
+
+// ─── Share Link — Tautan Unduh Foto Berbatas Waktu (AB-15) ───────────────────
+// Public endpoint — keamanan via share_token 32 char yang tidak bisa ditebak.
+// 410 Gone jika tautan expired (> 24 jam sejak sesi DONE).
+Route::get('/share/{token}', [ShareController::class, 'show'])->middleware('throttle:public');
+
 // ─── Health Check (public) ────────────────────────────────────────────────────
 Route::get('/health', function () {
     return response()->json([
@@ -30,10 +53,8 @@ Route::get('/health', function () {
 });
 
 // ─── Auth (public) ────────────────────────────────────────────────────────────
-Route::prefix('auth')->group(function () {
-
-    // ── Login Email + Password ────────────────────────────────────
-    // POST /api/auth/login
+Route::prefix('auth')->middleware('throttle:login')->group(function () {
+    // POST /api/auth/login — login admin, return Sanctum token
     Route::post('/login', [AdminLoginController::class, 'login']);
 
     // ── Google OAuth ──────────────────────────────────────────────
@@ -64,18 +85,70 @@ Route::middleware(['auth:sanctum', 'role.admin'])->prefix('admin')->group(functi
     // Route::apiResource('sessions', SessionController::class);
 
     // ── Presets management ───────────────────────────────────────
-    Route::apiResource('presets', PresetController::class);
-    Route::post('presets/{id}/duplicate', [PresetController::class, 'duplicate']);
+    // Idempotency-Key pada POST agar duplikat request tidak membuat preset ganda
+    Route::post('presets', [PresetController::class, 'store'])->middleware('idempotency');
+    Route::get('presets', [PresetController::class, 'index']);
+    Route::get('presets/{id}', [PresetController::class, 'show']);
+    Route::put('presets/{id}', [PresetController::class, 'update']);
+    Route::delete('presets/{id}', [PresetController::class, 'destroy']);
+    Route::post('presets/{id}/duplicate', [PresetController::class, 'duplicate'])->middleware('idempotency');
 
-    // ── Assets management ────────────────────────────────────────
-    // Route::apiResource('assets', AssetController::class);
+    // ── Sessions management (AB-13 + AB-20) ─────────────────────────
+    // PENTING: route statis harus di atas {id} agar tidak konflik routing
+    // Idempotency-Key pada POST sessions mencegah sesi ganda akibat retry
+    Route::post('sessions', [SessionController::class, 'store'])->middleware('idempotency');
+    // AB-20: cursor pagination — Sesi Terbaru & Riwayat (harus di atas {id})
+    Route::get('sessions/list', [SessionController::class, 'listCursor']);
+    // AB-23: Live-status polling — snapshot sesi aktif (harus di atas {id})
+    Route::get('sessions/live-status', [LiveStatusController::class, 'index']);
+    Route::get('sessions', [SessionController::class, 'index']);
+    Route::get('sessions/{id}', [SessionController::class, 'show']);
+    Route::patch('sessions/{id}/status', [SessionController::class, 'updateStatus']);
+    Route::delete('sessions/{id}', [SessionController::class, 'destroy']);
+    // Assets management (AB-12 / FR-004)
+    Route::post('assets', [AssetController::class, 'store'])->middleware('idempotency');
+    Route::get('assets', [AssetController::class, 'index']);
+    Route::get('assets/{id}', [AssetController::class, 'show']);
+    Route::match(['put', 'patch'], 'assets/{id}', [AssetController::class, 'update']);
+    Route::delete('assets/{id}', [AssetController::class, 'destroy']);
 
     // ── Payments ─────────────────────────────────────────────────
-    // Route::get('payments', [PaymentController::class, 'index']);
+    // Idempotency-Key WAJIB pada charge — double charge harus dicegah
+    Route::post('payments/charge', [PaymentController::class, 'charge'])->middleware('idempotency');
+    Route::get('payments', [PaymentController::class, 'index']);
+    Route::get('payments/{id}', [PaymentController::class, 'show']);
+    Route::post('payments/{id}/cancel', [PaymentController::class, 'cancel'])->middleware('idempotency');
+    Route::get('payments/{id}/status', [PaymentController::class, 'checkStatus']);
+
+    // ── Dashboard Analytics ───────────────────────────────────────
+    // AB-17: 3 kartu statistik (sesi, pendapatan, selesai) — snapshot hari ini
+    Route::middleware('dashboard.cache')->group(function () {
+        Route::get('dashboard/summary', [SummaryController::class, 'index']);
+        Route::get('dashboard/trend', [TrendController::class, 'index']);
+        Route::get('dashboard/top-presets', [TopPresetsController::class, 'index']);
+    });
+
+    // ── Settings (AB-21) ─────────────────────────────────────────
+    // PENTING: route statis (settings tanpa param) harus di atas {key}
+    Route::get('settings', [SettingController::class, 'index']);
+    // {key} bisa mengandung titik (dot) — gunakan where untuk allow dot
+    Route::get('settings/{key}', [SettingController::class, 'show'])->where('key', '[a-zA-Z0-9._\-]+');
+    Route::put('settings/{key}', [SettingController::class, 'upsert'])->where('key', '[a-zA-Z0-9._\-]+');
+    Route::delete('settings/{key}', [SettingController::class, 'destroy'])->where('key', '[a-zA-Z0-9._\-]+');
+
+    // ── Invoices (AB-14) ─────────────────────────────────────────
+    // PENTING: route by-session harus di atas {id} agar tidak konflik routing
+    Route::get('invoices/by-session/{sessionId}', [InvoiceController::class, 'bySession']);
+    Route::get('invoices', [InvoiceController::class, 'index']);
+    Route::get('invoices/{id}', [InvoiceController::class, 'show']);
+    Route::post('invoices/{id}/mark-paid', [InvoiceController::class, 'markPaid'])->middleware('idempotency');
+    Route::post('invoices/{id}/cancel', [InvoiceController::class, 'cancel'])->middleware('idempotency');
 });
 
 // ─── Client Routes (share_token — tanpa login) ────────────────────────────────
-Route::middleware('client.token')->prefix('client')->group(function () {
+// Diakses pengunjung via QR code. Hanya bisa mengakses sesi miliknya sendiri.
+// 401 jika token tidak ada, 403 jika token tidak valid, 410 jika sesi expired.
+Route::middleware(['throttle:client', 'client.token'])->prefix('client')->group(function () {
 
     // GET /api/client/session — info sesi dari share_token
     Route::get('/session', function (Request $request) {
@@ -84,7 +157,10 @@ Route::middleware('client.token')->prefix('client')->group(function () {
         return response()->json(['data' => $session]);
     });
 
-    // ── Decoration ───────────────────────────────────────────────
-    // Route::get('/session/decoration', [ClientDecorationController::class, 'show']);
-    // Route::patch('/session/decoration', [ClientDecorationController::class, 'update']);
+    // Decoration
+    Route::get('/session/decoration', [ClientDecorationController::class, 'show']);
+    Route::patch('/session/decoration', [ClientDecorationController::class, 'update']);
+
+    // Invoice status (AB-14) — client cek status tagihan sesi mereka
+    Route::get('/session/invoice', [ClientInvoiceController::class, 'show']);
 });

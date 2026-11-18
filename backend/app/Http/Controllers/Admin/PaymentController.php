@@ -1,0 +1,344 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Counter;
+use App\Models\Payment;
+use App\Models\Session;
+use App\Services\MidtransApiException;
+use App\Services\MidtransService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+/**
+ * Controller untuk manajemen pembayaran — AB-60.
+ *
+ * Endpoint (semua di bawah middleware auth:sanctum + role.admin):
+ *   POST   /api/admin/payments/charge   — buat tagihan QRIS/e-wallet via Midtrans
+ *   GET    /api/admin/payments          — list pembayaran (dengan pagination)
+ *   GET    /api/admin/payments/{id}     — detail pembayaran
+ *   POST   /api/admin/payments/{id}/cancel — batalkan pembayaran pending
+ *   GET    /api/admin/payments/{id}/status — cek status real-time ke Midtrans
+ */
+class PaymentController extends Controller
+{
+    /**
+     * POST /api/admin/payments/charge
+     *
+     * Buat tagihan pembayaran baru untuk sesi tertentu.
+     * Memanggil Midtrans Core API v2 /charge untuk generate QRIS string
+     * atau deep-link e-wallet.
+     */
+    public function charge(Request $request, MidtransService $midtrans): JsonResponse
+    {
+        $validated = $request->validate([
+            'session_id' => ['required', 'string'],
+            'method' => ['nullable', 'string', Rule::in(Payment::METHODS)],
+        ]);
+
+        // ── 1. Cari sesi yang ingin di-charge ─────────────────────────────────
+        $session = Session::find($validated['session_id']);
+
+        if (! $session) {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_NOT_FOUND',
+                    'message' => 'Sesi tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        // ── 2. Validasi status sesi ────────────────────────────────────────────
+        // Hanya sesi yang belum terminal yang boleh dibuatkan tagihan
+        if ($session->isTerminal()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_ENDED',
+                    'message' => 'Sesi sudah berakhir, tidak bisa membuat tagihan baru.',
+                ],
+            ], 422);
+        }
+
+        // ── 3. Cek apakah sudah ada Payment PENDING untuk sesi ini ────────────
+        $existingPayment = Payment::where('session_id', (string) $session->_id)
+            ->where('status', 'PENDING')
+            ->first();
+
+        if ($existingPayment) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_ALREADY_EXISTS',
+                    'message' => 'Sudah ada tagihan pembayaran yang masih aktif untuk sesi ini.',
+                ],
+                'data' => $existingPayment,
+            ], 409);
+        }
+
+        // ── 4. Cek apakah sudah PAID (sudah dibayar) ──────────────────────────
+        $paidPayment = Payment::where('session_id', (string) $session->_id)
+            ->where('status', 'PAID')
+            ->first();
+
+        if ($paidPayment) {
+            return response()->json([
+                'error' => [
+                    'code' => 'ALREADY_PAID',
+                    'message' => 'Sesi ini sudah dibayar.',
+                ],
+                'data' => $paidPayment,
+            ], 409);
+        }
+
+        // ── 5. Generate order_id unik dan panggil Midtrans ────────────────────
+        $method = strtoupper($validated['method'] ?? 'QRIS');
+        $orderId = 'AB-'.Str::upper(Str::random(4)).'-'.time();
+        $amount = (int) $session->amount_idr;
+
+        if ($amount <= 0) {
+            return response()->json([
+                'error' => [
+                    'code' => 'INVALID_AMOUNT',
+                    'message' => 'Nominal sesi tidak valid (harus > 0).',
+                ],
+            ], 422);
+        }
+
+        $itemDetails = [
+            [
+                'id' => (string) $session->preset_id,
+                'price' => $amount,
+                'quantity' => 1,
+                'name' => 'Sesi Foto AngkasaBooth #'.($session->session_number ?? ''),
+            ],
+        ];
+
+        try {
+            $midtransResponse = $midtrans->createCharge($orderId, $amount, $method, $itemDetails);
+        } catch (MidtransApiException $e) {
+            return response()->json([
+                'error' => [
+                    'code' => 'MIDTRANS_ERROR',
+                    'message' => $e->getMessage(),
+                    'details' => $e->getResponseBody(),
+                ],
+            ], 502);
+        }
+
+        // ── 6. Simpan Payment record di MongoDB ──────────────────────────────
+        $invoiceNumber = Counter::nextVal('invoice_number');
+        $invoiceRef = Payment::generateInvoiceRef($invoiceNumber);
+
+        $payment = Payment::create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => $session->kiosk_id,
+            'invoice_number' => $invoiceNumber,
+            'invoice_ref' => $invoiceRef,
+            'midtrans_order_id' => $orderId,
+            'midtrans_txn_id' => $midtransResponse['transaction_id'] ?? null,
+            'amount_idr' => $amount,
+            'method' => $method,
+            'status' => 'PENDING',
+            'midtrans_payload' => $midtransResponse,
+            'expired_at' => now()->addMinutes(15),
+        ]);
+
+        // ── 7. Kembalikan respons dengan data pembayaran + QR/deep-link ──────
+        return response()->json([
+            'data' => [
+                'payment' => $payment,
+                'qr_string' => $this->extractQrString($midtransResponse),
+                'qr_url' => $this->extractQrUrl($midtransResponse),
+                'deep_link' => $this->extractDeepLink($midtransResponse),
+                'expires_at' => $payment->expired_at?->toIso8601String(),
+            ],
+            'message' => 'Tagihan pembayaran berhasil dibuat.',
+        ], 201);
+    }
+
+    /**
+     * GET /api/admin/payments
+     * List pembayaran dengan pagination dan filter.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $query = Payment::query()->orderBy('created_at', 'desc');
+
+        // Filter: status
+        if ($request->filled('status')) {
+            $query->where('status', strtoupper($request->status));
+        }
+
+        // Filter: session_id
+        if ($request->filled('session_id')) {
+            $query->where('session_id', $request->session_id);
+        }
+
+        // Filter: method
+        if ($request->filled('method')) {
+            $query->where('method', strtoupper($request->method));
+        }
+
+        $perPage = min((int) $request->get('per_page', 15), 100);
+        $payments = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $payments->items(),
+            'meta' => [
+                'current_page' => $payments->currentPage(),
+                'per_page' => $payments->perPage(),
+                'total' => $payments->total(),
+                'last_page' => $payments->lastPage(),
+            ],
+        ]);
+    }
+
+    /**
+     * GET /api/admin/payments/{id}
+     * Detail pembayaran berdasarkan ID.
+     */
+    public function show(string $id): JsonResponse
+    {
+        $payment = Payment::find($id);
+
+        if (! $payment) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_NOT_FOUND',
+                    'message' => 'Pembayaran tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        return response()->json(['data' => $payment]);
+    }
+
+    /**
+     * POST /api/admin/payments/{id}/cancel
+     * Batalkan pembayaran yang masih PENDING.
+     */
+    public function cancel(string $id, MidtransService $midtrans): JsonResponse
+    {
+        $payment = Payment::find($id);
+
+        if (! $payment) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_NOT_FOUND',
+                    'message' => 'Pembayaran tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        if ($payment->status !== 'PENDING') {
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_CANCEL',
+                    'message' => "Pembayaran dengan status '{$payment->status}' tidak bisa dibatalkan.",
+                ],
+            ], 422);
+        }
+
+        // Coba batalkan di Midtrans (best-effort, tidak blocking)
+        try {
+            $midtrans->cancel($payment->midtrans_order_id);
+        } catch (\Throwable $e) {
+            // Log tapi tetap lanjut — sisi kita tetap cancel
+            Log::warning('Midtrans cancel failed (non-blocking)', [
+                'order_id' => $payment->midtrans_order_id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        $payment->status = 'FAILED';
+        $payment->save();
+
+        return response()->json([
+            'data' => $payment,
+            'message' => 'Pembayaran berhasil dibatalkan.',
+        ]);
+    }
+
+    /**
+     * GET /api/admin/payments/{id}/status
+     * Cek status real-time pembayaran ke Midtrans API.
+     */
+    public function checkStatus(string $id, MidtransService $midtrans): JsonResponse
+    {
+        $payment = Payment::find($id);
+
+        if (! $payment) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_NOT_FOUND',
+                    'message' => 'Pembayaran tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        try {
+            $midtransStatus = $midtrans->getStatus($payment->midtrans_order_id);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'error' => [
+                    'code' => 'MIDTRANS_ERROR',
+                    'message' => 'Gagal mengambil status dari Midtrans: '.$e->getMessage(),
+                ],
+            ], 502);
+        }
+
+        return response()->json([
+            'data' => [
+                'payment' => $payment,
+                'midtrans_status' => $midtransStatus,
+            ],
+        ]);
+    }
+
+    // =========================================================================
+    // PRIVATE HELPERS
+    // =========================================================================
+
+    /**
+     * Ekstrak QR string dari respons Midtrans (untuk QRIS).
+     */
+    private function extractQrString(array $response): ?string
+    {
+        // QRIS response: actions[].url (name=generate-qr-code)
+        // Atau langsung di field qr_string
+        return $response['qr_string'] ?? null;
+    }
+
+    /**
+     * Ekstrak QR image URL dari respons Midtrans.
+     */
+    private function extractQrUrl(array $response): ?string
+    {
+        $actions = $response['actions'] ?? [];
+        foreach ($actions as $action) {
+            if (($action['name'] ?? '') === 'generate-qr-code') {
+                return $action['url'] ?? null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Ekstrak deep-link URL (untuk GoPay/ShopeePay).
+     */
+    private function extractDeepLink(array $response): ?string
+    {
+        $actions = $response['actions'] ?? [];
+        foreach ($actions as $action) {
+            if (in_array($action['name'] ?? '', ['deeplink-redirect', 'deeplink'])) {
+                return $action['url'] ?? null;
+            }
+        }
+
+        return null;
+    }
+}

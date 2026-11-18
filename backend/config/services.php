@@ -43,5 +43,32 @@ return [
         'redirect'      => env('GOOGLE_REDIRECT_URI', '/api/auth/google/callback'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Midtrans
+    |--------------------------------------------------------------------------
+    | Konfigurasi payment gateway Midtrans untuk QRIS.
+    | server_key digunakan untuk verifikasi signature webhook (SHA-512).
+    | is_production menentukan apakah menggunakan sandbox atau production.
+    */
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cloudinary
+    |--------------------------------------------------------------------------
+    | Konfigurasi storage Cloudinary untuk upload asset frame/stiker.
+    */
+    'cloudinary' => [
+        'cloud_name' => env('CLOUDINARY_CLOUD_NAME'),
+        'api_key' => env('CLOUDINARY_API_KEY'),
+        'api_secret' => env('CLOUDINARY_API_SECRET'),
+        'secure' => env('CLOUDINARY_SECURE', true),
+    ],
+
 ];
 

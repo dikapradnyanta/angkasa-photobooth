@@ -3,14 +3,16 @@
 namespace App\Models;
 
 use Carbon\Carbon;
-use Laravel\Sanctum\Contracts\HasAbilities;
-use MongoDB\Laravel\Eloquent\Model as MongoModel;
+use Laravel\Sanctum\PersonalAccessToken as SanctumPersonalAccessToken;
+use MongoDB\Laravel\Eloquent\DocumentModel;
 
 /**
  * Model PersonalAccessToken berbasis MongoDB.
  *
- * Override default Sanctum PersonalAccessToken (yang berbasis SQL)
- * agar token admin disimpan di koleksi `personal_access_tokens` di MongoDB Atlas.
+ * Meng-extend model token bawaan Sanctum (agar kompatibel dengan
+ * `Laravel\Sanctum\NewAccessToken`) sekaligus memakai trait DocumentModel
+ * milik mongodb/laravel-mongodb agar query Eloquent diarahkan ke MongoDB
+ * (bukan SQL/PDO).
  *
  * Didaftarkan di AppServiceProvider via Sanctum::usePersonalAccessTokenModel().
  *
@@ -25,11 +27,15 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
-class PersonalAccessToken extends MongoModel implements HasAbilities
+class PersonalAccessToken extends SanctumPersonalAccessToken
 {
+    use DocumentModel;
+
     protected $connection = 'mongodb';
 
     protected $collection = 'personal_access_tokens';
+
+    protected $keyType = 'string';
 
     protected $fillable = [
         'name',
@@ -49,27 +55,21 @@ class PersonalAccessToken extends MongoModel implements HasAbilities
     ];
 
     /**
-     * Relasi polymorphic ke model yang memiliki token.
-     */
-    public function tokenable()
-    {
-        return $this->morphTo('tokenable');
-    }
-
-    /**
      * Cek apakah token punya ability tertentu.
      */
-    public function can(string $ability): bool
+    public function can($ability): bool
     {
-        return in_array('*', $this->abilities)
-            || array_key_exists($ability, array_flip($this->abilities))
-            || in_array($ability, $this->abilities);
+        $abilities = $this->abilities ?? [];
+
+        return in_array('*', $abilities)
+            || array_key_exists($ability, array_flip($abilities))
+            || in_array($ability, $abilities);
     }
 
     /**
      * Cek apakah token tidak punya ability tertentu.
      */
-    public function cant(string $ability): bool
+    public function cant($ability): bool
     {
         return ! $this->can($ability);
     }
@@ -78,7 +78,7 @@ class PersonalAccessToken extends MongoModel implements HasAbilities
      * Cari token berdasarkan plain text token.
      * Dipanggil Sanctum saat memvalidasi Bearer token.
      */
-    public static function findToken(string $token): ?static
+    public static function findToken($token)
     {
         if (! str_contains($token, '|')) {
             return static::where('token', hash('sha256', $token))->first();

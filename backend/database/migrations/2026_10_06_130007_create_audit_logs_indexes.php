@@ -31,8 +31,7 @@ return new class extends Migration
 
             // TTL index: hapus log otomatis setelah 90 hari
             // MongoDB menghapus dokumen di mana created_at < (now - 90 hari)
-            $collection->index(['created_at' => 1], [
-                'name' => 'audit_logs_ttl',
+            $collection->index(['created_at' => 1], 'audit_logs_ttl', null, [
                 'expireAfterSeconds' => 60 * 60 * 24 * 90,  // 90 hari
             ]);
         });
