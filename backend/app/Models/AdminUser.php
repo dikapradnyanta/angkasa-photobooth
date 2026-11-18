@@ -15,11 +15,17 @@ use Laravel\Sanctum\HasApiTokens;
  * Disimpan di koleksi `admin_users` di MongoDB Atlas.
  * Auth menggunakan Sanctum token (bukan session).
  *
+ * Mendukung dua metode login:
+ *   1. Email + password (AdminLoginController)
+ *   2. Google OAuth (GoogleAuthController) — password nullable
+ *
  * @property string $_id
  * @property string $name
  * @property string $email
- * @property string $password
- * @property string $role Values: 'admin' | 'superadmin'
+ * @property string|null $password
+ * @property string|null $google_id Google OAuth sub-ID
+ * @property string|null $avatar URL foto profil Google
+ * @property string $role 'admin' | 'superadmin'
  * @property bool $is_active
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -43,6 +49,8 @@ class AdminUser extends Authenticatable
         'name',
         'email',
         'password',
+        'google_id',
+        'avatar',
         'role',
         'is_active',
     ];
@@ -97,5 +105,30 @@ class AdminUser extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->role === 'superadmin';
+    }
+
+    /**
+     * Apakah admin ini login via Google (tidak punya password lokal).
+     */
+    public function isGoogleUser(): bool
+    {
+        return ! empty($this->google_id);
+    }
+
+    /**
+     * Format profil untuk response GET /api/auth/me.
+     */
+    public function toProfileArray(): array
+    {
+        return [
+            'id' => (string) $this->_id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'role' => $this->role,
+            'avatar' => $this->avatar,
+            'is_active' => $this->is_active,
+            'auth_type' => $this->isGoogleUser() ? 'google' : 'password',
+            'created_at' => $this->created_at?->toIso8601String(),
+        ];
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AdminLoginController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -29,21 +30,33 @@ Route::get('/health', function () {
 
 // ─── Auth (public) ────────────────────────────────────────────────────────────
 Route::prefix('auth')->group(function () {
-    // POST /api/auth/login — login admin, return Sanctum token
+
+    // ── Login Email + Password ────────────────────────────────────
+    // POST /api/auth/login
     Route::post('/login', [AdminLoginController::class, 'login']);
+
+    // ── Google OAuth ──────────────────────────────────────────────
+    // GET  /api/auth/google/redirect — redirect ke halaman consent Google
+    Route::get('/google/redirect', [GoogleAuthController::class, 'redirect'])
+        ->name('auth.google.redirect');
+
+    // GET  /api/auth/google/callback — Google panggil balik setelah consent
+    Route::get('/google/callback', [GoogleAuthController::class, 'callback'])
+        ->name('auth.google.callback');
+
+    // ── GET /api/auth/me — profil admin (butuh auth) ──────────────
+    Route::middleware('auth:sanctum')->get('/me', [GoogleAuthController::class, 'me']);
 });
 
 // ─── Admin Routes (auth:sanctum + role.admin) ─────────────────────────────────
-// Semua route di sini hanya bisa diakses admin yang terautentikasi.
-// 401 jika belum login, 403 jika bukan admin.
 Route::middleware(['auth:sanctum', 'role.admin'])->prefix('admin')->group(function () {
 
-    // Profil admin yang sedang login
+    // Profil admin (alias dari /auth/me, untuk backward compat)
     Route::get('/me', function (Request $request) {
-        return response()->json(['data' => $request->user()]);
+        return response()->json(['data' => $request->user()->toProfileArray()]);
     });
 
-    // POST /api/auth/logout (butuh autentikasi)
+    // POST /api/admin/logout
     Route::post('/logout', [AdminLoginController::class, 'logout']);
 
     // ── Sessions management ──────────────────────────────────────
@@ -60,8 +73,6 @@ Route::middleware(['auth:sanctum', 'role.admin'])->prefix('admin')->group(functi
 });
 
 // ─── Client Routes (share_token — tanpa login) ────────────────────────────────
-// Diakses pengunjung via QR code. Hanya bisa mengakses sesi miliknya sendiri.
-// 401 jika token tidak ada, 403 jika token tidak valid, 410 jika sesi expired.
 Route::middleware('client.token')->prefix('client')->group(function () {
 
     // GET /api/client/session — info sesi dari share_token
@@ -72,8 +83,6 @@ Route::middleware('client.token')->prefix('client')->group(function () {
     });
 
     // ── Decoration ───────────────────────────────────────────────
-    // GET  /api/client/session/decoration  — ambil data dekorasi
-    // PATCH /api/client/session/decoration — update layer dekorasi
     // Route::get('/session/decoration', [ClientDecorationController::class, 'show']);
     // Route::patch('/session/decoration', [ClientDecorationController::class, 'update']);
 });
