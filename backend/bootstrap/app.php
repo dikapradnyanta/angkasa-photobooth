@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AssignRequestContext;
 use App\Http\Middleware\CacheDashboardResponse;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureClientToken;
@@ -40,6 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
 
         // AB-89: tolak operator injection & bersihkan XSS di semua route /api
+        // AB-31: request_id untuk SEMUA request (termasuk 404 route tak dikenal) — middleware global.
+        $middleware->append(AssignRequestContext::class);
+
         $middleware->api(append: [
             SanitizeApiInput::class,
         ]);

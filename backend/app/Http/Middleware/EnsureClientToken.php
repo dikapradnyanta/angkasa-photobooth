@@ -80,6 +80,12 @@ class EnsureClientToken
         // Juga simpan di attributes untuk akses via helper
         $request->attributes->set('client_session', $session);
 
+        // Context log terstruktur: log berikutnya memuat session_id & booth_id.
+        AssignRequestContext::share([
+            'session_id' => (string) $session->_id,
+            'booth_id' => $session->kiosk_id ? (string) $session->kiosk_id : null,
+        ]);
+
         return $next($request);
     }
 }

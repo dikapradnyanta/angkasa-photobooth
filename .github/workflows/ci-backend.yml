@@ -88,6 +88,7 @@ jobs:
   #           git pull origin staging
   #           docker compose -f docker-compose.yml -f docker-compose.staging.yml pull
   #           docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d --build --remove-orphans
+  #           docker compose exec app php artisan migrate --force   # migrasi DB otomatis (AB-31)
   #           docker compose exec app php artisan config:cache
   #           docker compose exec app php artisan route:cache
   #           docker compose exec app php artisan view:cache

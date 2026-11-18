@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\CheckOfflineBooths;
 use App\Console\Commands\ExpireStaleSessions;
 use App\Console\Commands\PurgeExpiredPhotos;
 use App\Console\Commands\ReconcileDailyStats;
@@ -36,3 +37,10 @@ Schedule::command(PurgeExpiredPhotos::class)
     ->withoutOverlapping()
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/purge-expired-photos.log'));
+
+// --- AB-31: Alert booth offline (tanpa heartbeat > N menit) --------------------
+Schedule::command(CheckOfflineBooths::class)
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/check-offline-booths.log'));

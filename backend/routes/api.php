@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\TrendController;
 use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Client\ClientDecorationController;
 use App\Http\Controllers\Client\ClientInvoiceController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\Webhook\MidtransWebhookController;
 use Illuminate\Http\Request;
@@ -42,14 +43,9 @@ Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])-
 Route::get('/share/{token}', [ShareController::class, 'show'])->middleware('throttle:public');
 
 // ─── Health Check (public) ────────────────────────────────────────────────────
-Route::get('/health', function () {
-    return response()->json([
-        'status' => 'ok',
-        'service' => config('app.name'),
-        'env' => config('app.env'),
-        'time' => now()->toIso8601String(),
-    ]);
-});
+Route::get('/health', [HealthController::class, 'live']);
+// Readiness: cek database & cache (503 bila gagal) � untuk uptime monitor / load balancer.
+Route::get('/health/ready', [HealthController::class, 'ready'])->middleware('throttle:public');
 
 // ─── Auth (public) ────────────────────────────────────────────────────────────
 Route::prefix('auth')->middleware('throttle:login')->group(function () {

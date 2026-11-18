@@ -1,0 +1,78 @@
+name: Backup MongoDB (harian)
+
+# Backup harian database produksi/staging memakai mongodump.
+# - Jadwal: 02:00 WIB (19:00 UTC) setiap hari. Jadwal hanya berjalan dari default branch.
+# - Bisa dijalankan manual: Actions → Backup MongoDB (harian) → Run workflow.
+# - Secrets yang dibutuhkan (Settings → Secrets → Actions):
+#     MONGODB_URI_BACKUP  : URI Atlas dengan user read-only/backup
+#     ALERT_WEBHOOK_URL   : (opsional) webhook Slack/Discord untuk alert backup gagal
+#
+# CATATAN KEAMANAN: artifact berisi data pengguna. Pakai repo private dan retensi
+# singkat. Untuk jangka panjang, pindahkan ke object storage terenkripsi (S3/GCS).
+
+on:
+  schedule:
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: mongodump
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      MONGODB_URI: ${{ secrets.MONGODB_URI_BACKUP }}
+      MONGO_TOOLS_VERSION: 100.10.0
+
+    steps:
+      - name: Cek secret tersedia
+        run: |
+          if [ -z "$MONGODB_URI" ]; then
+            echo "::error::Secret MONGODB_URI_BACKUP belum diisi."
+            exit 1
+          fi
+
+      - name: Pasang MongoDB Database Tools
+        run: |
+          curl -fsSL "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-x86_64-${MONGO_TOOLS_VERSION}.tgz" -o tools.tgz
+          tar -xzf tools.tgz
+          sudo cp mongodb-database-tools-*/bin/mongodump /usr/local/bin/
+          mongodump --version
+
+      - name: Dump database (gzip archive)
+        run: |
+          STAMP=$(date -u +%Y%m%d-%H%M%SZ)
+          echo "BACKUP_FILE=angkasabooth-${STAMP}.archive.gz" >> "$GITHUB_ENV"
+          mongodump --uri="$MONGODB_URI" --gzip --archive="angkasabooth-${STAMP}.archive.gz"
+
+      - name: Verifikasi ukuran backup
+        run: |
+          SIZE=$(stat -c%s "$BACKUP_FILE")
+          echo "Ukuran backup: ${SIZE} byte"
+          if [ "$SIZE" -lt 1024 ]; then
+            echo "::error::Backup terlalu kecil, kemungkinan gagal."
+            exit 1
+          fi
+
+      - name: Unggah artifact (retensi 14 hari)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mongodb-backup
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Alert jika backup gagal
+        if: failure()
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          if [ -n "$ALERT_WEBHOOK_URL" ]; then
+            curl -fsS -X POST -H 'Content-Type: application/json' \
+              -d "{\"text\":\"[CRITICAL] Backup MongoDB harian GAGAL — ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\"}" \
+              "$ALERT_WEBHOOK_URL" || true
+          fi

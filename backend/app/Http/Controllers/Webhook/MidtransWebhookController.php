@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Webhook;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AssignRequestContext;
 use App\Models\Payment;
 use App\Models\Session;
+use App\Services\AlertService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -69,6 +71,14 @@ class MidtransWebhookController extends Controller
                 'order_id' => $orderId,
             ]);
 
+            AlertService::notify(
+                'warning',
+                'webhook.invalid_signature',
+                'Webhook Midtrans ditolak: signature tidak valid.',
+                ['order_id' => is_string($orderId) ? $orderId : null, 'ip' => $request->ip()],
+                dedupeKey: is_string($orderId) ? $orderId : 'unknown',
+            );
+
             return response()->json([
                 'error' => [
                     'code' => 'INVALID_SIGNATURE',
@@ -93,6 +103,12 @@ class MidtransWebhookController extends Controller
             ], 404);
         }
 
+        // Context log terstruktur: semua log berikutnya memuat session_id & payment_id.
+        AssignRequestContext::share([
+            'session_id' => $payment->session_id ? (string) $payment->session_id : null,
+            'payment_id' => (string) $payment->_id,
+        ]);
+
         // ── 4. Cek kesesuaian nominal (amount tampering check) ────────────────
         // gross_amount dari Midtrans bertipe string, cast ke int untuk perbandingan
         if ((int) $payment->amount_idr !== (int) $grossAmount) {
@@ -101,6 +117,18 @@ class MidtransWebhookController extends Controller
                 'expected' => $payment->amount_idr,
                 'received' => $grossAmount,
             ]);
+
+            AlertService::notify(
+                'error',
+                'webhook.amount_mismatch',
+                'Webhook Midtrans ditolak: nominal tidak sesuai (indikasi tampering).',
+                [
+                    'order_id' => (string) $orderId,
+                    'expected' => (int) $payment->amount_idr,
+                    'received' => (int) $grossAmount,
+                ],
+                dedupeKey: (string) $orderId,
+            );
 
             return response()->json([
                 'error' => [
