@@ -61,6 +61,10 @@ export default defineConfig({
   server: {
     port: 5173,
     host: '0.0.0.0',
-    open: false
+    open: false,
+    headers: {
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'Pragma': 'no-cache'
+    }
   }
 })
