@@ -1,3 +1,4 @@
+
 <template>
   <div class="min-h-screen bg-surface flex flex-col select-none relative overflow-hidden">
     <!-- Ethereal Ambient Gradient Background Blobs -->
@@ -485,7 +486,7 @@ const networkHost = computed(() => {
   // If kiosk is accessed from localhost, use the WiFi adapter IP + decoration port (5175)
   // so phones scanning QR can open the mobile editor app
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return `10.100.121.13:5175`
+    return `192.168.1.12:5175`
   }
   // In production/staging, decoration runs on same domain (different path or subdomain)
   return window.location.hostname + ':5175'
