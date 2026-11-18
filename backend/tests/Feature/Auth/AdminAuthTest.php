@@ -3,13 +3,13 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\AdminUser;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\RefreshMongoDatabase;
 use Tests\TestCase;
 
 /**
@@ -50,7 +50,7 @@ use Tests\TestCase;
 #[Group('fr-001')]
 class AdminAuthTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshMongoDatabase;
 
     // =========================================================================
     // A. EMAIL + PASSWORD LOGIN
