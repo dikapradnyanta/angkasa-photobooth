@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAssetRequest;
 use App\Http\Requests\Admin\UpdateAssetRequest;
 use App\Models\Asset;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -98,6 +99,8 @@ class AssetController extends Controller
             'sort_order' => $validated['sort_order'] ?? 0,
         ]);
 
+        AuditLogger::record($request, 'asset.create', 'Asset', (string) $asset->_id, [], $this->auditSnapshot($asset));
+
         return response()->json(['data' => $asset], 201);
     }
 
@@ -171,15 +174,19 @@ class AssetController extends Controller
         }
 
         $updates['meta'] = $meta;
+        $before = $this->auditSnapshot($asset);
         $asset->update($updates);
 
-        return response()->json(['data' => $asset->fresh()]);
+        $fresh = $asset->fresh();
+        AuditLogger::record($request, 'asset.update', 'Asset', (string) $asset->_id, $before, $this->auditSnapshot($fresh));
+
+        return response()->json(['data' => $fresh]);
     }
 
     /**
      * DELETE /api/admin/assets/{id}
      */
-    public function destroy(string $id): JsonResponse
+    public function destroy(Request $request, string $id): JsonResponse
     {
         $asset = Asset::find($id);
 
@@ -187,11 +194,25 @@ class AssetController extends Controller
             return $this->notFound();
         }
 
+        $snapshot = $this->auditSnapshot($asset);
+
         $resourceType = $asset->meta['resource_type'] ?? 'image';
         $this->storage->delete($asset->cloudinary_id, ['resource_type' => $resourceType]);
         $asset->delete();
 
+        AuditLogger::record($request, 'asset.delete', 'Asset', $id, $snapshot, []);
+
         return response()->json(null, 204);
+    }
+
+    /**
+     * Snapshot field aset untuk audit log.
+     *
+     * @return array<string, mixed>
+     */
+    private function auditSnapshot(Asset $asset): array
+    {
+        return $asset->only(['name', 'type', 'cloudinary_id', 'url', 'thumbnail_url', 'tags', 'is_active', 'sort_order']);
     }
 
     private function notFound(): JsonResponse

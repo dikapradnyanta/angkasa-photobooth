@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -134,12 +135,24 @@ class SettingController extends Controller
             $updateData['is_public'] = (bool) $validated['is_public'];
         }
 
+        $existing = Setting::where('key', $key)->first();
+        $before = $existing ? $this->auditSnapshot($existing) : [];
+
         $setting = Setting::updateOrCreate(
             ['key' => $key],
             $updateData
         );
 
         $isNew = $setting->wasRecentlyCreated;
+
+        AuditLogger::record(
+            $request,
+            $isNew ? 'setting.create' : 'setting.update',
+            'Setting',
+            $key,
+            AuditLogger::maskSettingValue($key, $before),
+            AuditLogger::maskSettingValue($key, $this->auditSnapshot($setting)),
+        );
 
         return response()->json([
             'data' => $this->formatSetting($setting),
@@ -157,7 +170,7 @@ class SettingController extends Controller
      * DELETE /api/admin/settings/{key}
      * Hapus setting berdasarkan key.
      */
-    public function destroy(string $key): JsonResponse
+    public function destroy(Request $request, string $key): JsonResponse
     {
         $setting = Setting::where('key', $key)->first();
 
@@ -170,7 +183,11 @@ class SettingController extends Controller
             ], 404);
         }
 
+        $snapshot = AuditLogger::maskSettingValue($key, $this->auditSnapshot($setting));
+
         $setting->delete();
+
+        AuditLogger::record($request, 'setting.delete', 'Setting', $key, $snapshot, []);
 
         return response()->json([
             'message' => "Setting '{$key}' berhasil dihapus.",
@@ -180,6 +197,16 @@ class SettingController extends Controller
     // =========================================================================
     // PRIVATE HELPERS
     // =========================================================================
+
+    /**
+     * Snapshot field setting untuk audit log (nilai sensitif di-mask oleh AuditLogger).
+     *
+     * @return array<string, mixed>
+     */
+    private function auditSnapshot(Setting $setting): array
+    {
+        return $setting->only(['value', 'type', 'description', 'is_public']);
+    }
 
     /**
      * Format Setting menjadi array response.

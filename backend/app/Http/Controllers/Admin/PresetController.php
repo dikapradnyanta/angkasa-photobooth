@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Preset;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -80,6 +81,8 @@ class PresetController extends Controller
 
         $preset = Preset::create($validated);
 
+        AuditLogger::record($request, 'preset.create', 'Preset', (string) $preset->_id, [], $this->auditSnapshot($preset));
+
         return response()->json(['data' => $preset], 201);
     }
 
@@ -123,9 +126,28 @@ class PresetController extends Controller
             'sort_order' => ['sometimes', 'integer', 'min:0'],
         ]);
 
+        $before = $this->auditSnapshot($preset);
+
         $preset->update($validated);
 
-        return response()->json(['data' => $preset->fresh()]);
+        $fresh = $preset->fresh();
+        $after = $this->auditSnapshot($fresh);
+
+        AuditLogger::record($request, 'preset.update', 'Preset', (string) $preset->_id, $before, $after);
+
+        // Perubahan harga dicatat terpisah agar mudah difilter/ditelusuri.
+        if (($before['price_idr'] ?? null) !== ($after['price_idr'] ?? null)) {
+            AuditLogger::record(
+                $request,
+                'preset.price_change',
+                'Preset',
+                (string) $preset->_id,
+                ['price_idr' => $before['price_idr'] ?? null],
+                ['price_idr' => $after['price_idr'] ?? null],
+            );
+        }
+
+        return response()->json(['data' => $fresh]);
     }
 
     /**
@@ -133,7 +155,7 @@ class PresetController extends Controller
      * Hapus preset (hard delete — MongoDB tidak butuh soft delete).
      * Jika preset sedang dipakai sesi aktif, tolak dengan 409.
      */
-    public function destroy(string $id): JsonResponse
+    public function destroy(Request $request, string $id): JsonResponse
     {
         $preset = Preset::find($id);
 
@@ -141,7 +163,11 @@ class PresetController extends Controller
             return $this->notFound();
         }
 
+        $snapshot = $this->auditSnapshot($preset);
+
         $preset->delete();
+
+        AuditLogger::record($request, 'preset.delete', 'Preset', $id, $snapshot, []);
 
         return response()->json(null, 204);
     }
@@ -150,7 +176,7 @@ class PresetController extends Controller
      * POST /api/admin/presets/{id}/duplicate
      * Duplikat preset — salin semua field, buat slug baru, is_active=false.
      */
-    public function duplicate(string $id): JsonResponse
+    public function duplicate(Request $request, string $id): JsonResponse
     {
         $original = Preset::find($id);
 
@@ -171,10 +197,40 @@ class PresetController extends Controller
         unset($copy->_id);
         $copy->save();
 
+        AuditLogger::record(
+            $request,
+            'preset.duplicate',
+            'Preset',
+            (string) $copy->_id,
+            [],
+            $this->auditSnapshot($copy) + ['duplicated_from' => (string) $original->_id],
+        );
+
         return response()->json(['data' => $copy], 201);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    /**
+     * Snapshot field preset yang relevan untuk audit log.
+     *
+     * @return array<string, mixed>
+     */
+    private function auditSnapshot(Preset $preset): array
+    {
+        return $preset->only([
+            'name',
+            'slug',
+            'description',
+            'price_idr',
+            'duration_sec',
+            'photo_count',
+            'layout',
+            'allowed_filters',
+            'is_active',
+            'sort_order',
+        ]);
+    }
 
     private function notFound(): JsonResponse
     {
