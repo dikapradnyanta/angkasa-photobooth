@@ -19,11 +19,12 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:t33rdavXkcjFfD5VDDw7sGamYPXLp+EC8g2FSrYK2hg="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <!-- MongoDB Atlas untuk testing (gunakan .env.ci di CI, .env lokal di dev) -->
+        <!-- MongoDB untuk testing: gunakan .env.ci di CI, .env lokal di dev -->
         <env name="DB_CONNECTION" value="mongodb"/>
         <env name="MONGODB_URI" value="mongodb://localhost:27017"/>
         <env name="MONGODB_DATABASE" value="angkasabooth_test"/>
@@ -33,5 +34,17 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+
+        <!-- Dummy Third-Party Services untuk Test CI -->
+        <env name="SANCTUM_STATEFUL_DOMAINS" value=""/>
+        <env name="MIDTRANS_SERVER_KEY" value="SB-Mid-server-test"/>
+        <env name="MIDTRANS_CLIENT_KEY" value="SB-Mid-client-ci-dummy"/>
+        <env name="MIDTRANS_IS_PRODUCTION" value="false"/>
+        <env name="CLOUDINARY_CLOUD_NAME" value="ci_cloud"/>
+        <env name="CLOUDINARY_API_KEY" value="ci_api_key"/>
+        <env name="CLOUDINARY_API_SECRET" value="ci_api_secret"/>
+        <env name="GOOGLE_CLIENT_ID" value="ci-google-client-id"/>
+        <env name="GOOGLE_CLIENT_SECRET" value="ci-google-client-secret"/>
+        <env name="GOOGLE_REDIRECT_URI" value="http://localhost:8000/api/auth/google/callback"/>
     </php>
 </phpunit>

@@ -96,6 +96,7 @@ case "$1" in
 
     echo "🔑 Generating app key..."
     $COMPOSE_CMD exec $APP_SERVICE php artisan key:generate
+    $COMPOSE_CMD up -d
 
     echo ""
     echo "✅ Setup selesai!"

@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Service untuk integrasi Midtrans Core API v2.
+ *
+ * Mendukung pembuatan tagihan QRIS dan e-wallet (GoPay, ShopeePay, dll.)
+ * melalui Midtrans Core API. Di environment sandbox, digunakan URL
+ * https://api.sandbox.midtrans.com; di production digunakan
+ * https://api.midtrans.com.
+ *
+ * Referensi API:
+ * - QRIS:     https://docs.midtrans.com/reference/qris-create-transaction
+ * - GoPay:    https://docs.midtrans.com/reference/gopay-create-transaction
+ * - Charge:   https://docs.midtrans.com/reference/charge-transactions
+ */
+class MidtransService
+{
+    private string $serverKey;
+
+    private string $baseUrl;
+
+    public function __construct()
+    {
+        $this->serverKey = config('services.midtrans.server_key', '');
+        $isProduction = config('services.midtrans.is_production', false);
+        $this->baseUrl = $isProduction
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
+    }
+
+    /**
+     * Buat tagihan pembayaran via Midtrans Core API (/v2/charge).
+     *
+     * @param  string  $orderId  Order ID unik (e.g. "AB-SESSION123-1730000000")
+     * @param  int  $amount  Nominal dalam Rupiah (Int)
+     * @param  string  $method  Metode pembayaran: QRIS | GOPAY | SHOPEEPAY
+     * @param  array  $itemDetails  (opsional) Detail item [{id, price, quantity, name}]
+     * @return array Response dari Midtrans API
+     *
+     * @throws MidtransApiException
+     */
+    public function createCharge(
+        string $orderId,
+        int $amount,
+        string $method = 'QRIS',
+        array $itemDetails = [],
+    ): array {
+        $payload = $this->buildPayload($orderId, $amount, $method, $itemDetails);
+
+        Log::info('Midtrans: creating charge', [
+            'order_id' => $orderId,
+            'amount' => $amount,
+            'method' => $method,
+        ]);
+
+        $response = Http::withBasicAuth($this->serverKey, '')
+            ->acceptJson()
+            ->post("{$this->baseUrl}/v2/charge", $payload);
+
+        $body = $response->json();
+
+        // Midtrans mengembalikan status_code sebagai string "201" untuk charge berhasil dibuat,
+        // "200" untuk settlement, atau "4xx" / "5xx" untuk error.
+        $statusCode = $body['status_code'] ?? '500';
+
+        if (! in_array($statusCode, ['200', '201'])) {
+            Log::warning('Midtrans: charge failed', [
+                'order_id' => $orderId,
+                'status_code' => $statusCode,
+                'message' => $body['status_message'] ?? 'Unknown error',
+            ]);
+
+            throw new MidtransApiException(
+                $body['status_message'] ?? 'Midtrans charge failed',
+                (int) $statusCode,
+                $body
+            );
+        }
+
+        Log::info('Midtrans: charge created', [
+            'order_id' => $orderId,
+            'transaction_id' => $body['transaction_id'] ?? null,
+        ]);
+
+        return $body;
+    }
+
+    /**
+     * Susun payload charge berdasarkan metode pembayaran.
+     */
+    private function buildPayload(string $orderId, int $amount, string $method, array $itemDetails): array
+    {
+        $payload = [
+            'transaction_details' => [
+                'order_id' => $orderId,
+                'gross_amount' => $amount,
+            ],
+        ];
+
+        // Tambahkan item_details jika ada
+        if (! empty($itemDetails)) {
+            $payload['item_details'] = $itemDetails;
+        }
+
+        // Tentukan payment_type & opsi spesifik per metode
+        switch (strtoupper($method)) {
+            case 'QRIS':
+                $payload['payment_type'] = 'qris';
+                $payload['qris'] = [
+                    'acquirer' => 'gopay', // QRIS acquirer default: GoPay
+                ];
+                break;
+
+            case 'GOPAY':
+                $payload['payment_type'] = 'gopay';
+                $payload['gopay'] = [
+                    'enable_callback' => true,
+                ];
+                break;
+
+            case 'SHOPEEPAY':
+                $payload['payment_type'] = 'shopeepay';
+                $payload['shopeepay'] = [
+                    'callback_url' => config('app.url').'/payment/finish',
+                ];
+                break;
+
+            default:
+                // Fallback ke QRIS untuk metode lain
+                $payload['payment_type'] = 'qris';
+                $payload['qris'] = [
+                    'acquirer' => 'gopay',
+                ];
+                break;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Cek status transaksi di Midtrans.
+     *
+     * @param  string  $orderId  Order ID yang ingin dicek
+     * @return array Response status dari Midtrans
+     */
+    public function getStatus(string $orderId): array
+    {
+        $response = Http::withBasicAuth($this->serverKey, '')
+            ->acceptJson()
+            ->get("{$this->baseUrl}/v2/{$orderId}/status");
+
+        return $response->json();
+    }
+
+    /**
+     * Batalkan transaksi di Midtrans.
+     *
+     * @param  string  $orderId  Order ID yang ingin dibatalkan
+     * @return array Response dari Midtrans
+     */
+    public function cancel(string $orderId): array
+    {
+        $response = Http::withBasicAuth($this->serverKey, '')
+            ->acceptJson()
+            ->post("{$this->baseUrl}/v2/{$orderId}/cancel");
+
+        return $response->json();
+    }
+}
