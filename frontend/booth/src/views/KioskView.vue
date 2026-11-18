@@ -96,41 +96,127 @@
         </button>
       </div>
 
-      <!-- ================= 2. STAGE: SELECT PRESET ================= -->
+      <!-- ================= 2. STAGE: SELECT PRESET & FRAME ================= -->
       <div v-else-if="stage === 'select-preset'" class="w-full max-w-5xl">
-        <div class="text-center mb-8">
+        <div class="text-center mb-6">
           <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 1 dari 4</span>
-          <h2 class="text-3xl font-light text-primary">Pilih Paket Format Foto</h2>
-          <p class="text-xs text-on-surface-variant mt-1">Sentuh salah satu paket untuk membuka kamera bilik studio</p>
+          <h2 class="text-3xl font-light text-primary">Pilih Bentuk, Paket & Warna Frame</h2>
+          <p class="text-xs text-on-surface-variant mt-1">Tentukan format strip, bentuk layout, dan warna tema sebelum kamera dimulai</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div
-            v-for="item in presets"
-            :key="item.id"
-            @click="selectPreset(item)"
-            class="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm hover:shadow-soft-xl hover:border-secondary transition-all cursor-pointer flex flex-col justify-between group"
-            :class="selectedPreset?.id === item.id ? 'ring-2 ring-secondary border-secondary bg-secondary-fixed/10' : ''"
-          >
-            <div>
-              <div class="w-full h-36 rounded-2xl overflow-hidden mb-4 bg-surface-container">
-                <img :src="item.previewImage" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-secondary-fixed text-on-secondary-fixed block w-fit mb-2">
-                {{ item.category }}
-              </span>
-              <h3 class="text-base font-bold text-primary mb-1">{{ item.name }}</h3>
-              <p class="text-xs text-on-surface-variant mb-4 leading-relaxed line-clamp-2">{{ item.description }}</p>
-            </div>
-
-            <div class="pt-3 border-t border-surface-container-high/60 flex items-center justify-between">
+        <!-- 1. Pilihan Bentuk & Paket Format Foto -->
+        <div class="mb-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="material-symbols-outlined text-secondary text-[18px]">aspect_ratio</span>
+            <h3 class="text-xs uppercase font-bold tracking-wider text-primary">1. Bentuk & Format Cetak</h3>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div
+              v-for="item in presets"
+              :key="item.id"
+              @click="selectedPreset = item"
+              class="p-4 rounded-3xl bg-surface-container-lowest border transition-all cursor-pointer flex flex-col justify-between group"
+              :class="selectedPreset?.id === item.id ? 'ring-2 ring-secondary border-secondary bg-secondary-fixed/15 shadow-soft-md' : 'border-surface-container-high/60 shadow-soft-sm hover:border-secondary/60'"
+            >
               <div>
-                <span class="text-[10px] text-on-surface-variant block uppercase font-bold">Biaya</span>
-                <span class="text-base font-bold text-primary">{{ formatRupiah(item.price) }}</span>
+                <div class="w-full h-28 rounded-2xl overflow-hidden mb-3 bg-surface-container">
+                  <img :src="item.previewImage" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                </div>
+                <div class="flex items-center justify-between gap-1 mb-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-secondary-fixed text-on-secondary-fixed">
+                    {{ item.category }}
+                  </span>
+                  <span class="text-[10px] font-bold text-secondary">{{ item.poses }} Pose</span>
+                </div>
+                <h4 class="text-sm font-bold text-primary mb-1">{{ item.name }}</h4>
+                <p class="text-[11px] text-on-surface-variant leading-relaxed line-clamp-2 mb-3">{{ item.description }}</p>
               </div>
-              <span class="w-8 h-8 rounded-full bg-surface-container-low group-hover:bg-primary-container group-hover:text-on-primary flex items-center justify-center transition-colors">
-                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </span>
+
+              <div class="pt-2.5 border-t border-surface-container-high/60 flex items-center justify-between">
+                <div>
+                  <span class="text-[9px] text-on-surface-variant block uppercase font-bold">Biaya</span>
+                  <span class="text-sm font-bold text-primary">{{ formatRupiah(item.price) }}</span>
+                </div>
+                <div
+                  class="w-6 h-6 rounded-full flex items-center justify-center transition-colors"
+                  :class="selectedPreset?.id === item.id ? 'bg-secondary text-white' : 'bg-surface-container text-on-surface-variant'"
+                >
+                  <span class="material-symbols-outlined text-[14px]">check</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Pilihan Desain & Karakter Frame (Template Khusus Booth) -->
+        <div class="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-secondary text-[20px]">auto_fix_high</span>
+              <div>
+                <h3 class="text-xs uppercase font-bold tracking-wider text-primary">2. Pilihan Desain Frame & Karakter</h3>
+                <p class="text-[11px] text-on-surface-variant">Pilih tema karakter lucu, Y2K glitter, atau warna solid favoritmu</p>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-secondary-fixed text-primary">
+              {{ selectedThemeTemplate.name }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+            <div
+              v-for="tpl in themeTemplates"
+              :key="tpl.id"
+              @click="selectTheme(tpl)"
+              class="p-2.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between group"
+              :class="selectedThemeTemplate.id === tpl.id ? 'border-secondary ring-2 ring-secondary bg-secondary-fixed/20 shadow-soft-md scale-102' : 'border-surface-container-high hover:border-secondary/50 bg-surface-container-lowest'"
+            >
+              <!-- Mini Strip Preview with Character Ornaments -->
+              <div
+                class="w-full aspect-[9/14] rounded-xl p-1.5 pb-2.5 flex flex-col justify-between relative overflow-hidden shadow-inner mb-2"
+                :style="{ backgroundColor: tpl.bg, borderColor: tpl.borderColor || 'transparent' }"
+              >
+                <!-- Ornaments Top -->
+                <div class="flex justify-between items-center text-xs px-0.5 z-10">
+                  <span>{{ tpl.stickers[0] || '✨' }}</span>
+                  <span>{{ tpl.stickers[1] || '🎀' }}</span>
+                </div>
+
+                <!-- Simulated Mini Photo Boxes -->
+                <div class="space-y-1 my-auto">
+                  <div class="w-full h-7 rounded bg-black/60 border border-white/20 flex items-center justify-center text-[8px] text-white/70">
+                    Foto 1
+                  </div>
+                  <div class="w-full h-7 rounded bg-black/60 border border-white/20 flex items-center justify-center text-[8px] text-white/70">
+                    Foto 2
+                  </div>
+                  <div class="w-full h-7 rounded bg-black/60 border border-white/20 flex items-center justify-center text-[8px] text-white/70">
+                    Foto 3
+                  </div>
+                </div>
+
+                <!-- Ornaments Bottom & Character Tag -->
+                <div class="z-10 mt-1">
+                  <div class="flex justify-between items-center text-xs px-0.5">
+                    <span>{{ tpl.stickers[2] || '🐾' }}</span>
+                    <span>{{ tpl.stickers[3] || '💖' }}</span>
+                  </div>
+                  <div
+                    class="text-center text-[8px] font-bold tracking-tight mt-0.5 truncate font-mono"
+                    :style="{ color: tpl.dark ? '#ffffff' : '#1e1040' }"
+                  >
+                    {{ tpl.tag }}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-0.5">
+                  <span class="text-xs font-bold text-primary truncate">{{ tpl.name }}</span>
+                  <span v-if="selectedThemeTemplate.id === tpl.id" class="material-symbols-outlined text-secondary text-[16px]">check_circle</span>
+                </div>
+                <span class="text-[9px] text-on-surface-variant block">{{ tpl.category }}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -141,6 +227,14 @@
             class="px-6 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer"
           >
             Kembali
+          </button>
+
+          <button
+            @click="startCameraStage"
+            class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
+          >
+            <span>Mulai Foto Studio</span>
+            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
           </button>
         </div>
       </div>
@@ -254,29 +348,59 @@
       <div v-else-if="stage === 'qr-connect'" class="w-full max-w-3xl text-center">
         <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 2 dari 4</span>
         <h2 class="text-3xl font-light text-primary mb-2">Seluruh Pose Berhasil Diambil!</h2>
-        <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-8">Scan QR dengan HP kamu untuk mendekorasi foto, atau langsung hias di layar booth ini.</p>
+        <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Scan QR dengan HP kamu untuk mendekorasi foto di luar bilik, atau langsung hias di layar booth ini.</p>
 
         <!-- QR dengan URL dinamis ke IP lokal -->
-        <div class="p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md max-w-sm mx-auto flex flex-col items-center mb-8">
+        <div class="p-6 sm:p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md max-w-sm mx-auto flex flex-col items-center mb-6">
           <div class="mb-3 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Scan dari HP — Jaringan WiFi yang Sama</span>
           </div>
           <!-- QR Mockup -->
-          <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-4">
+          <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
             <img :src="mobileEditorQR" alt="QR Code Editor Mobile" class="w-44 h-44" />
           </div>
-          <span class="text-[10px] font-mono bg-surface-container px-3 py-1.5 rounded-full text-primary break-all">{{ mobileEditorUrl }}</span>
-          <span class="text-[10px] text-on-surface-variant mt-2">Buka di browser HP → dekorasi → bayar</span>
+          <span class="text-[10px] font-mono bg-surface-container px-3 py-1.5 rounded-full text-primary break-all mb-1">{{ mobileEditorUrl }}</span>
+          <span class="text-[11px] font-bold text-secondary">Kode Sesi: {{ sessionCode }}</span>
+          <span class="text-[10px] text-on-surface-variant mt-1">Buka di browser HP → dekorasi → bayar di HP / kasir</span>
         </div>
 
-        <div class="flex flex-wrap items-center justify-center gap-4">
+        <!-- Info Card: Bebaskan Bilik untuk Antrean -->
+        <div class="p-4 rounded-2xl bg-secondary-fixed/20 border border-secondary-fixed/60 max-w-md mx-auto mb-6 flex items-start gap-3 text-left">
+          <span class="material-symbols-outlined text-secondary text-[22px] shrink-0 mt-0.5">storefront</span>
+          <div class="text-xs text-on-surface-variant">
+            <p class="font-bold text-primary mb-0.5">Bebaskan Bilik untuk Antrean Berikutnya</p>
+            <p class="text-[11px] leading-relaxed">Sudah scan QR di HP? Tekan tombol <strong>"Lanjut ke Kasir & Antrean Baru"</strong> agar pengunjung berikutnya bisa langsung masuk foto, sementara kamu bisa santai menghias di HP atau meja kasir.</p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <!-- Tombol Prioritas: Bebaskan Bilik & Kembali ke Layar Awal/Kamera untuk Antrean Baru -->
+          <button
+            @click="finishAndFreeBooth"
+            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-[18px]">person_add</span>
+            <span>Lanjut ke Kasir & Antrean Baru</span>
+          </button>
+
+          <!-- Tombol Hias di Layar Kiosk Ini -->
           <button
             @click="stage = 'live-decor'"
-            class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
+            class="px-6 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
           >
+            <span class="material-symbols-outlined text-[18px]">brush</span>
             <span>Hias di Layar Kiosk Ini</span>
-            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </button>
+
+          <!-- Tombol Foto Ulang / Retake -->
+          <button
+            @click="retakePhotos"
+            class="px-5 py-3 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold border border-surface-container-high/60 transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-[16px]">replay</span>
+            <span>Foto Ulang</span>
           </button>
         </div>
       </div>
@@ -293,14 +417,20 @@
           <!-- Photostrip Workspace (renders actual captured photos!) -->
           <div class="md:col-span-1 flex justify-center">
             <div
-              class="w-56 p-3.5 pb-6 rounded-3xl shadow-soft-xl border border-secondary/40 relative transition-colors duration-300"
-              :style="{ backgroundColor: selectedFrameColor }"
+              class="w-56 p-3.5 pb-6 rounded-3xl shadow-soft-xl border border-secondary/40 relative transition-all duration-300"
+              :style="{ backgroundColor: selectedThemeTemplate.bg, borderColor: selectedThemeTemplate.borderColor }"
             >
+              <!-- Top Ornaments -->
+              <div class="flex justify-between items-center px-1 mb-1.5 text-base z-10 relative">
+                <span>{{ selectedThemeTemplate.stickers[0] }}</span>
+                <span>{{ selectedThemeTemplate.stickers[1] }}</span>
+              </div>
+
               <div class="space-y-2">
                 <div
                   v-for="(photo, pIdx) in displayPhotos"
                   :key="pIdx"
-                  class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container relative shadow-xs"
+                  class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
                 >
                   <img :src="photo" class="w-full h-full object-cover" />
                   <!-- Placed Stickers on Photo -->
@@ -310,10 +440,19 @@
                 </div>
               </div>
 
-              <!-- Strip Brand Tag -->
-              <div class="mt-3.5 flex items-center justify-between px-1 text-[9px] font-mono tracking-wider font-bold" :class="selectedFrameColor === '#2a2545' ? 'text-white/80' : 'text-primary/70'">
-                <span>ANGKASA PHOTOBOOTH</span>
-                <span>2026</span>
+              <!-- Bottom Ornaments & Character Brand Tag -->
+              <div class="mt-3 px-1">
+                <div class="flex justify-between items-center text-base mb-1">
+                  <span>{{ selectedThemeTemplate.stickers[2] }}</span>
+                  <span>{{ selectedThemeTemplate.stickers[3] }}</span>
+                </div>
+                <div
+                  class="flex items-center justify-between text-[10px] font-mono tracking-wider font-bold"
+                  :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
+                >
+                  <span>{{ selectedThemeTemplate.tag }}</span>
+                  <span>2026</span>
+                </div>
               </div>
             </div>
           </div>
@@ -322,24 +461,18 @@
           <div class="md:col-span-2 space-y-6">
             <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm space-y-5">
               <div>
-                <h4 class="text-xs font-bold text-primary uppercase tracking-wider mb-2">Pilih Warna Frame Strip</h4>
-                <div class="flex items-center gap-3">
+                <h4 class="text-xs font-bold text-primary uppercase tracking-wider mb-2">Ganti Tema Frame & Karakter</h4>
+                <div class="flex items-center gap-2.5 flex-wrap">
                   <button
-                    v-for="color in frameColors"
-                    :key="color.hex"
-                    @click="selectedFrameColor = color.hex"
-                    class="w-10 h-10 rounded-full border-2 shadow-xs transition-transform hover:scale-110 cursor-pointer flex items-center justify-center"
-                    :style="{ backgroundColor: color.hex }"
-                    :class="selectedFrameColor === color.hex ? 'border-secondary ring-2 ring-secondary/30 scale-110' : 'border-surface-container-high'"
-                    :title="color.name"
+                    v-for="tpl in themeTemplates"
+                    :key="tpl.id"
+                    @click="selectTheme(tpl)"
+                    class="px-3 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                    :class="selectedThemeTemplate.id === tpl.id ? 'border-secondary bg-secondary-fixed text-primary ring-2 ring-secondary/30 scale-102' : 'border-surface-container-high bg-surface-container-lowest text-on-surface-variant'"
                   >
-                    <span v-if="selectedFrameColor === color.hex" class="material-symbols-outlined text-[16px]" :class="color.hex === '#2a2545' ? 'text-white' : 'text-primary'">
-                      check
-                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full border border-black/20" :style="{ backgroundColor: tpl.bg }"></span>
+                    <span>{{ tpl.name }}</span>
                   </button>
-                  <span class="text-xs font-medium text-on-surface-variant ml-2">
-                    {{ currentFrameName }}
-                  </span>
                 </div>
               </div>
 
@@ -483,15 +616,17 @@ const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor
 const sessionCode = ref('ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase())
 const networkHost = computed(() => {
   const hostname = window.location.hostname
-  // If kiosk is accessed from localhost, use the WiFi adapter IP + port (5173)
-  // so phones scanning QR can open the mobile editor app seamlessly on the open firewall port
-  if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return `192.168.1.12:5173`
+  // Always force port 5173 for local/LAN IPs so phones scanning QR
+  // open the mobile editor on the correct firewall-open port
+  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1'
+  const isLAN = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(hostname)
+  if (isLocal || isLAN) {
+    return `${hostname === 'localhost' ? '192.168.1.12' : hostname}:5173`
   }
   return window.location.host
 })
 const mobileEditorUrl = computed(() => {
-  return `http://${networkHost.value}/editor?session=${sessionCode.value}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}`
+  return `http://${networkHost.value}/editor?session=${sessionCode.value}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&themeId=${encodeURIComponent(selectedThemeTemplate.value?.id || 'T01')}&frameColor=${encodeURIComponent(selectedFrameColor.value)}`
 })
 const mobileEditorQR = computed(() => {
   return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(mobileEditorUrl.value)}`
@@ -513,12 +648,82 @@ const selectedFrameColor = ref('#ffffff')
 const selectedStickerEmoji = ref('✨')
 const appliedStickers = ref([0, 1])
 
-const frameColors = [
-  { name: 'Putih Bersih', hex: '#ffffff' },
-  { name: 'Lavender Pastel', hex: '#f1ebff' },
-  { name: 'Sky Periwinkle', hex: '#e6deff' },
-  { name: 'Midnight Indigo', hex: '#2a2545' }
+// Karakter & Desain Frame Templates (Seperti Hachiware, Y2K, Sanrio, Minimalis)
+const themeTemplates = [
+  {
+    id: 'T01',
+    name: 'Hachiware Cat',
+    category: 'Cute Character',
+    bg: '#6ba3be',
+    dark: false,
+    borderColor: '#4d839e',
+    tag: 'hachiware 🐾',
+    stickers: ['🐱', '🎀', '✨', '🐾', '⭐', '🤍'],
+    caption: 'Hachiware Blue Dream'
+  },
+  {
+    id: 'T02',
+    name: 'Sweet Ribbon Pink',
+    category: 'Coquette Floral',
+    bg: '#fce7f3',
+    dark: false,
+    borderColor: '#f472b6',
+    tag: 'sweet ribbon 🎀',
+    stickers: ['🎀', '🌸', '💖', '🩰', '🍰', '✨'],
+    caption: 'Lovely Memories'
+  },
+  {
+    id: 'T03',
+    name: 'Y2K Cyber Chrome',
+    category: 'Trendy Y2K',
+    bg: '#1a102f',
+    dark: true,
+    borderColor: '#aba7ff',
+    tag: 'CYBER★STAR',
+    stickers: ['⭐', '💫', '🔥', '💿', '🛸', '✨'],
+    caption: 'ANGKASA Y2K CLUB'
+  },
+  {
+    id: 'T04',
+    name: 'Daisy Meadow Mint',
+    category: 'Pastel Garden',
+    bg: '#d1fae5',
+    dark: false,
+    borderColor: '#34d399',
+    tag: 'daisy spring 🌼',
+    stickers: ['🌼', '🍀', '🌈', '🦋', '🌷', '✨'],
+    caption: 'Sunny Sunshine'
+  },
+  {
+    id: 'T05',
+    name: 'Midnight Ethereal',
+    category: 'Modern Dark',
+    bg: '#0a0714',
+    dark: true,
+    borderColor: '#7c3aed',
+    tag: 'ANGKASA STUDIO',
+    stickers: ['✨', '🌙', '🌌', '💫', '💎', '🤍'],
+    caption: 'Midnight Classic'
+  },
+  {
+    id: 'T06',
+    name: 'Classic White Clean',
+    category: 'Minimal Clean',
+    bg: '#ffffff',
+    dark: false,
+    borderColor: '#e2e2e4',
+    tag: 'ANGKASA 2026',
+    stickers: ['✨', '📸', '🎞️', '🖤', '⭐', '🤍'],
+    caption: 'Timeless Monocle'
+  }
 ]
+
+const selectedThemeTemplate = ref(themeTemplates[0])
+
+function selectTheme(tpl) {
+  selectedThemeTemplate.value = tpl
+  selectedFrameColor.value = tpl.bg
+}
 
 const currentFrameName = computed(() => {
   return frameColors.find(f => f.hex === selectedFrameColor.value)?.name || 'Custom'
@@ -595,8 +800,7 @@ function toggleCameraSource() {
   }
 }
 
-function selectPreset(item) {
-  selectedPreset.value = item
+function startCameraStage() {
   capturedPhotos.value = []
   currentPose.value = 1
   stage.value = 'camera'
@@ -608,6 +812,10 @@ function selectPreset(item) {
       startPoseCountdown()
     }, 800)
   })
+}
+
+function selectPreset(item) {
+  selectedPreset.value = item
 }
 
 function startPoseCountdown() {
@@ -665,6 +873,8 @@ function triggerShutterFlash() {
             body: JSON.stringify({
               sessionId: sessionCode.value,
               preset: selectedPreset.value?.name,
+              themeId: selectedThemeTemplate.value?.id,
+              frameColor: selectedFrameColor.value,
               photos: capturedPhotos.value
             })
           })
@@ -725,6 +935,27 @@ function finishSession() {
   printProgress.value = 0
   capturedPhotos.value = []
   currentPose.value = 1
+  sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
+}
+
+function finishAndFreeBooth() {
+  const currentCode = sessionCode.value
+  stopWebcam()
+  stage.value = 'idle'
+  printProgress.value = 0
+  capturedPhotos.value = []
+  currentPose.value = 1
+  sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
+  showToast(`Sesi ${currentCode} tersimpan! Bilik kamera siap untuk antrean berikutnya. Silakan lanjutkan menghias di HP atau ke kasir.`, 'success', 6000)
+}
+
+function retakePhotos() {
+  stopWebcam()
+  capturedPhotos.value = []
+  currentPose.value = 1
+  stage.value = 'camera'
+  startWebcam()
+  showToast('Mengulang sesi foto. Bersiap untuk pose 1!', 'info', 2500)
 }
 
 onMounted(() => {
