@@ -35,6 +35,8 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
 
     protected $collection = 'personal_access_tokens';
 
+    protected $primaryKey = '_id';
+
     protected $keyType = 'string';
 
     protected $fillable = [

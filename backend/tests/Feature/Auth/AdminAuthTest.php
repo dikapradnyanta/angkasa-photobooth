@@ -366,6 +366,7 @@ class AdminAuthTest extends TestCase
         $this->withToken($token)->postJson('/api/admin/logout')->assertStatus(200);
 
         $this->flushSession();
+        $this->app['auth']->forgetGuards();
 
         // Coba gunakan token yang sama → harus ditolak
         $response = $this->withToken($token)->getJson('/api/auth/me');
@@ -419,11 +420,17 @@ class AdminAuthTest extends TestCase
         ]);
         $firstToken = $firstResponse->json('data.token');
 
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+
         // Login kedua → token pertama direvoke
         $this->postJson('/api/auth/login', [
             'email' => 'admin@angkasa.dev',
             'password' => 'password123',
         ]);
+
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
 
         // Token pertama tidak bisa dipakai lagi
         $response = $this->withToken($firstToken)->getJson('/api/auth/me');
@@ -446,9 +453,15 @@ class AdminAuthTest extends TestCase
             'email' => 'admin1@angkasa.dev', 'password' => 'pass1',
         ])->json('data.token');
 
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+
         $token2 = $this->postJson('/api/auth/login', [
             'email' => 'admin2@angkasa.dev', 'password' => 'pass2',
         ])->json('data.token');
+
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
 
         // Token harus berbeda
         $this->assertNotEquals($token1, $token2);
@@ -456,6 +469,7 @@ class AdminAuthTest extends TestCase
         // Token masing-masing hanya valid untuk adminnya sendiri
         $me1 = $this->withToken($token1)->getJson('/api/auth/me')->json('data.email');
         $this->flushSession();
+        $this->app['auth']->forgetGuards();
         $me2 = $this->withToken($token2)->getJson('/api/auth/me')->json('data.email');
 
         $this->assertEquals('admin1@angkasa.dev', $me1);
