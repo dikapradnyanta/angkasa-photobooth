@@ -4,28 +4,27 @@
 # Multi-stage: development (dengan Xdebug) & production
 # ============================================================
 
-FROM php:8.3-fpm-alpine AS base
+FROM php:8.4-fpm-alpine AS base
 
-# Install system dependencies
+# Install system deps + MongoDB extension via PECL
 RUN apk add --no-cache \
         curl \
         git \
         libzip-dev \
         oniguruma-dev \
         openssl-dev \
+        linux-headers \
         zip \
         unzip \
+        $PHPIZE_DEPS \
+    && pecl install mongodb \
     && docker-php-ext-install \
         mbstring \
         zip \
         pcntl \
-        bcmath
-
-# Install MongoDB PHP extension via PECL
-RUN apk add --no-cache $PHPIZE_DEPS \
-    && pecl install mongodb \
+        bcmath \
     && docker-php-ext-enable mongodb \
-    && apk del $PHPIZE_DEPS
+    && apk del $PHPIZE_DEPS linux-headers
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -35,11 +34,11 @@ WORKDIR /var/www/html
 # ─── Development Stage ───────────────────────────────────────
 FROM base AS development
 
-# Install Xdebug for code coverage
-RUN apk add --no-cache $PHPIZE_DEPS \
+# Install Xdebug via PECL (tetap compile, tidak ada APK untuk xdebug)
+RUN apk add --no-cache $PHPIZE_DEPS linux-headers \
     && pecl install xdebug \
     && docker-php-ext-enable xdebug \
-    && apk del $PHPIZE_DEPS
+    && apk del $PHPIZE_DEPS linux-headers
 
 COPY docker/php/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 COPY docker/php/php-dev.ini /usr/local/etc/php/conf.d/php-custom.ini

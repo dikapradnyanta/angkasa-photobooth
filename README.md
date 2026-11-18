@@ -58,24 +58,185 @@ main          ← production, protected (merge via PR + CI hijau)
 > ⚠️ **Wajib:** Tidak ada commit langsung ke `main` atau `staging`.
 > Semua perubahan harus melalui Pull Request dengan CI hijau dan review.
 
-## 🚀 Quick Start
+## 🚀 Quick Start (Development)
 
-### Backend (Laravel)
+Proyek ini mendukung dua cara menjalankan backend: **via Docker (Direkomendasikan)** agar seragam tanpa setup PHP/ekstensi manual, atau **manual via CLI host**.
+
+---
+
+### A. Menjalankan Backend via Docker (Rekomendasi)
+
+Docker memastikan environment lokal identik dengan server produksi/staging (PHP 8.4, ekstensi MongoDB, Xdebug, Nginx). Anda tidak perlu menginstal PHP atau Composer di komputer host.
+
+#### 1. Setup Awal (Pertama kali)
 ```bash
-cd backend
+# Otomatis build container, siapkan .env, start service, dan generate APP_KEY
+./dev.sh setup
+```
+
+#### 2. Menjalankan & Menghentikan Service
+```bash
+# Start container di background (PHP-FPM + Nginx)
+./dev.sh up
+# Backend berjalan di: http://localhost:8000
+# Health check:       http://localhost:8000/api/health
+
+# Cek status container
+docker compose ps
+
+# Lihat log container realtime
+./dev.sh logs
+./dev.sh logs-app
+
+# Hentikan semua container
+./dev.sh down
+```
+
+#### 3. Perintah Artisan & Composer di Dalam Docker
+Gunakan helper `./dev.sh` untuk mengeksekusi perintah di dalam container tanpa perlu SSH/masuk manual:
+```bash
+# Jalankan migrasi
+./dev.sh artisan migrate
+
+# Buka Laravel Tinker
+./dev.sh tinker
+
+# Install package Composer baru
+./dev.sh composer require <nama-package>
+
+# Jalankan pengujian & linter
+./dev.sh test
+./dev.sh test-coverage
+./dev.sh pint
+
+# Masuk ke shell container
+./dev.sh shell
+```
+
+---
+
+### B. Menjalankan Frontend (Vue.js 3)
+
+Buka terminal terpisah untuk masing-masing aplikasi frontend yang ingin dijalankan:
+
+```bash
+# 1. Booth Web App (Kiosk Operator) -> http://localhost:5173
+cd frontend/booth
 cp .env.example .env
-composer install
-php artisan key:generate
-# Isi MONGODB_URI, CLOUDINARY_*, MIDTRANS_* di .env
-php artisan serve
+npm install
+npm run dev
+
+# 2. Decoration Client (PWA HP Pengunjung) -> http://localhost:5174
+cd frontend/decoration
+cp .env.example .env
+npm install
+npm run dev
+
+# 3. Admin Dashboard -> http://localhost:5175
+cd frontend/dashboard
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-### Frontend (Vue.js)
-```bash
-cd frontend/booth && npm install && npm run dev
-cd frontend/decoration && npm install && npm run dev
-cd frontend/dashboard && npm install && npm run dev
+---
+
+## 🔌 Cara Menghubungkan Frontend ke Backend
+
+Frontend (Vue.js) dan Backend (Laravel di Docker) berkomunikasi melalui HTTP REST API dan WebSocket (Realtime):
+
+```mermaid
+flowchart LR
+    subgraph Browser ["Web Browser Pengunjung / Operator"]
+        Booth["Booth Kiosk (Port 5173)"]
+        Deco["Decoration PWA (Port 5174)"]
+        Admin["Admin Dashboard (Port 5175)"]
+    end
+
+    subgraph DockerHost ["Docker Container (:8000)"]
+        Nginx["Nginx Web Server (:80)"]
+        Laravel["Laravel 11 PHP-FPM (:9000)"]
+        Reverb["Laravel Reverb (:8080)"]
+    end
+
+    Booth -->|"REST API (VITE_API_URL)"| Nginx
+    Deco -->|"REST API (VITE_API_URL)"| Nginx
+    Admin -->|"REST API (VITE_API_URL)"| Nginx
+    Nginx --> Laravel
+    Deco <-->|"WebSocket Sync"| Reverb
+    Booth <-->|"WebSocket Sync"| Reverb
 ```
+
+### 1. Konfigurasi `VITE_API_URL`
+Di setiap direktori frontend (`frontend/*/.env`), pastikan URL mengarah ke endpoint Nginx backend:
+```env
+VITE_API_URL=http://localhost:8000/api
+```
+Di kode Vue (Composables / Axios), panggil menggunakan variabel env (jangan pernah hardcode URL):
+```javascript
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  headers: {
+    'Accept': 'application/json',
+  },
+});
+```
+
+### 2. CORS & Autentikasi Sanctum
+Backend sudah dikonfigurasi untuk menerima request dari origin frontend lokal. Di `backend/.env`:
+```env
+SANCTUM_STATEFUL_DOMAINS=localhost:5173,localhost:5174,localhost:5175,localhost
+```
+
+---
+
+## 🔐 Manajemen Environment (.env)
+
+| Lokasi | Template | Deskripsi & Variabel Kunci |
+|---|---|---|
+| `backend/.env` | `backend/.env.example` | Konfigurasi inti backend (`APP_KEY`, `MONGODB_URI`, `CLOUDINARY_*`, `MIDTRANS_*`, `REVERB_*`, `APP_PORT=8000`). |
+| `frontend/booth/.env` | `frontend/booth/.env.example` | `VITE_API_URL=http://localhost:8000/api` |
+| `frontend/decoration/.env` | `frontend/decoration/.env.example` | `VITE_API_URL`, `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST=localhost`, `VITE_REVERB_PORT=8080` |
+| `frontend/dashboard/.env` | `frontend/dashboard/.env.example` | `VITE_API_URL=http://localhost:8000/api` |
+
+> ⚠️ **Aturan Penting:** Jangan pernah melakukan commit file `.env` ke Git! Semua file `.env` otomatis di-ignore. Hanya commit file `.env.example` dan `.env.ci`.
+
+---
+
+## 🎯 Fleksibilitas Arsitektur Docker
+
+Tujuan utama penggunaan Docker di proyek AngkasaBooth adalah fleksibilitas penuh bagi tim:
+1. **Multi-Stage Build (Dev vs Prod):**
+   - **Mode Development:** Menggunakan volume bind-mount (`./backend:/var/www/html`) sehingga perubahan kode di host langsung aktif seketika (*hot-reload*) tanpa perlu build ulang image, ditambah dukungan Xdebug untuk profiling.
+   - **Mode Production:** Standalone container tanpa dev-dependencies, bytecode dicache (`config:cache`, `route:cache`, `view:cache`) untuk kecepatan maksimal.
+2. **Fleksibilitas Port & Remote DB:**
+   - Ingin menjalankan di port selain 8000? Cukup ubah `APP_PORT=8080` di `backend/.env` tanpa menyentuh konfigurasi Docker.
+   - Database memakai **MongoDB Atlas** (cloud) secara default, sehingga container backend ringan dan developer tim tidak perlu mengelola container database MongoDB lokal yang memakan RAM besar.
+
+---
+
+## 🧪 Mengapa GitHub Actions CI/CD Sering Merah?
+
+Jika pengujian di backend lokal Anda sukses tetapi CI di GitHub Actions gagal (merah), penyebab umumnya adalah:
+
+1. **Ambang Batas Coverage Minimal 70% (`--min=70`):**
+   - Di CI (`.github/workflows/ci-backend.yml`), perintah yang dijalankan adalah:
+     ```bash
+     php artisan test --coverage --min=70
+     ```
+   - Di lokal developer sering hanya menjalankan `php artisan test` (tanpa `--coverage --min=70`). Meskipun semua test hijau, jika coverage kode fitur baru masih di bawah 70%, CI otomatis **FAIL**.
+   - *Solusi:* Selalu tes lokal dengan `./dev.sh test-coverage`.
+2. **Format Code Styling Laravel Pint (`./vendor/bin/pint --test`):**
+   - CI memeriksa standar penulisan kode dengan Pint. Jika ada indentasi, spasi, atau import yang tidak rapi, CI akan gagal.
+   - *Solusi:* Selalu jalankan `./dev.sh pint` sebelum membuat commit atau Pull Request.
+3. **Perbedaan Database (Local MongoDB Service vs MongoDB Atlas):**
+   - CI menjalankan service container lokal `mongo:7` (`mongodb://localhost:27017` via `.env.ci`), bukan cluster MongoDB Atlas.
+   - Jika kode fitur bergantung pada konfigurasi khusus Atlas (misal: Atlas Search index) atau collection yang belum diseed, test di CI bisa gagal.
+4. **Matriks Frontend CI (Lint, Typecheck, Build):**
+   - `ci-frontend.yml` menguji 3 app sekaligus (`booth`, `decoration`, `dashboard`). Jika `package-lock.json` tidak sinkron dengan `package.json`, perintah `npm ci` di GitHub Actions akan langsung error.
+   - *Solusi:* Pastikan `package-lock.json` ikut di-commit saat menginstal package baru.
 
 ## 🌍 Environment
 

@@ -16,10 +16,10 @@ use Illuminate\Support\Facades\Route;
 // ─── Health Check ─────────────────────────────────────────────────────────────
 Route::get('/health', function () {
     return response()->json([
-        'status'  => 'ok',
+        'status' => 'ok',
         'service' => config('app.name'),
-        'env'     => config('app.env'),
-        'time'    => now()->toIso8601String(),
+        'env' => config('app.env'),
+        'time' => now()->toIso8601String(),
     ]);
 });
 

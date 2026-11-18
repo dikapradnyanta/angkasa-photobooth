@@ -1,5 +1,3 @@
-version: "3.9"
-
 # ============================================================
 # AngkasaBooth — Docker Compose (Local Development)
 # MongoDB Atlas digunakan sebagai remote database.
