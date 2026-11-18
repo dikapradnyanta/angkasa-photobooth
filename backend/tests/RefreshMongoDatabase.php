@@ -59,8 +59,7 @@ trait RefreshMongoDatabase
      * terbuat oleh migrasi SQL yang tidak sengaja berjalan di koneksi MongoDB
      * (contoh: create_users_table.php membuat koleksi `sessions` dengan index `id_1`).
      *
-     * @param  array<string>|null  $collections  Jika diisi, hanya koleksi ini yang di-clear.
-     *                                            Jika null, semua koleksi di $mongoCollections di-clear.
+     * @param  array<string>|null  $collections  Koleksi yang di-clear; null membersihkan semua koleksi MongoDB.
      */
     protected function clearMongoCollections(?array $collections = null): void
     {
