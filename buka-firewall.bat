@@ -31,3 +31,4 @@ echo [BERHASIL] Port 5173 dan 5175 sudah diizinkan di Windows Firewall!
 echo HP sekarang bisa mengakses http://192.168.1.12:5175/editor tanpa terblokir.
 echo.
 pause
+

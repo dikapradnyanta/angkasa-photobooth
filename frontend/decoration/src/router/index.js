@@ -1,4 +1,4 @@
-﻿import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import MobileEditorView from '@/views/MobileEditorView.vue'
 import ShareDownloadView from '@/views/ShareDownloadView.vue'
 
