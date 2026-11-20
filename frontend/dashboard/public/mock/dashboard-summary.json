@@ -1,0 +1,36 @@
+{
+  "summary": {
+    "totalRevenue": 34850000,
+    "revenueGrowth": 14.5,
+    "totalSessions": 984,
+    "sessionsGrowth": 8.2,
+    "printsCompleted": 1840,
+    "averageSessionTime": "3m 45s",
+    "activeBooths": 3,
+    "totalBooths": 3
+  },
+  "revenueChart": [
+    { "date": "14 Nov", "revenue": 4200000, "sessions": 120 },
+    { "date": "15 Nov", "revenue": 4850000, "sessions": 138 },
+    { "date": "16 Nov", "revenue": 5600000, "sessions": 162 },
+    { "date": "17 Nov", "revenue": 3900000, "sessions": 110 },
+    { "date": "18 Nov", "revenue": 5100000, "sessions": 145 },
+    { "date": "19 Nov", "revenue": 6200000, "sessions": 175 },
+    { "date": "20 Nov", "revenue": 5000000, "sessions": 134 }
+  ],
+  "topPresets": [
+    { "id": "P01", "name": "Twin Classic Strips (2x3)", "sales": 480, "percentage": 48.7 },
+    { "id": "P02", "name": "Quad Grid 4-Cut", "sales": 290, "percentage": 29.4 },
+    { "id": "P04", "name": "VIP Deluxe Strip", "sales": 125, "percentage": 12.7 },
+    { "id": "P03", "name": "Single Wide Polaroid", "sales": 89, "percentage": 9.2 }
+  ],
+  "telemetry": {
+    "boothId": "BOOTH-ATRIUM-01",
+    "location": "Grand Atrium, Lantai GF",
+    "isOnline": true,
+    "camera": { "status": "Optimal", "name": "Canon EOS M50 Mark II", "fps": 60, "resolution": "4K UHD" },
+    "printer": { "status": "Siap Cetak", "name": "DNP DS-RX1HS", "paperRemaining": 412, "totalCapacity": 700 },
+    "payment": { "status": "Aktif Terhubung", "gateway": "QRIS Midtrans & Xendit", "ping": "18ms" },
+    "screenTimeout": 120
+  }
+}

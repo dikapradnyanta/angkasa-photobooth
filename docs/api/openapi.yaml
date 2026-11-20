@@ -1,0 +1,302 @@
+openapi: 3.0.3
+info:
+  title: AngkasaBooth Admin Dashboard RESTful API
+  version: 1.0.0
+  description: |
+    Spesifikasi kontrak RESTful API untuk integrasi Frontend Admin Dashboard (Vue.js 3)
+    dengan Backend Laravel 11 + MongoDB Atlas.
+    Task Board: AB-3.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local Development Environment
+  - url: https://staging-api.angkasa.digital/api/v1
+    description: Staging Environment
+  - url: https://api.angkasa.digital/api/v1
+    description: Production Environment
+
+paths:
+  /auth/google:
+    post:
+      summary: Verifikasi Google ID Token & terbitkan JWT Admin
+      tags:
+        - Autentikasi Admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - idToken
+              properties:
+                idToken:
+                  type: string
+                  example: eyJhbGciOiJSUzI1NiIsImtpZCI6Ij...
+      responses:
+        '200':
+          description: Berhasil login dan menerbitkan JWT
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  user:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      email:
+                        type: string
+                      role:
+                        type: string
+        '401':
+          description: Token tidak valid atau akun tidak terdaftar sebagai admin
+
+  /auth/logout:
+    post:
+      summary: Invalidasi sesi admin
+      tags:
+        - Autentikasi Admin
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Berhasil logout
+
+  /dashboard:
+    get:
+      summary: Ringkasan statistik omzet, tren, top preset, dan telemetri
+      tags:
+        - Dashboard & Telemetri
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum: [Harian, Mingguan, Bulanan]
+            default: Harian
+      responses:
+        '200':
+          description: Data ringkasan dashboard
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  summary:
+                    type: object
+                  revenueChart:
+                    type: array
+                    items:
+                      type: object
+                  topPresets:
+                    type: array
+                    items:
+                      type: object
+                  telemetry:
+                    type: object
+
+  /sessions:
+    get:
+      summary: Riwayat sesi foto (filter, cari, urut, pagination)
+      tags:
+        - Riwayat Sesi & Invoices
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Daftar riwayat sesi foto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+
+    post:
+      summary: Inisiasi sesi baru dari operator (diskon opsional)
+      tags:
+        - Riwayat Sesi & Invoices
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - presetId
+              properties:
+                presetId:
+                  type: string
+                customerName:
+                  type: string
+                discountAmount:
+                  type: number
+      responses:
+        '201':
+          description: Sesi baru berhasil diinisiasi
+
+  /sessions/{id}:
+    get:
+      summary: Rincian sesi lengkap (invoice, foto pose, status cetak)
+      tags:
+        - Riwayat Sesi & Invoices
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detail sesi photobooth
+
+  /sessions/{id}/status:
+    patch:
+      summary: Transisi status sesi (PAID, PRINTING, DONE, CANCELLED)
+      tags:
+        - Riwayat Sesi & Invoices
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum: [Lunas, Menunggu Bayar, Sedang Cetak, Selesai, Kedaluwarsa]
+      responses:
+        '200':
+          description: Status sesi berhasil diperbarui
+
+  /presets:
+    get:
+      summary: Daftar katalog paket foto
+      tags:
+        - Presets (Katalog Paket Foto)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Daftar paket preset foto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+
+    post:
+      summary: Buat paket preset baru
+      tags:
+        - Presets (Katalog Paket Foto)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - price
+                - poses
+                - prints
+              properties:
+                name:
+                  type: string
+                price:
+                  type: number
+                poses:
+                  type: integer
+                prints:
+                  type: integer
+      responses:
+        '201':
+          description: Preset baru berhasil dibuat
+
+  /assets:
+    get:
+      summary: Daftar frame & stiker booth
+      tags:
+        - Assets (Frames & Stickers)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Koleksi frame dan stiker
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  frames:
+                    type: array
+                    items:
+                      type: object
+                  stickers:
+                    type: array
+                    items:
+                      type: object
+
+  /booths/me:
+    get:
+      summary: Konfigurasi booth & status telemetri hardware
+      tags:
+        - Dashboard & Telemetri
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Telemetri bilik foto terkini
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

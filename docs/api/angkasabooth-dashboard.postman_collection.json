@@ -1,0 +1,194 @@
+{
+  "info": {
+    "name": "AngkasaBooth Dashboard REST API",
+    "description": "Koleksi Postman v2.1.0 untuk API Dashboard Admin AngkasaBooth (AB-3).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "01. Autentikasi Admin",
+      "item": [
+        {
+          "name": "Login dengan Google ID Token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"{{googleIdToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/google",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "google"]
+            }
+          }
+        },
+        {
+          "name": "Logout Admin",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Dashboard & Telemetri",
+      "item": [
+        {
+          "name": "Ambil Ringkasan Dashboard (Normal)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/dashboard?range=Harian",
+              "host": ["{{baseUrl}}"],
+              "path": ["dashboard"],
+              "query": [{ "key": "range", "value": "Harian" }]
+            }
+          }
+        },
+        {
+          "name": "Ambil Telemetri Hardware Kiosk",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/booths/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["booths", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Riwayat Sesi & Invoices",
+      "item": [
+        {
+          "name": "Daftar Riwayat Sesi (Pagination & Filter)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sessions?page=1&limit=10&status=Lunas",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "Lunas" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail Sesi",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sessions/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", ":id"],
+              "variable": [{ "key": "id", "value": "SES-20261025-089" }]
+            }
+          }
+        },
+        {
+          "name": "Inisiasi Sesi Baru (Manual Operator)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"presetId\": \"P01\",\n  \"customerName\": \"Tamu Walk-in\",\n  \"discountAmount\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions"]
+            }
+          }
+        },
+        {
+          "name": "Perbarui Status Sesi",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Lunas\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sessions/:id/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["sessions", ":id", "status"],
+              "variable": [{ "key": "id", "value": "SES-20261025-089" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Presets (Katalog Paket Foto)",
+      "item": [
+        {
+          "name": "Daftar Preset Foto",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/presets",
+              "host": ["{{baseUrl}}"],
+              "path": ["presets"]
+            }
+          }
+        },
+        {
+          "name": "Tambah Preset Baru",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Triple Fun Strip\",\n  \"price\": 40000,\n  \"poses\": 3,\n  \"prints\": 3\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/presets",
+              "host": ["{{baseUrl}}"],
+              "path": ["presets"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Assets (Frames & Stickers)",
+      "item": [
+        {
+          "name": "Daftar Frames & Stickers",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/assets",
+              "host": ["{{baseUrl}}"],
+              "path": ["assets"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

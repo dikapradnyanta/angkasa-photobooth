@@ -1,0 +1,37 @@
+{
+  "id": "SES-20261025-089",
+  "booth": {
+    "id": "BOOTH-ATRIUM-01",
+    "name": "Booth #01",
+    "location": "Grand Atrium - Lantai GF"
+  },
+  "customer": {
+    "name": "Nadia & Farhan",
+    "email": "nadia.farhan@gmail.com",
+    "phone": "+6281234567890"
+  },
+  "preset": {
+    "id": "P01",
+    "name": "Twin Classic Strips (2x3)",
+    "category": "Photostrip",
+    "poses": 3,
+    "prints": 2
+  },
+  "payment": {
+    "amount": 35000,
+    "method": "QRIS BCA",
+    "status": "Lunas",
+    "transactionId": "TRX-BCA-9812401",
+    "paidAt": "2026-10-25T01:42:15Z"
+  },
+  "photos": [
+    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80"
+  ],
+  "stripPreview": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+  "printStatus": "Tercetak (2/2)",
+  "downloadCount": 3,
+  "qrClientUrl": "https://deco.angkasa.digital/editor?session=SES-20261025-089",
+  "createdAt": "2026-10-25T01:38:00Z"
+}

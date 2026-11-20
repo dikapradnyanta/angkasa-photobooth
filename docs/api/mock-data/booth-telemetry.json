@@ -1,0 +1,33 @@
+{
+  "boothId": "BOOTH-ATRIUM-01",
+  "name": "Booth #01",
+  "location": "Grand Atrium, Lantai GF",
+  "isOnline": true,
+  "lastHeartbeat": "2026-11-20T08:42:00Z",
+  "hardware": {
+    "camera": {
+      "status": "Optimal",
+      "model": "Canon EOS M50 Mark II",
+      "fps": 60,
+      "resolution": "4K UHD",
+      "battery": "AC Power Adapter (Connected)"
+    },
+    "printer": {
+      "status": "Siap Cetak",
+      "model": "DNP DS-RX1HS",
+      "paperRemaining": 412,
+      "totalCapacity": 700,
+      "ribbonRemaining": 412
+    },
+    "payment": {
+      "status": "Aktif Terhubung",
+      "gateways": ["Midtrans QRIS", "Xendit"],
+      "latency": "18ms"
+    }
+  },
+  "settings": {
+    "screenTimeoutSeconds": 120,
+    "autoPrintOnPayment": true,
+    "photoCountdownSeconds": 5
+  }
+}

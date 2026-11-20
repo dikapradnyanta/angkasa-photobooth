@@ -1,0 +1,23 @@
+{
+  "summary": {
+    "totalRevenue": 0,
+    "revenueGrowth": 0,
+    "totalSessions": 0,
+    "sessionsGrowth": 0,
+    "printsCompleted": 0,
+    "averageSessionTime": "0m",
+    "activeBooths": 1,
+    "totalBooths": 1
+  },
+  "revenueChart": [],
+  "topPresets": [],
+  "telemetry": {
+    "boothId": "BOOTH-ATRIUM-01",
+    "location": "Grand Atrium, Lantai GF",
+    "isOnline": true,
+    "camera": { "status": "Optimal", "name": "Canon EOS M50 Mark II", "fps": 60, "resolution": "4K UHD" },
+    "printer": { "status": "Siap Cetak", "name": "DNP DS-RX1HS", "paperRemaining": 700, "totalCapacity": 700 },
+    "payment": { "status": "Aktif Terhubung", "gateway": "QRIS Midtrans", "ping": "24ms" },
+    "screenTimeout": 120
+  }
+}
