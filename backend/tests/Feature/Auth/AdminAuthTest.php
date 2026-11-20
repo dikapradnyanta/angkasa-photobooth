@@ -89,6 +89,28 @@ class AdminAuthTest extends TestCase
     }
 
     #[Test]
+    public function login_from_dashboard_origin_does_not_require_csrf_cookie(): void
+    {
+        AdminUser::factory()->create([
+            'email' => 'admin@angkasa.digital',
+            'password' => 'rahasia123',
+            'role' => 'admin',
+        ]);
+
+        $response = $this->withHeaders([
+            'Origin' => 'https://dashboard.angkasa.digital',
+            'Referer' => 'https://dashboard.angkasa.digital/',
+        ])->postJson('/api/auth/login', [
+            'email' => 'admin@angkasa.digital',
+            'password' => 'rahasia123',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonStructure(['data' => ['token', 'token_type', 'admin' => ['id', 'name', 'email', 'role']]])
+            ->assertJsonPath('data.token_type', 'Bearer');
+    }
+
+    #[Test]
     public function login_returns_admin_without_password_field(): void
     {
         AdminUser::factory()->create([
