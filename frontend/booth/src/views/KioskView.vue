@@ -549,7 +549,50 @@
           <span class="material-symbols-outlined text-[36px]">check_circle</span>
         </div>
         <h2 class="text-3xl font-light text-primary mb-2">Pembayaran Lunas!</h2>
-        <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Printer DNP DS-RX1 sedang mencetak foto fisikmu. Silakan ambil hasil cetakan pada baki keluar di bawah monitor.</p>
+        <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Printer DNP DS-RX1 sedang mencetak lembar fotomu. Silakan ambil hasil cetakan pada baki keluar di bawah monitor.</p>
+
+        <!-- Photostrip Physical Preview & Printable Container -->
+        <div class="flex justify-center mb-6">
+          <div
+            id="printable-photostrip"
+            class="w-48 p-3 pb-5 rounded-2xl shadow-soft-lg border relative transition-all print:fixed print:left-0 print:top-0 print:w-[2in] print:h-[6in] print:m-0 print:p-2 print:border-none print:shadow-none print:rounded-none"
+            :style="{ backgroundColor: selectedThemeTemplate.bg, borderColor: selectedThemeTemplate.borderColor }"
+          >
+            <!-- Top Ornaments -->
+            <div class="flex justify-between items-center px-1 mb-1 text-sm z-10 relative">
+              <span>{{ selectedThemeTemplate.stickers[0] }}</span>
+              <span>{{ selectedThemeTemplate.stickers[1] }}</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <div
+                v-for="(photo, pIdx) in displayPhotos"
+                :key="pIdx"
+                class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+              >
+                <img :src="photo" class="w-full h-full object-cover" />
+                <div v-if="appliedStickers.includes(pIdx)" class="absolute top-1.5 right-1.5 text-base drop-shadow-md">
+                  {{ selectedStickerEmoji }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Ornaments & Character Brand Tag -->
+            <div class="mt-2 px-1">
+              <div class="flex justify-between items-center text-sm mb-0.5">
+                <span>{{ selectedThemeTemplate.stickers[2] }}</span>
+                <span>{{ selectedThemeTemplate.stickers[3] }}</span>
+              </div>
+              <div
+                class="flex items-center justify-between text-[8px] font-mono tracking-wider font-bold"
+                :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
+              >
+                <span>{{ selectedThemeTemplate.tag }}</span>
+                <span>ANGKASA 2026</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- Print Progress Box -->
         <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6 space-y-4">
@@ -558,7 +601,7 @@
               <span class="material-symbols-outlined text-secondary text-[18px] animate-spin">sync</span>
               <span>Sedang Mencetak ({{ printProgress }}%)</span>
             </span>
-            <span class="text-on-surface-variant font-medium">Kertas DNP Glossy Premium</span>
+            <span class="text-on-surface-variant font-medium">Kertas DNP Glossy Premium (2x6")</span>
           </div>
 
           <!-- Progress Bar -->
@@ -572,6 +615,9 @@
           <p v-if="printProgress >= 100" class="text-xs text-emerald-700 font-bold">
             ✨ Foto selesai dicetak! Lembar fisik sudah keluar di baki printer.
           </p>
+          <p v-if="printRequestedAt" class="text-[10px] text-outline font-mono">
+            Waktu Permintaan Cetak (print_requested_at): {{ printRequestedAt }}
+          </p>
         </div>
 
         <!-- Download & Browser Print Actions (Card B3) -->
@@ -581,7 +627,7 @@
             class="px-6 py-2.5 rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-xs font-bold text-primary transition-all shadow-soft-sm flex items-center gap-2 cursor-pointer"
           >
             <span class="material-symbols-outlined text-[16px]">print</span>
-            <span>Cetak Lewat Browser (Ctrl+P)</span>
+            <span>Cetak Ulang Fisik (Ctrl+P)</span>
           </button>
 
           <router-link
@@ -899,10 +945,18 @@ function applySticker(emoji) {
   showToast(`Stiker ${emoji} ditempelkan ke strip foto!`)
 }
 
+const printRequestedAt = ref(null)
+
 function simulatePaymentSuccess() {
   stage.value = 'print-success'
   printProgress.value = 10
   showToast('Pembayaran berhasil diverifikasi!')
+
+  // Catat print_requested_at dan otomatis trigger print dialog/kiosk printing
+  printRequestedAt.value = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  setTimeout(() => {
+    triggerBrowserPrint()
+  }, 600)
 
   const timer = setInterval(() => {
     if (printProgress.value < 100) {
@@ -915,8 +969,19 @@ function simulatePaymentSuccess() {
 }
 
 function triggerBrowserPrint() {
+  printRequestedAt.value = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   window.print()
-  showToast('Membuka dialog cetak browser...', 'info')
+  showToast('Mencetak lembar photostrip fisik (print_requested_at tercatat)...', 'info')
+}
+
+function onBeforePrint() {
+  if (!printRequestedAt.value) {
+    printRequestedAt.value = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  }
+}
+
+function onAfterPrint() {
+  showToast('Sinyal cetak terkirim ke printer hardware!', 'success')
 }
 
 function downloadCapturedStrip() {
@@ -933,6 +998,7 @@ function finishSession() {
   stopWebcam()
   stage.value = 'idle'
   printProgress.value = 0
+  printRequestedAt.value = null
   capturedPhotos.value = []
   currentPose.value = 1
   sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
@@ -943,6 +1009,7 @@ function finishAndFreeBooth() {
   stopWebcam()
   stage.value = 'idle'
   printProgress.value = 0
+  printRequestedAt.value = null
   capturedPhotos.value = []
   currentPose.value = 1
   sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
@@ -959,6 +1026,9 @@ function retakePhotos() {
 }
 
 onMounted(() => {
+  window.addEventListener('beforeprint', onBeforePrint)
+  window.addEventListener('afterprint', onAfterPrint)
+
   // If directly opened at camera stage
   if (stage.value === 'camera') {
     startWebcam()
@@ -966,6 +1036,48 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('beforeprint', onBeforePrint)
+  window.removeEventListener('afterprint', onAfterPrint)
   stopWebcam()
 })
 </script>
+
+<style>
+@media print {
+  @page {
+    size: 2in 6in;
+    margin: 0;
+  }
+
+  body {
+    background: transparent !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    visibility: hidden !important;
+  }
+
+  #printable-photostrip,
+  #printable-photostrip * {
+    visibility: visible !important;
+  }
+
+  #printable-photostrip {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 2in !important;
+    height: 6in !important;
+    margin: 0 !important;
+    padding: 0.15in !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+}
+</style>
