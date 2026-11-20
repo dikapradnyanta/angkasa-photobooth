@@ -13,6 +13,7 @@ Dokumentasi API AngkasaBooth dapat diakses dan diuji secara interaktif melalui b
 
 | Opsi Akses | Tautan / Cara Membuka | Keterangan |
 | :--- | :--- | :--- |
+| **Postman Public Workspace** | [Buka Postman Public Workspace](https://www.postman.com/dhika26550-8023951/angkasa-booth) | Workspace publik resmi Postman berisi seluruh koleksi & environment |
 | **Swagger UI Interaktif** | [Buka `docs/api/index.html`](index.html) | Buka berkas HTML langsung di browser untuk antarmuka interaktif Swagger UI |
 | **Swagger Editor Online** | [Buka di Swagger Editor (Live)](https://editor.swagger.io/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml) | Render otomatis dari branch `staging` di editor.swagger.io |
 | **Redoc Live Viewer** | [Buka di Redocly (Live)](https://redocly.github.io/redoc/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml) | Tampilan dokumentasi API model 3-kolom yang elegan |

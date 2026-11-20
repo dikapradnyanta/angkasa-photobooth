@@ -254,6 +254,7 @@ Jika pengujian di backend lokal Anda sukses tetapi CI di GitHub Actions gagal (m
 - [API Reference (Notion)](https://app.notion.com/p/3dc1d2eab4df818f98eec0647e84eadc)
 - [Database Schema](https://app.notion.com/p/3dc1d2eab4df81b981ecdd092edc3d00)
 - 📡 **Dokumentasi API RESTful (OpenAPI & Postman - AB-56):**
+  - [Postman Public Workspace (Live)](https://www.postman.com/dhika26550-8023951/angkasa-booth)
   - [Swagger UI Interaktif Lokal](docs/api/index.html)
   - [Buka di Swagger Editor (Live Online)](https://editor.swagger.io/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml)
   - [Buka di Redocly Viewer (Live Online)](https://redocly.github.io/redoc/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml)
