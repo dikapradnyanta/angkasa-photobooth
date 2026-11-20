@@ -264,8 +264,12 @@ function handleSync() {
   }, 900)
 }
 
-function handleLogout() {
-  dashboardApi.logout()
+async function handleLogout() {
+  try {
+    await dashboardApi.logout()
+  } catch (err) {
+    showToast(err.message || 'Gagal mengakhiri sesi di server.', 'error')
+  }
   adminAuth.value.isAuthenticated = false
   showToast('Anda telah keluar dari Panel Admin', 'info')
   router.push('/admin/login')

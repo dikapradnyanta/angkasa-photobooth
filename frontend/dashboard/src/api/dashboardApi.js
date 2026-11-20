@@ -69,8 +69,23 @@ export const dashboardApi = {
     return body.data
   },
 
-  logout() {
+  async logout() {
+    const token = localStorage.getItem(TOKEN_KEY)
     localStorage.removeItem(TOKEN_KEY)
+    if (!token) {
+      return
+    }
+    const res = await fetch(`${API_BASE_URL}/admin/logout`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      }
+    })
+    if (!res.ok && res.status !== 401) {
+      throw new Error(`HTTP error! status: ${res.status}`)
+    }
   },
 
   getDashboardSummary({ range = 'Harian' } = {}) {
