@@ -1,4 +1,4 @@
-﻿import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { adminAuth } from '@/composables/usePhotobooth'
 
 import LandingView from '@/views/LandingView.vue'
@@ -12,7 +12,8 @@ import AdminRiwayatView from '@/views/admin/AdminRiwayatView.vue'
 import AdminPengaturanView from '@/views/admin/AdminPengaturanView.vue'
 
 const routes = [
-  { path: '/', name: 'landing', component: LandingView },
+  { path: '/', redirect: '/admin/ringkasan' },
+  { path: '/beranda', name: 'landing', component: LandingView },
   { path: '/kebijakan-privasi', name: 'privacy', component: PrivacyView },
   { path: '/syarat-ketentuan', name: 'terms', component: TermsView },
   { path: '/admin', redirect: '/admin/ringkasan' },
@@ -22,7 +23,7 @@ const routes = [
   { path: '/admin/aset', name: 'admin-aset', component: AdminAsetView },
   { path: '/admin/riwayat', name: 'admin-riwayat', component: AdminRiwayatView },
   { path: '/admin/pengaturan', name: 'admin-pengaturan', component: AdminPengaturanView },
-  { path: '/:pathMatch(.*)*', redirect: '/' }
+  { path: '/:pathMatch(.*)*', redirect: '/admin/ringkasan' }
 ]
 
 const router = createRouter({
