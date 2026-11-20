@@ -19,7 +19,7 @@ export function showToast(message, type = 'success', duration = 3000) {
 
 // Admin Auth State
 export const adminAuth = ref({
-  isAuthenticated: true, // default logged in for easy navigation
+  isAuthenticated: Boolean(localStorage.getItem('angkasa_admin_token')),
   user: {
     name: 'Admin Angkasa',
     email: 'admin@angkasabooth.com',
