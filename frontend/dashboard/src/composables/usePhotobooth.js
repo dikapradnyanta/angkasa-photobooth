@@ -17,10 +17,13 @@ export function showToast(message, type = 'success', duration = 3000) {
   }, duration)
 }
 
-// Admin Auth State
+// Admin Auth State - wajib login (default false)
+const savedToken = typeof window !== 'undefined' ? (localStorage.getItem('angkasa_token') || sessionStorage.getItem('angkasa_token')) : null
+const savedUser = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('angkasa_user') || 'null') : null
+
 export const adminAuth = ref({
-  isAuthenticated: true, // default logged in for easy navigation
-  user: {
+  isAuthenticated: Boolean(savedToken),
+  user: savedUser || {
     name: 'Admin Angkasa',
     email: 'admin@angkasabooth.com',
     role: 'Super Admin',

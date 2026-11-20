@@ -132,6 +132,18 @@ function handleLogin() {
   setTimeout(() => {
     isLoading.value = false
     adminAuth.value.isAuthenticated = true
+    adminAuth.value.user = {
+      name: 'Admin Angkasa',
+      email: email.value || 'admin@angkasabooth.com',
+      role: 'Super Admin',
+      location: 'Grand Atrium - Booth #01'
+    }
+    if (rememberMe.value) {
+      localStorage.setItem('angkasa_token', 'jwt-token-admin-angkasa-' + Date.now())
+      localStorage.setItem('angkasa_user', JSON.stringify(adminAuth.value.user))
+    } else {
+      sessionStorage.setItem('angkasa_token', 'jwt-token-admin-angkasa-' + Date.now())
+    }
     showToast('Selamat datang kembali, Admin Angkasa!')
     router.push('/admin/ringkasan')
   }, 700)
@@ -143,11 +155,14 @@ function handleGoogleLogin() {
     isGoogleLoading.value = false
     adminAuth.value.isAuthenticated = true
     adminAuth.value.user = {
-      name: 'I Gusti Krysna DevaNanda',
-      email: 'krysna@angkasabooth.com',
-      role: 'Super Admin'
+      name: 'Admin Angkasa',
+      email: 'admin@angkasa.digital',
+      role: 'Super Admin',
+      location: 'Grand Atrium - Booth #01'
     }
-    showToast('Berhasil login via Google OAuth: krysna@angkasabooth.com')
+    localStorage.setItem('angkasa_token', 'jwt-google-token-' + Date.now())
+    localStorage.setItem('angkasa_user', JSON.stringify(adminAuth.value.user))
+    showToast('Berhasil login via Google OAuth: admin@angkasa.digital')
     router.push('/admin/ringkasan')
   }, 1000)
 }
