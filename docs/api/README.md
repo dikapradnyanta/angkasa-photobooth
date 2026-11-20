@@ -1,9 +1,24 @@
-# 📡 Kontrak RESTful API — AngkasaBooth Admin Dashboard (AB-3)
+# 📡 Kontrak RESTful API — AngkasaBooth Admin Dashboard (AB-3 & AB-56)
 
-> **Task Board:** [AB-3 — Tulis kontrak API dashboard (OpenAPI/Postman) + mock data untuk frontend](https://app.notion.com/p/Tulis-kontrak-API-dashboard-OpenAPI-Postman-mock-data-untuk-frontend-3ea1d2eab4df815abc31f68060b31346)  
+> **Task Board:** [AB-3 — Tulis kontrak API dashboard (OpenAPI/Postman)](https://app.notion.com/p/Tulis-kontrak-API-dashboard-OpenAPI-Postman-mock-data-untuk-frontend-3ea1d2eab4df815abc31f68060b31346) & [AB-56 — Publikasi dokumentasi API (Postman/Swagger) dan tautannya](https://app.notion.com/p/Publikasi-dokumentasi-API-Postman-Swagger-dan-tautannya-3ea1d2eab4df81d8bd51d33ccc05ac37)  
 > **Penanggung Jawab:** Dika Pradnyanta (Project Lead / PM)  
-> **Area / Modul:** Integrasi & Dokumentasi / F1 Fondasi  
+> **Area / Modul:** Integrasi & Dokumentasi / F1 Fondasi & F3 Dashboard  
 > **Standar Spesifikasi:** OpenAPI 3.0.3 & Postman Collection v2.1.0  
+
+---
+
+## 🌐 Akses Dokumentasi API Online
+
+Dokumentasi API AngkasaBooth dapat diakses dan diuji secara interaktif melalui beberapa opsi berikut:
+
+| Opsi Akses | Tautan / Cara Membuka | Keterangan |
+| :--- | :--- | :--- |
+| **Postman Public Workspace** | [Buka Postman Public Workspace](https://www.postman.com/dhika26550-8023951/angkasa-booth) | Workspace publik resmi Postman berisi seluruh koleksi & environment |
+| **Swagger UI Interaktif** | [Buka `docs/api/index.html`](index.html) | Buka berkas HTML langsung di browser untuk antarmuka interaktif Swagger UI |
+| **Swagger Editor Online** | [Buka di Swagger Editor (Live)](https://editor.swagger.io/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml) | Render otomatis dari branch `staging` di editor.swagger.io |
+| **Redoc Live Viewer** | [Buka di Redocly (Live)](https://redocly.github.io/redoc/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml) | Tampilan dokumentasi API model 3-kolom yang elegan |
+| **Koleksi Postman** | [`angkasabooth-dashboard.postman_collection.json`](angkasabooth-dashboard.postman_collection.json) | Koleksi lengkap endpoint + tests & pre-request script |
+| **Environment Postman** | [`angkasabooth-environment.postman_environment.json`](angkasabooth-environment.postman_environment.json) | Variabel environment (Local, Staging, Auth JWT) |
 
 ---
 
