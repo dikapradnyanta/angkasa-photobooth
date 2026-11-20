@@ -65,7 +65,8 @@ RUN composer install \
     && php artisan view:cache
 
 # Fix permissions
-RUN chown -R www-data:www-data storage bootstrap/cache \
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+    && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
 CMD ["php-fpm"]
