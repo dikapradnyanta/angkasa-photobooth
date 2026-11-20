@@ -7,8 +7,11 @@
 .env.*
 !.env.example
 !.env.ci
-!.env.production
-!.env.staging
+
+# ---- Postman local environments ----
+# Template environment di docs/api tetap di-commit; salinan berisi token/ID nyata tidak.
+docs/api/*-local.postman_environment.json
+docs/api/*-private.postman_environment.json
 *.pem
 *.key
 *.p12
