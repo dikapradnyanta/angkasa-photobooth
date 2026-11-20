@@ -243,8 +243,8 @@ Jika pengujian di backend lokal Anda sukses tetapi CI di GitHub Actions gagal (m
 | Env | Branch | Deploy | URL |
 |-----|--------|--------|-----|
 | Local | `feature/*` | Manual | localhost |
-| Staging | `staging` | Auto CI/CD | staging.angkasabooth.app |
-| Production | `main` | Auto CI/CD | angkasabooth.app |
+| Staging | `staging` | Auto CI/CD | staging-api.angkasa.digital |
+| Production | `main` | Auto CI/CD | api.angkasa.digital |
 
 ## 📚 Dokumentasi
 

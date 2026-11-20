@@ -20,9 +20,9 @@ info:
 servers:
   - url: http://localhost:8000/api/v1
     description: Local Development Environment (Laravel Docker / Artisan)
-  - url: https://staging-api.angkasabooth.com/api/v1
-    description: Staging Environment (Docker on Railway / VPS)
-  - url: https://api.angkasabooth.com/api/v1
+  - url: https://api.angkasa.digital/api/v1
+    description: Staging Environment (Docker on VPS)
+  - url: https://api.angkasa.digital/api/v1
     description: Production Environment
 
 tags:

@@ -14,6 +14,7 @@ use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Client\ClientDecorationController;
 use App\Http\Controllers\Client\ClientInvoiceController;
+use App\Http\Controllers\Contract\DashboardController as ContractDashboardController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\Webhook\MidtransWebhookController;
 use Illuminate\Http\Request;
@@ -68,6 +69,20 @@ Route::prefix('auth')->middleware('throttle:login')->group(function () {
 
     // ── GET /api/auth/me — profil admin (butuh auth) ──────────────
     Route::middleware('auth:sanctum')->get('/me', [GoogleAuthController::class, 'me']);
+});
+
+Route::prefix('v1')->group(function () {
+    Route::post('session/{id}', [ContractDashboardController::class, 'syncPhotos'])->middleware('throttle:60,1');
+    Route::get('session/{id}', [ContractDashboardController::class, 'sessionPhotos'])->middleware('throttle:60,1');
+});
+
+Route::prefix('v1')->middleware(['auth:sanctum', 'role.admin'])->group(function () {
+    Route::middleware('dashboard.cache')->get('dashboard', [ContractDashboardController::class, 'summary']);
+    Route::get('sessions', [ContractDashboardController::class, 'sessions']);
+    Route::get('sessions/{id}', [ContractDashboardController::class, 'sessionDetail']);
+    Route::get('presets', [ContractDashboardController::class, 'presets']);
+    Route::get('assets', [ContractDashboardController::class, 'assets']);
+    Route::get('booths/me', [ContractDashboardController::class, 'booth']);
 });
 
 // ─── Admin Routes (auth:sanctum + role.admin) ─────────────────────────────────
