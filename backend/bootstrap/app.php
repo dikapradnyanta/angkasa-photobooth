@@ -36,9 +36,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'dashboard.cache' => CacheDashboardResponse::class,
         ]);
 
-        // ─── Sanctum stateful domains untuk SPA ────────────────────
-        $middleware->statefulApi();
-
         $middleware->redirectGuestsTo(fn (Request $request) => response()->json([
             'error' => [
                 'code' => 'UNAUTHENTICATED',
