@@ -6,10 +6,10 @@ Environment live yang digunakan end user. Auto-deploy setiap merge ke branch `ma
 > ⚠️ **PENTING:** Tidak ada deployment manual ke production. Semua harus melalui CI/CD dari `staging` → PR → `main`.
 
 ## URL
-- **Backend API:** `https://api.angkasabooth.app`
-- **Booth App:** `https://angkasabooth.app`
-- **Dashboard:** `https://dashboard.angkasabooth.app`
-- **Decoration Client:** `https://deco.angkasabooth.app`
+- **Backend API:** `https://api.angkasa.digital`
+- **Booth App:** `https://angkasa.digital`
+- **Dashboard:** `https://dashboard.angkasa.digital`
+- **Decoration Client:** `https://deco.angkasa.digital`
 
 ## Stack Infrastruktur (Rencana)
 

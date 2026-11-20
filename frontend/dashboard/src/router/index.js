@@ -1,4 +1,4 @@
-﻿import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { adminAuth } from '@/composables/usePhotobooth'
 
 import LandingView from '@/views/LandingView.vue'

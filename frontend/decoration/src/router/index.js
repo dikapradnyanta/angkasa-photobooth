@@ -1,10 +1,10 @@
-﻿import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import MobileEditorView from '@/views/MobileEditorView.vue'
 import ShareDownloadView from '@/views/ShareDownloadView.vue'
 
 const routes = [
   { path: '/', name: 'mobile-editor', component: MobileEditorView },
-  { path: '/editor', redirect: '/' },
+  { path: '/editor', name: 'editor-direct', component: MobileEditorView },
   { path: '/share/:token?', name: 'share-download', component: ShareDownloadView },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]

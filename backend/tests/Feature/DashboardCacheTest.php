@@ -35,8 +35,10 @@ class DashboardCacheTest extends TestCase
         $response = $this->getJson('/api/admin/dashboard/summary?date=2099-01-01');
 
         $response->assertOk()
-            ->assertHeader('X-Dashboard-Cache', 'MISS')
-            ->assertHeader('Vary', 'Authorization');
+            ->assertHeader('X-Dashboard-Cache', 'MISS');
+
+        $vary = (string) $response->headers->get('Vary');
+        $this->assertStringContainsString('Authorization', $vary);
 
         $cacheControl = (string) $response->headers->get('Cache-Control');
         $this->assertStringContainsString('private', $cacheControl);
