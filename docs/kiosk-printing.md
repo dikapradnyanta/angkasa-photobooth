@@ -88,3 +88,4 @@ Aturan cetak didefinisikan secara deklaratif di `frontend/booth/src/views/KioskV
 1. Ketika status sesi beralih ke `print-success`, event `window.print()` dipicu secara otomatis.
 2. Timestamp permintaan cetak dicatat ke dalam variabel `printRequestedAt` (`print_requested_at`).
 3. Notifikasi toast visual mengonfirmasi bahwa sinyal cetak berhasil dikirimkan ke hardware printer.
+
