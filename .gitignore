@@ -7,6 +7,8 @@
 .env.*
 !.env.example
 !.env.ci
+!.env.production
+!.env.staging
 *.pem
 *.key
 *.p12
