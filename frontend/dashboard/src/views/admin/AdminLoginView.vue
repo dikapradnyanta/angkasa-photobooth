@@ -118,6 +118,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast, adminAuth } from '@/composables/usePhotobooth'
+import { dashboardApi } from '@/api/dashboardApi'
 
 const router = useRouter()
 const email = ref('admin@angkasabooth.com')
@@ -127,28 +128,30 @@ const rememberMe = ref(true)
 const isLoading = ref(false)
 const isGoogleLoading = ref(false)
 
-function handleLogin() {
+async function handleLogin() {
   isLoading.value = true
-  setTimeout(() => {
-    isLoading.value = false
+  try {
+    const data = await dashboardApi.login({
+      email: email.value,
+      password: password.value
+    })
     adminAuth.value.isAuthenticated = true
-    showToast('Selamat datang kembali, Admin Angkasa!')
+    adminAuth.value.user = {
+      name: data.admin?.name || 'Admin Angkasa',
+      email: data.admin?.email || email.value,
+      role: data.admin?.role || 'Admin',
+      location: 'Grand Atrium - Booth #01'
+    }
+    showToast(`Selamat datang kembali, ${adminAuth.value.user.name}!`)
     router.push('/admin/ringkasan')
-  }, 700)
+  } catch (err) {
+    showToast(err.message || 'Login gagal. Silakan coba lagi.', 'error')
+  } finally {
+    isLoading.value = false
+  }
 }
 
 function handleGoogleLogin() {
-  isGoogleLoading.value = true
-  setTimeout(() => {
-    isGoogleLoading.value = false
-    adminAuth.value.isAuthenticated = true
-    adminAuth.value.user = {
-      name: 'I Gusti Krysna DevaNanda',
-      email: 'krysna@angkasabooth.com',
-      role: 'Super Admin'
-    }
-    showToast('Berhasil login via Google OAuth: krysna@angkasabooth.com')
-    router.push('/admin/ringkasan')
-  }, 1000)
+  showToast('Login Google belum tersedia. Gunakan email dan password admin.', 'info')
 }
 </script>
