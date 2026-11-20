@@ -251,8 +251,14 @@ Jika pengujian di backend lokal Anda sukses tetapi CI di GitHub Actions gagal (m
 - [Notion Workspace](https://app.notion.com/p/Angkasa-Booth-3dc1d2eab4df81c598f7d5158ca7d86d)
 - [Task Board](https://app.notion.com/p/Angkasa-Booth-3dc1d2eab4df81c598f7d5158ca7d86d)
 - [SRS / SDS](https://app.notion.com/p/3dc1d2eab4df81f3aa03e18711d52955)
-- [API Reference](https://app.notion.com/p/3dc1d2eab4df818f98eec0647e84eadc)
+- [API Reference (Notion)](https://app.notion.com/p/3dc1d2eab4df818f98eec0647e84eadc)
 - [Database Schema](https://app.notion.com/p/3dc1d2eab4df81b981ecdd092edc3d00)
+- 📡 **Dokumentasi API RESTful (OpenAPI & Postman - AB-56):**
+  - [Swagger UI Interaktif Lokal](docs/api/index.html)
+  - [Buka di Swagger Editor (Live Online)](https://editor.swagger.io/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml)
+  - [Buka di Redocly Viewer (Live Online)](https://redocly.github.io/redoc/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml)
+  - [Postman Collection](docs/api/angkasabooth-dashboard.postman_collection.json) & [Postman Environment](docs/api/angkasabooth-environment.postman_environment.json)
+  - [Panduan Integrasi API](docs/api/README.md)
 
 ---
 
