@@ -656,6 +656,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { presets, formatRupiah, showToast } from '@/composables/usePhotobooth'
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+
 const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor, payment, print-success
 
 // Dynamic mobile editor URL — uses the actual network IP so phones scanning QR can open it
@@ -913,7 +915,7 @@ function triggerShutterFlash() {
 
         // Sync photos to server endpoint so HP gets real captured photos
         try {
-          await fetch(`/api/session/${sessionCode.value}`, {
+          await fetch(`${API_BASE_URL}/session/${sessionCode.value}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

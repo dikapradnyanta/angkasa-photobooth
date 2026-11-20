@@ -695,6 +695,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+
 const route = useRoute()
 
 const sessionId = computed(() => route.query.session || 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase())
@@ -971,7 +973,7 @@ onMounted(async () => {
   // Fetch real captured camera photos from Kiosk for this session
   if (sessionId.value) {
     try {
-      const res = await fetch(`/api/session/${sessionId.value}`)
+      const res = await fetch(`${API_BASE_URL}/session/${sessionId.value}`)
       if (res.ok) {
         const data = await res.json()
         if (data.photos && data.photos.length > 0) {

@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  app_production:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    container_name: angkasabooth_app_production
+    restart: always
+    working_dir: /var/www/html
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - PHP_OPCACHE_ENABLE=1
+    env_file:
+      - ./backend/.env.production
+    volumes:
+      - vendor_production_data:/var/www/html/vendor
+    networks:
+      - angkasabooth_network
+
+  nginx:
+    volumes:
+      - ./docker/nginx/production.conf:/etc/nginx/conf.d/production.conf:ro
+    depends_on:
+      - app_production
+
+volumes:
+  vendor_production_data:
+    driver: local
