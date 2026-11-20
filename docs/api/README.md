@@ -85,6 +85,11 @@ Jika `VITE_USE_MOCK=false`, klien akan mencoba memanggil backend Laravel lokal d
    - `05. Assets (Frames & Stickers)`
 6. Klik tab **Examples** pada setiap request untuk melihat simulasi response **200 OK Normal**, **200 OK Data Kosong**, **401 Unauthorized**, dan **422 Validation Error**.
 
+> **Keamanan environment Postman:** `angkasabooth-environment.postman_environment.json`
+> adalah template aman dan boleh di-commit. Salin menjadi berkas bernama
+> `*-private.postman_environment.json` atau `*-local.postman_environment.json`,
+> isi `admin_token` dan ID staging di salinan tersebut, lalu jangan commit.
+
 ---
 
 ## 📋 Ringkasan Endpoint Utama

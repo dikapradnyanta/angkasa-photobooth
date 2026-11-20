@@ -180,3 +180,4 @@ export function useDashboard() {
     reload: () => loadDashboard(selectedRange.value),
   }
 }
+
