@@ -5,7 +5,7 @@ Environment integrasi untuk QA dan PM testing sebelum rilis ke production. Auto-
 
 ## URL
 - **Backend API:** `https://staging-api.angkasa.digital`
-- **Booth App:** `https://staging.angkasa.digital`
+- **Booth App:** `https://staging-photobooth.angkasa.digital`
 - **Dashboard:** `https://staging-dashboard.angkasa.digital`
 - **Decoration Client:** `https://staging-deco.angkasa.digital`
 

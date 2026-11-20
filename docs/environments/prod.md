@@ -7,7 +7,7 @@ Environment live yang digunakan end user. Auto-deploy setiap merge ke branch `ma
 
 ## URL
 - **Backend API:** `https://api.angkasa.digital`
-- **Booth App:** `https://angkasa.digital`
+- **Booth App:** `https://photobooth.angkasa.digital`
 - **Dashboard:** `https://dashboard.angkasa.digital`
 - **Decoration Client:** `https://deco.angkasa.digital`
 

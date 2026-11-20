@@ -179,6 +179,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { adminAuth, showToast } from '@/composables/usePhotobooth'
+import { dashboardApi } from '@/api/dashboardApi'
 
 const router = useRouter()
 
@@ -264,6 +265,7 @@ function handleSync() {
 }
 
 function handleLogout() {
+  dashboardApi.logout()
   adminAuth.value.isAuthenticated = false
   showToast('Anda telah keluar dari Panel Admin', 'info')
   router.push('/admin/login')

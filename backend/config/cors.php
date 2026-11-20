@@ -11,7 +11,7 @@ return [
     |   - Booth Web App (Vite port 5173 / custom)
     |   - Decoration Client PWA (Vite port 5174 / custom)
     |   - Admin Dashboard (Vite port 5175 / port 3000 / custom)
-    |   - Staging & Production domain (angkasa.digital, angkasabooth.app)
+     |   - Staging & Production domain (angkasa.digital)
     |
     */
 
