@@ -5,7 +5,6 @@ namespace Tests\Feature\Auth;
 use App\Models\AdminUser;
 use App\Models\Session;
 use Illuminate\Support\Facades\Hash;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\RefreshMongoDatabase;
@@ -24,12 +23,16 @@ class ClientHandoffFlowTest extends TestCase
             'password' => Hash::make('password'),
         ]);
 
-        Sanctum::actingAs($admin, ['admin']);
+        $login = $this->postJson('/api/auth/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertOk();
 
-        $create = $this->postJson('/api/admin/auth/handoff', [
-            'audience' => 'booth',
-            'state' => 'state-abc',
-        ])->assertCreated();
+        $create = $this->withToken($login->json('data.token'))
+            ->postJson('/api/admin/auth/handoff', [
+                'audience' => 'booth',
+                'state' => 'state-abc',
+            ])->assertCreated();
 
         $payload = [
             'code' => $create->json('data.code'),
