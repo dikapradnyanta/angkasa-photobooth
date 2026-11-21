@@ -26,6 +26,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { boothApi } from '@/api/boothApi'
+import { appUrl, stripTrailingSlash } from '@/config/urls'
 
 const route = useRoute()
 const router = useRouter()
@@ -33,10 +34,7 @@ const router = useRouter()
 const status = ref('loading')
 const message = ref('Menukar kredensial dari dashboard…')
 
-const dashboardUrl = computed(() => {
-  const configured = import.meta.env.VITE_DASHBOARD_URL
-  return (configured ? configured.replace(/\/$/, '') : 'http://localhost:5174') + '/'
-})
+const dashboardUrl = computed(() => `${stripTrailingSlash(import.meta.env.VITE_DASHBOARD_URL || appUrl('dashboard'))}/`)
 
 onMounted(async () => {
   const code = typeof route.query.code === 'string' ? route.query.code : ''

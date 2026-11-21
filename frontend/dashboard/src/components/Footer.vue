@@ -80,10 +80,11 @@
 <script setup>
 import { useRouter, useRoute } from 'vue-router'
 import { activeLandingTab } from '@/composables/usePhotobooth'
+import { appUrl, stripTrailingSlash } from '@/config/urls'
 
 const router = useRouter()
 const route = useRoute()
-const boothUrl = (import.meta.env.VITE_BOOTH_URL || 'http://localhost:5173').replace(/\/$/, '')
+const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
 
 function setTab(tabId) {
   activeLandingTab.value = tabId

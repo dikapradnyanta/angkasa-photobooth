@@ -1,4 +1,6 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+import { apiUrl, stripTrailingSlash } from '@/config/urls'
+
+const API_BASE_URL = stripTrailingSlash(import.meta.env.VITE_API_URL || apiUrl())
 const TOKEN_KEY = 'angkasa_admin_token'
 
 function getHeaders() {
