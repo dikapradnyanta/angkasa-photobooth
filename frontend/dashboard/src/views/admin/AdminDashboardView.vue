@@ -571,6 +571,7 @@ import AdminLayout from '@/components/AdminLayout.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { kioskStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
 import { useDashboard } from '@/composables/useDashboard'
+import { dashboardApi } from '@/api/dashboardApi'
 
 // ── Dashboard API Integration (AB-49) ────────────────────────────────────────
 const {
@@ -608,31 +609,67 @@ const exportForm = ref({
   includeHardware: true
 })
 
-function processExportReport() {
+function jakartaDate(daysAgo) {
+  const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000)
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+}
+
+function csvCell(value) {
+  const text = String(value ?? '')
+  return `"${text.replace(/"/g, '""')}"`
+}
+
+async function buildSessionCsv() {
+  const params = { limit: 100 }
+  const daysAgo = { today: 0, '7days': 6, '30days': 29 }[exportForm.value.range]
+  if (daysAgo !== undefined) params.from = jakartaDate(daysAgo)
+
+  const res = await dashboardApi.getSessions(params)
+  const rows = (res.data || []).map((item) => [
+    item.id,
+    item.customer_name,
+    item.preset?.name || '-',
+    item.created_at_formatted,
+    item.amount,
+    item.status_label,
+  ].map(csvCell).join(','))
+
+  return {
+    csv: ['ID Sesi,Pelanggan,Paket,Waktu,Nominal,Status', ...rows].join('\n'),
+    count: rows.length,
+  }
+}
+
+async function processExportReport() {
   isExporting.value = true
   exportProgress.value = 15
 
-  const interval = setInterval(() => {
-    if (exportProgress.value < 100) {
-      exportProgress.value += 25
-    } else {
-      clearInterval(interval)
+  try {
+    const { csv, count } = await buildSessionCsv()
+    exportProgress.value = 100
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `laporan-angkasa-photobooth-${Date.now()}.csv`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 0)
+
+    showToast(`Laporan ${count} sesi berhasil diunduh!`)
+  } catch (err) {
+    showToast(err.message || 'Gagal mengunduh laporan sesi.', 'error')
+  } finally {
+    setTimeout(() => {
       isExporting.value = false
       showExportModal.value = false
       exportProgress.value = 0
-
-      const blob = new Blob(
-        ['ID_Sesi,Pelanggan,Paket,Waktu,Nominal,Status\nSES-089,Nadia,Twin Classic,25 Okt 2026,35000,Lunas'],
-        { type: 'text/csv' }
-      )
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
-      link.download = `laporan-angkasa-photobooth-${Date.now()}.csv`
-      link.click()
-
-      showToast(`Laporan format ${exportForm.value.format} berhasil diunduh!`)
-    }
-  }, 400)
+    }, 300)
+  }
 }
 
 // ── Price Override Modal ──────────────────────────────────────────────────────
