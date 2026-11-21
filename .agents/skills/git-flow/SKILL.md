@@ -3,8 +3,9 @@ name: angkasabooth-git-flow
 description: >
   Panduan lengkap Git Flow untuk proyek AngkasaBooth. Aktifkan skill ini
   saat developer bertanya tentang cara membuat branch, format commit, cara
-  membuat PR, atau saat ada konflik branching. Juga aktif saat PM bertanya
-  tentang proses merge ke staging atau main.
+  membuat PR, ketika developer mengonfirmasi PR siap dibuat, atau saat ada
+  konflik branching. Juga aktif saat PM bertanya tentang proses merge ke
+  staging atau main dan saat diminta membuat pesan PR.
 ---
 
 # AngkasaBooth Git Flow Skill
@@ -51,6 +52,91 @@ git commit -m "feat(booth): implementasi preview kamera getUserMedia AB-03"
 git push origin feature/nama-fitur-AB-XX
 ```
 Lalu buka GitHub → "Compare & pull request" → isi template PR.
+
+### 4b. Buat Pesan PR Otomatis Setelah Dikonfirmasi
+
+Ketika user mengonfirmasi PR siap (misalnya "PR siap", "buat PR sekarang", "lanjut buat PR"), langsung buatkan judul dan pesan PR tanpa menunggu diminta lagi.
+
+Sebelum menulis pesan:
+
+1. Cek `git status --short --branch`, `git log --oneline <base>..HEAD`, dan `git diff --stat <base>...HEAD`.
+2. Tentukan base PR:
+   - PR developer/feature/fix → `staging`.
+   - PR release/PM → `main`, dengan source `staging`.
+3. Untuk PR release, jika commit terbaru belum ada di `staging`, sebutkan eksplisit bahwa branch fitur harus di-merge ke `staging` terlebih dahulu.
+4. Isi template dari diff dan log aktual. Jangan mengklaim CI hijau, QA selesai, atau console bersih jika belum diverifikasi; beri tanda untuk QA pada bagian yang belum terbukti.
+5. Tampilkan judul + body PR untuk disetujui user. Buat PR sungguhan hanya jika user meminta atau menyetujui.
+
+**Template pesan PR:**
+
+```md
+## 📋 Notion Task
+
+**Task:** [AB-XX — Nama Task](https://app.notion.com/p/Angkasa-Booth-3dc1d2eab4df81c598f7d5158ca7d86d)
+**Fase:** <!-- F1 Fondasi / F2 Lanjutan -->
+**Area:** <!-- Frontend / Backend / Integrasi -->
+
+---
+
+## 📝 Ringkasan Perubahan
+
+<!-- Jelaskan APA yang berubah dan MENGAPA -->
+
+-
+-
+
+## 🔍 Jenis Perubahan
+
+- [ ] ✨ Feature baru
+- [ ] 🐛 Bugfix
+- [ ] 🔧 Chore / Refactor
+- [ ] 📚 Dokumentasi
+- [ ] 🚨 Hotfix (urgent)
+
+## ✅ Acceptance Criteria
+
+<!-- Salin dari Notion task. Centang hanya yang sudah terbukti -->
+
+- [ ] ...
+- [ ] ...
+- [ ] UI sesuai desain di Design System / Figma
+- [ ] Tidak ada error di console (browser/server)
+
+## 🧪 Cara Test
+
+<!-- Langkah singkat untuk QA/reviewer melakukan testing -->
+
+1.
+2.
+3.
+
+## 🖼️ Screenshot / Demo (jika ada perubahan UI)
+
+<!-- Drag & drop screenshot atau GIF di sini -->
+
+---
+
+## 📌 Checklist Developer
+
+- [ ] Kode sudah di-lint (`npm run lint` / `./vendor/bin/pint`)
+- [ ] Sudah menulis / update unit test jika diperlukan
+- [ ] `.env.example` sudah diupdate jika ada env baru
+- [ ] Branch mengikuti konvensi (`feature/`, `fix/`, `chore/`)
+- [ ] CI passing (semua check di atas hijau)
+- [ ] Sudah self-review kode sendiri sebelum minta review
+```
+
+Gunakan pola judul:
+
+```text
+<type>: <deskripsi singkat> <AB-ID>
+```
+
+Untuk PR release/staging → main, gunakan:
+
+```text
+Release AB-XX — [tanggal]
+```
 
 ### 5. Update Status Notion
 Setelah PR dibuat: ubah status task dari "In Progress" ke "Review/QA"
@@ -123,6 +209,7 @@ Setelah sprint review selesai dan semua task "Done":
 # Buat PR dari staging ke main via GitHub UI
 # Judul: "Release vX.X — Sprint N — [tanggal]"
 # Isi dengan ringkasan fitur yang masuk
+# Gunakan template pesan PR dari bagian 4b
 ```
 
 Setelah CI hijau dan QA approve → **squash merge** ke `main`.
