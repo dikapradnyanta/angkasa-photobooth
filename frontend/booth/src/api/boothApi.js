@@ -1,4 +1,6 @@
-const API_ROOT_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1').replace(/\/v1\/?$/, '')
+import { apiUrl, stripTrailingSlash } from '@/config/urls'
+
+const API_ROOT_URL = stripTrailingSlash(import.meta.env.VITE_API_URL || apiUrl()).replace(/\/v1\/?$/, '')
 const BOOTH_TOKEN_KEY = 'angkasa_booth_token'
 
 function getHeaders() {

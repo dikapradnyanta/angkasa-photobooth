@@ -41,5 +41,7 @@
 </template>
 
 <script setup>
-const boothUrl = (import.meta.env.VITE_BOOTH_URL || 'http://localhost:5173').replace(/\/$/, '')
+import { appUrl, stripTrailingSlash } from '@/config/urls'
+
+const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
 </script>
