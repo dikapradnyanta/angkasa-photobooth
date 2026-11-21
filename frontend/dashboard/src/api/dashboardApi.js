@@ -77,7 +77,7 @@ export const dashboardApi = {
     if (!token) {
       return
     }
-    const res = await fetch(`${API_BASE_URL}/admin/logout`, {
+    const res = await fetch(`${API_ROOT_URL}/auth/logout`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -120,7 +120,7 @@ export const dashboardApi = {
   },
 
   getAdminMe() {
-    return request('/admin/me', {}, API_ROOT_URL)
+    return request('/auth/me', {}, API_ROOT_URL)
   },
 
   createHandoff(audience, state) {
