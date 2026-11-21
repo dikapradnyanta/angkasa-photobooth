@@ -14,8 +14,8 @@ function getAuthHeader() {
   }
 }
 
-async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+async function request(path, options = {}, baseUrl = API_BASE_URL) {
+  const res = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: { ...getAuthHeader(), ...(options.headers || {}) }
   })
@@ -115,6 +115,10 @@ export const dashboardApi = {
 
   getBoothStatus() {
     return request('/booths/me')
+  },
+
+  getAdminMe() {
+    return request('/admin/me', {}, API_ROOT_URL)
   }
 }
 

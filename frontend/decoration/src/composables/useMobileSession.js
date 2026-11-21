@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useMobileSession ΓÇô shared reactive state for mobile photobooth flow.
  * Used by MobileEditorView and any child components.
  */
@@ -9,11 +9,11 @@ import { ref, computed } from 'vue'
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 const sessionId   = ref('')
 const sessionPkg  = ref('Paket Standard')
-const sessionPhotos = ref([
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
-])
+const sessionPhotos = ref([])
+
+function setSessionPhotos(photos) {
+  sessionPhotos.value = Array.isArray(photos) ? photos.filter(Boolean) : []
+}
 
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 // Decoration state
@@ -114,6 +114,6 @@ export function useMobileSession() {
     // Computed
     isDarkFrame, currentFrameName, currentFilterName,
     // Actions
-    addSticker, resetDecor,
+    addSticker, resetDecor, setSessionPhotos,
   }
 }

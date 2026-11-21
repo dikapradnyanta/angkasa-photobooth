@@ -24,7 +24,7 @@
               v-model="email"
               type="text"
               required
-              placeholder="admin@angkasabooth.com"
+              placeholder="email admin"
               class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all"
             />
           </div>
@@ -116,13 +116,14 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { showToast, adminAuth } from '@/composables/usePhotobooth'
+import { useRoute, useRouter } from 'vue-router'
+import { showToast, adminAuth, fetchAdminProfile } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
 
 const router = useRouter()
-const email = ref('admin@angkasabooth.com')
-const password = ref('password123')
+const route = useRoute()
+const email = ref('')
+const password = ref('')
 const showPassword = ref(false)
 const rememberMe = ref(true)
 const isLoading = ref(false)
@@ -136,14 +137,15 @@ async function handleLogin() {
       password: password.value
     })
     adminAuth.value.isAuthenticated = true
-    adminAuth.value.user = {
-      name: data.admin?.name || 'Admin Angkasa',
-      email: data.admin?.email || email.value,
-      role: data.admin?.role || 'Admin',
-      location: 'Grand Atrium - Booth #01'
+    adminAuth.value.profileLoaded = false
+    try {
+      await fetchAdminProfile()
+    } catch {
+      adminAuth.value.user = data.admin || null
+      adminAuth.value.profileLoaded = Boolean(data.admin)
     }
-    showToast(`Selamat datang kembali, ${adminAuth.value.user.name}!`)
-    router.push('/admin/ringkasan')
+    showToast(adminAuth.value.user?.name ? `Selamat datang kembali, ${adminAuth.value.user.name}!` : 'Login berhasil.')
+    router.push(typeof route.query.redirect === 'string' ? route.query.redirect : '/admin/ringkasan')
   } catch (err) {
     showToast(err.message || 'Login gagal. Silakan coba lagi.', 'error')
   } finally {

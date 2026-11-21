@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { adminAuth } from '@/composables/usePhotobooth'
+import { adminAuth, fetchAdminProfile } from '@/composables/usePhotobooth'
 
 import LandingView from '@/views/LandingView.vue'
 import PrivacyView from '@/views/PrivacyView.vue'
@@ -39,10 +39,19 @@ const router = createRouter({
   }
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   if (to.path.startsWith('/admin') && to.path !== '/admin/login') {
     if (!adminAuth.value.isAuthenticated) {
       return next({ name: 'admin-login', query: { redirect: to.fullPath } })
+    }
+    if (!adminAuth.value.profileLoaded) {
+      try {
+        await fetchAdminProfile()
+      } catch {
+        adminAuth.value.isAuthenticated = false
+        localStorage.removeItem('angkasa_admin_token')
+        return next({ name: 'admin-login', query: { redirect: to.fullPath } })
+      }
     }
   }
   next()

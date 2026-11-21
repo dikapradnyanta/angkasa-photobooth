@@ -44,14 +44,16 @@
           </div>
           <div class="flex justify-between items-center">
             <span class="text-on-surface-variant">Jumlah Foto:</span>
-            <span class="font-bold text-secondary">{{ photos.length }} Pose Siap Hias</span>
+            <span v-if="photos.length" class="font-bold text-secondary">{{ photos.length }} Pose Siap Hias</span>
+            <span v-else class="font-bold text-amber-600">Belum ada foto</span>
           </div>
         </div>
       </div>
 
       <button
         @click="screen = 'privacy'"
-        class="w-full py-4 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:scale-102 transition-all flex items-center justify-center gap-2 cursor-pointer mb-3"
+        :disabled="!photos.length"
+        class="w-full py-4 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:scale-102 transition-all flex items-center justify-center gap-2 cursor-pointer mb-3 disabled:opacity-40 disabled:cursor-not-allowed"
       >
         <span>Mulai Menghias Fotomu</span>
         <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -177,8 +179,13 @@
       <div class="flex-1 overflow-hidden flex flex-col min-h-0">
         <div class="flex-1 overflow-y-auto p-4">
 
-          <!-- Photostrip Preview (always visible with character ornaments) -->
-          <div class="flex justify-center mb-4">
+          <div v-if="!photos.length" class="text-center py-10 px-4">
+            <span class="material-symbols-outlined text-4xl text-on-surface-variant/50 block mb-2">photo_camera_off</span>
+            <p class="text-xs font-semibold text-primary">Belum ada foto untuk sesi ini</p>
+            <p class="text-[10px] text-on-surface-variant mt-1">Foto hasil jepretan booth akan muncul di sini.</p>
+          </div>
+
+          <div v-if="photos.length" class="flex justify-center mb-4">
             <!-- Hint banner saat mode place -->
             <div v-if="selectedStickerToPlace" class="absolute left-0 right-0 top-0 z-20 flex items-center justify-between gap-2 bg-secondary text-white text-[10px] font-bold px-4 py-2 shadow-sm">
               <span class="flex items-center gap-1.5">
@@ -402,7 +409,10 @@
                   class="w-full aspect-video rounded-xl overflow-hidden border-2 transition-all shadow-xs"
                   :class="selectedFilter === f.value ? 'border-secondary scale-105 ring-2 ring-secondary/30' : 'border-surface-container-high'"
                 >
-                  <img :src="photos[0]" class="w-full h-full object-cover" :style="{ filter: f.value }" />
+                  <img v-if="photos.length" :src="photos[0]" class="w-full h-full object-cover" :style="{ filter: f.value }" />
+                  <div v-else class="w-full h-full flex items-center justify-center bg-surface-container">
+                    <span class="material-symbols-outlined text-on-surface-variant/40">image</span>
+                  </div>
                 </div>
                 <span class="text-[9px] font-bold text-primary">{{ f.name }}</span>
               </button>
@@ -754,13 +764,13 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+import { boothApi } from '@/api/boothApi'
+import { fetchSessionDetail } from '@/composables/usePhotobooth'
 
 const route = useRoute()
 
 const sessionId = computed(() => route.query.session || 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase())
-const sessionPackage = computed(() => route.query.package || 'Paket Standard')
+const sessionPackage = ref(route.query.package || 'Paket Standard')
 
 // Screen flow
 const screen = ref('welcome') // welcome → privacy → editor → preview → payment → success
@@ -780,12 +790,35 @@ const editorTabs = [
   { key: 'gambar', label: 'Ornamen',icon: 'interests' },
 ]
 
-// Photos (simulated – in real app comes from kiosk via API)
-const photos = ref([
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
-])
+const photos = ref([])
+
+function mapPhotoUrls(items) {
+  if (!Array.isArray(items)) return []
+  return items
+    .map(item => typeof item === 'string' ? item : (item?.raw_photo_url || item?.url || item?.thumbnail_url || ''))
+    .filter(Boolean)
+}
+
+async function loadSessionPhotos() {
+  if (!sessionId.value) return
+  const id = sessionId.value
+  const [detailResult, syncedResult] = await Promise.allSettled([
+    fetchSessionDetail(id),
+    boothApi.getSessionPhotos(id)
+  ])
+
+  const detail = detailResult.status === 'fulfilled' ? detailResult.value : null
+  const synced = syncedResult.status === 'fulfilled' ? syncedResult.value?.data : null
+  const urls = mapPhotoUrls(detail?.photos?.length ? detail.photos : synced?.photos)
+  photos.value = urls
+
+  if (detail?.preset_snapshot?.name && !route.query.package) {
+    sessionPackage.value = detail.preset_snapshot.name
+  }
+  if (synced?.frameColor && !route.query.frameColor) {
+    selectedFrame.value = synced.frameColor
+  }
+}
 
 // ---- STIKER (Koleksi Emoticon Populer Lucu Sesuai Referensi) ----
 const stickerCategories = [
@@ -1072,6 +1105,7 @@ function confirmPayment() {
 }
 
 function downloadStrip() {
+  if (!photos.value.length) return
   const link = document.createElement('a')
   link.href = photos.value[0]
   link.download = `angkasa-${sessionId.value}-${Date.now()}.jpg`
@@ -1122,22 +1156,10 @@ onMounted(async () => {
   window.addEventListener('gesturechange', preventGesture, { passive: false })
   window.addEventListener('gestureend', preventGesture, { passive: false })
 
-  // Fetch real captured camera photos from Kiosk for this session
-  if (sessionId.value) {
-    try {
-      const res = await fetch(`${API_BASE_URL}/session/${sessionId.value}`)
-      if (res.ok) {
-        const data = await res.json()
-        if (data.photos && data.photos.length > 0) {
-          photos.value = data.photos
-        }
-        if (data.frameColor && !route.query.frameColor) {
-          selectedFrame.value = data.frameColor
-        }
-      }
-    } catch (e) {
-      console.warn('Could not fetch session photos from API:', e)
-    }
+  try {
+    await loadSessionPhotos()
+  } catch (e) {
+    console.warn('Could not fetch session photos from API:', e)
   }
 
   paymentInterval = setInterval(() => {
