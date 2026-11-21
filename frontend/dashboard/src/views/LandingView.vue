@@ -467,10 +467,11 @@ import {
   formatRupiah,
   activeLandingTab
 } from '@/composables/usePhotobooth'
+import { appUrl, stripTrailingSlash } from '@/config/urls'
 
 const route = useRoute()
 const router = useRouter()
-const boothUrl = (import.meta.env.VITE_BOOTH_URL || 'http://localhost:5173').replace(/\/$/, '')
+const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
 
 const visiblePresets = computed(() => presets.value.filter(item => item.active))
 

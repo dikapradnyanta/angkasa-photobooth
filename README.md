@@ -167,27 +167,22 @@ flowchart LR
     Booth <-->|"WebSocket Sync"| Reverb
 ```
 
-### 1. Konfigurasi `VITE_API_URL`
-Di setiap direktori frontend (`frontend/*/.env`), pastikan URL mengarah ke endpoint Nginx backend:
-```env
-VITE_API_URL=http://localhost:8000/api
-```
-Di kode Vue (Composables / Axios), panggil menggunakan variabel env (jangan pernah hardcode URL):
-```javascript
-import axios from 'axios';
+### 1. Konfigurasi URL Frontend
+Nilai env saat build mengambil prioritas tertinggi. Jika tidak diset, aplikasi otomatis memilih domain sesuai hostname (staging/production) dan hanya memakai `localhost` saat dijalankan lokal/LAN.
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-  headers: {
-    'Accept': 'application/json',
-  },
-});
+```env
+VITE_API_URL=https://staging-api.angkasa.digital/api/v1
+VITE_DASHBOARD_URL=https://staging-dashboard.angkasa.digital
+VITE_BOOTH_URL=https://staging-photobooth.angkasa.digital
+VITE_DECORATION_URL=https://staging-deco.angkasa.digital
 ```
+
+Untuk production, ganti prefix `staging-` dengan domain produksi yang sesuai (`api`, `dashboard`, `photobooth`, `deco`).
 
 ### 2. CORS & Autentikasi Sanctum
-Backend sudah dikonfigurasi untuk menerima request dari origin frontend lokal. Di `backend/.env`:
+Backend memakai `CORS_ALLOWED_ORIGINS` untuk origin lintas-app. Di `backend/.env` staging/production, sebutkan domain publik yang dipakai:
 ```env
-SANCTUM_STATEFUL_DOMAINS=localhost:5173,localhost:5174,localhost:5175,localhost
+CORS_ALLOWED_ORIGINS=https://staging-dashboard.angkasa.digital,https://staging-photobooth.angkasa.digital,https://staging-deco.angkasa.digital,https://staging-api.angkasa.digital
 ```
 
 ---
@@ -197,9 +192,9 @@ SANCTUM_STATEFUL_DOMAINS=localhost:5173,localhost:5174,localhost:5175,localhost
 | Lokasi | Template | Deskripsi & Variabel Kunci |
 |---|---|---|
 | `backend/.env` | `backend/.env.example` | Konfigurasi inti backend (`APP_KEY`, `MONGODB_URI`, `CLOUDINARY_*`, `MIDTRANS_*`, `REVERB_*`, `APP_PORT=8000`). |
-| `frontend/booth/.env` | `frontend/booth/.env.example` | `VITE_API_URL=http://localhost:8000/api` |
-| `frontend/decoration/.env` | `frontend/decoration/.env.example` | `VITE_API_URL`, `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST=localhost`, `VITE_REVERB_PORT=8080` |
-| `frontend/dashboard/.env` | `frontend/dashboard/.env.example` | `VITE_API_URL=http://localhost:8000/api` |
+| `frontend/booth/.env` | `frontend/booth/.env.example` | `VITE_API_URL`, `VITE_DASHBOARD_URL`, `VITE_DECORATION_URL` |
+| `frontend/decoration/.env` | `frontend/decoration/.env.example` | `VITE_API_URL`, `VITE_BOOTH_URL`, `VITE_DASHBOARD_URL`, `VITE_DECORATION_URL` |
+| `frontend/dashboard/.env` | `frontend/dashboard/.env.example` | `VITE_API_URL`, `VITE_BOOTH_URL`, `VITE_DASHBOARD_URL`, `VITE_DECORATION_URL` |
 
 > ⚠️ **Aturan Penting:** Jangan pernah melakukan commit file `.env` ke Git! Semua file `.env` otomatis di-ignore. Hanya commit file `.env.example` dan `.env.ci`.
 
@@ -210,7 +205,7 @@ SANCTUM_STATEFUL_DOMAINS=localhost:5173,localhost:5174,localhost:5175,localhost
 Tujuan utama penggunaan Docker di proyek AngkasaBooth adalah fleksibilitas penuh bagi tim:
 1. **Multi-Stage Build (Dev vs Prod):**
    - **Mode Development:** Menggunakan volume bind-mount (`./backend:/var/www/html`) sehingga perubahan kode di host langsung aktif seketika (*hot-reload*) tanpa perlu build ulang image, ditambah dukungan Xdebug untuk profiling.
-   - **Mode Production:** Standalone container tanpa dev-dependencies, bytecode dicache (`config:cache`, `route:cache`, `view:cache`) untuk kecepatan maksimal.
+   - **Mode Production:** Standalone container tanpa dev-dependencies. `view:cache` dibuat saat build; `config:cache` dan `route:cache` dijalankan setelah `.env` final tersedia di server agar URL tidak terbakar ke `localhost`.
 2. **Fleksibilitas Port & Remote DB:**
    - Ingin menjalankan di port selain 8000? Cukup ubah `APP_PORT=8080` di `backend/.env` tanpa menyentuh konfigurasi Docker.
    - Database memakai **MongoDB Atlas** (cloud) secara default, sehingga container backend ringan dan developer tim tidak perlu mengelola container database MongoDB lokal yang memakan RAM besar.

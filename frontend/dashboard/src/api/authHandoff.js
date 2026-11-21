@@ -1,7 +1,8 @@
 import { dashboardApi } from '@/api/dashboardApi'
+import { appUrl, stripTrailingSlash } from '@/config/urls'
 
-const BOOTH_URL = (import.meta.env.VITE_BOOTH_URL || 'http://localhost:5173').replace(/\/$/, '')
-const DASHBOARD_URL = (import.meta.env.VITE_DASHBOARD_URL || 'http://localhost:5174').replace(/\/$/, '')
+const BOOTH_URL = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
+const DASHBOARD_URL = stripTrailingSlash(import.meta.env.VITE_DASHBOARD_URL || appUrl('dashboard'))
 
 function randomState() {
   const bytes = new Uint8Array(16)

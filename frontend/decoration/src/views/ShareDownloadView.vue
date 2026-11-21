@@ -162,10 +162,11 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { showToast } from '@/composables/usePhotobooth'
 import { clientApi } from '@/api/clientApi'
+import { appUrl, stripTrailingSlash } from '@/config/urls'
 
 const route = useRoute()
 const token = computed(() => route.params.token || '')
-const boothUrl = (import.meta.env.VITE_BOOTH_URL || 'http://localhost:5173').replace(/\/$/, '')
+const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
 
 const isExpired = ref(false)
 const timeRemaining = ref('-')

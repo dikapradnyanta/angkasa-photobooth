@@ -680,6 +680,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { presets, kioskStatus, fetchPresets, fetchBoothStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
 import { boothApi } from '@/api/boothApi'
 import { clientApi } from '@/api/clientApi'
+import { appUrl, stripTrailingSlash } from '@/config/urls'
 
 const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor, payment, print-success
 
@@ -701,16 +702,16 @@ const paymentQrUrl = computed(() => {
   if (!value) return ''
   return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(value)}`
 })
+const isLocalNetwork = computed(() => {
+  const hostnameValue = window.location.hostname
+  return hostnameValue === 'localhost' || hostnameValue === '127.0.0.1' || /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(hostnameValue)
+})
 const networkHost = computed(() => {
-  const hostname = window.location.hostname
-  // Always force port 5173 for local/LAN IPs so phones scanning QR
-  // open the mobile editor on the correct firewall-open port
-  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1'
-  const isLAN = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(hostname)
-  if (isLocal || isLAN) {
-    return `${hostname === 'localhost' ? '192.168.1.12' : hostname}:5173`
+  if (!isLocalNetwork.value) {
+    return window.location.host
   }
-  return window.location.host
+  const hostnameValue = window.location.hostname
+  return `${hostnameValue === 'localhost' ? '192.168.1.12' : hostnameValue}:5173`
 })
 const mobileEditorUrl = computed(() => {
   if (!sessionToken.value) return ''
@@ -718,14 +719,24 @@ const mobileEditorUrl = computed(() => {
 })
 const decorationOrigin = computed(() => {
   const configured = import.meta.env.VITE_DECORATION_URL
-  if (configured) return configured.replace(/\/$/, '')
-  return `http://${networkHost.value.replace(/:\d+$/, ':5175')}`
+  if (configured) {
+    return stripTrailingSlash(configured)
+  }
+  if (isLocalNetwork.value) {
+    return `http://${networkHost.value.replace(/:\d+$/, ':5175')}`
+  }
+  return appUrl('decoration')
 })
 const shareUrl = computed(() => sessionToken.value ? `${decorationOrigin.value}/share/${sessionToken.value}` : '#')
 const dashboardOrigin = computed(() => {
   const configured = import.meta.env.VITE_DASHBOARD_URL
-  if (configured) return configured.replace(/\/$/, '')
-  return `http://${networkHost.value.replace(/:\d+$/, ':5174')}`
+  if (configured) {
+    return stripTrailingSlash(configured)
+  }
+  if (isLocalNetwork.value) {
+    return `http://${networkHost.value.replace(/:\d+$/, ':5174')}`
+  }
+  return appUrl('dashboard')
 })
 const dashboardUrl = computed(() => `${dashboardOrigin.value}/`)
 const mobileEditorQR = computed(() => {
