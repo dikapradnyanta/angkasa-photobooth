@@ -35,6 +35,7 @@ class GoogleAuthTest extends TestCase
     {
         // Mock Socialite agar tidak redirect ke Google beneran
         $mockProvider = Mockery::mock('Laravel\Socialite\Contracts\Provider');
+        $mockProvider->shouldReceive('stateless')->once()->andReturnSelf();
         $mockProvider->shouldReceive('scopes')->andReturnSelf();
         $mockProvider->shouldReceive('redirect')->andReturn(
             redirect('https://accounts.google.com/o/oauth2/auth?mock=true')
