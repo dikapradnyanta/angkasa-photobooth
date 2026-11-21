@@ -22,23 +22,35 @@
       <div class="flex items-center gap-3">
         <div class="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/80 border border-surface-container-high/60 shadow-xs text-xs">
           <span class="material-symbols-outlined text-[16px] text-on-surface-variant">storefront</span>
-          <span class="text-on-surface-variant font-medium">Booth #01 • Grand Atrium</span>
+          <span class="text-on-surface-variant font-medium">{{ boothLabel }}</span>
         </div>
 
         <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/80 border border-surface-container-high/60 shadow-xs text-xs">
-          <span class="w-2 h-2 rounded-full" :class="isWebcamActive ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'"></span>
-          <span class="text-primary font-bold">{{ isWebcamActive ? 'Kamera Real-Time Siap' : 'Kamera Standar' }}</span>
+          <span class="w-2 h-2 rounded-full" :class="kioskStatus?.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'"></span>
+          <span class="text-primary font-bold">{{ kioskStatus?.isOnline ? 'Booth Online' : 'Booth Offline' }}</span>
         </div>
 
         <!-- Exit to Landing -->
-        <router-link
-          to="/"
+        <a
+          :href="dashboardUrl"
           class="px-4 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors border border-surface-container-high/60"
         >
           Keluar Kiosk
-        </router-link>
+        </a>
       </div>
     </header>
+
+    <div
+      v-if="authRequired"
+      class="mx-8 mt-4 z-20 flex flex-col items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-6 py-4 text-center"
+    >
+      <p class="text-xs font-semibold text-amber-800">
+        Sesi kiosk belum terhubung. Buka kiosk dari dashboard agar kredensial booth tersedia.
+      </p>
+      <a :href="dashboardUrl" class="px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-bold">
+        Buka Dashboard
+      </a>
+    </div>
 
     <!-- Main Kiosk Body -->
     <main class="flex-1 w-full max-w-6xl mx-auto px-6 py-8 flex flex-col justify-center items-center relative z-10">
@@ -65,11 +77,11 @@
           <div class="absolute -left-4 sm:left-12 top-2 w-44 bg-white p-3 rounded-2xl shadow-soft-xl -rotate-6 transform transition-transform duration-500 border border-surface-container-high">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-secondary-fixed/80 -rotate-2 rounded-xs shadow-xs"></div>
             <div class="space-y-1.5">
-              <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container">
-                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover" />
+              <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-surface-variant/40 text-3xl">photo_camera</span>
               </div>
-              <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container">
-                <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover" />
+              <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-surface-variant/40 text-3xl">photo_camera</span>
               </div>
             </div>
           </div>
@@ -77,11 +89,11 @@
           <div class="absolute right-0 sm:right-16 top-6 w-44 bg-white p-3 rounded-2xl shadow-soft-xl rotate-6 transform transition-transform duration-500 border border-secondary/30 z-10">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-primary-fixed/80 rotate-2 rounded-xs shadow-xs"></div>
             <div class="space-y-1.5">
-              <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container">
-                <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover" />
+              <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-surface-variant/40 text-3xl">photo_camera</span>
               </div>
-              <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container">
-                <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover" />
+              <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-surface-variant/40 text-3xl">photo_camera</span>
               </div>
             </div>
           </div>
@@ -110,7 +122,7 @@
             <span class="material-symbols-outlined text-secondary text-[18px]">aspect_ratio</span>
             <h3 class="text-xs uppercase font-bold tracking-wider text-primary">1. Bentuk & Format Cetak</h3>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div v-if="presets.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div
               v-for="item in presets"
               :key="item.id"
@@ -119,8 +131,9 @@
               :class="selectedPreset?.id === item.id ? 'ring-2 ring-secondary border-secondary bg-secondary-fixed/15 shadow-soft-md' : 'border-surface-container-high/60 shadow-soft-sm hover:border-secondary/60'"
             >
               <div>
-                <div class="w-full h-28 rounded-2xl overflow-hidden mb-3 bg-surface-container">
-                  <img :src="item.previewImage" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                <div class="w-full h-28 rounded-2xl overflow-hidden mb-3 bg-surface-container flex items-center justify-center">
+                  <img v-if="item.previewImage" :src="item.previewImage" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <span v-else class="material-symbols-outlined text-on-surface-variant/40 text-4xl">photo_camera</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 mb-1.5">
                   <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-secondary-fixed text-on-secondary-fixed">
@@ -145,6 +158,12 @@
                 </div>
               </div>
             </div>
+          </div>
+          <div v-else class="p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 text-center text-xs text-on-surface-variant">
+            <span class="material-symbols-outlined text-3xl text-secondary block mb-2">inventory_2</span>
+            <p class="font-semibold text-primary mb-1">Belum ada preset dari server</p>
+            <p class="mb-3">Muat ulang setelah koneksi ke API tersedia.</p>
+            <button @click="loadKioskData" class="px-5 py-2 rounded-full bg-surface-container hover:bg-surface-container-high text-primary font-semibold cursor-pointer">Muat Ulang</button>
           </div>
         </div>
 
@@ -231,7 +250,8 @@
 
           <button
             @click="startCameraStage"
-            class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
+            :disabled="!selectedPreset"
+            class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span>Mulai Foto Studio</span>
             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -255,7 +275,7 @@
               <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
             </span>
             <span class="text-xs font-bold text-primary tracking-wide">
-              {{ isWebcamActive ? 'LIVE WEBCAM REAL-TIME' : 'SIMULASI STUDIO' }}
+              {{ isWebcamActive ? 'LIVE WEBCAM REAL-TIME' : 'KAMERA BELUM AKTIF' }}
             </span>
             <span v-if="isWebcamActive" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
               Mirror HD
@@ -267,10 +287,10 @@
             <button
               @click="toggleCameraSource"
               class="px-3 py-1 rounded-full bg-surface-container text-[11px] font-semibold text-primary hover:bg-surface-container-high transition-colors flex items-center gap-1.5 cursor-pointer"
-              title="Ganti antara Webcam Real-Time dan Simulasi"
+              title="Nyalakan atau matikan kamera"
             >
               <span class="material-symbols-outlined text-[14px]">videocam</span>
-              <span>{{ isWebcamActive ? 'Ganti ke Simulasi' : 'Buka Webcam' }}</span>
+              <span>{{ isWebcamActive ? 'Matikan Kamera' : 'Buka Webcam' }}</span>
             </button>
           </div>
         </div>
@@ -288,12 +308,10 @@
             class="w-full h-full object-cover transform -scale-x-100"
           ></video>
 
-          <!-- Fallback Simulated Live Camera Feed -->
-          <img
-            v-if="!isWebcamActive"
-            :src="simulatedPoseImages[currentPose - 1] || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80'"
-            class="w-full h-full object-cover filter contrast-105"
-          />
+          <div v-if="!isWebcamActive" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
+            <span class="material-symbols-outlined text-on-surface-variant/50 text-5xl">videocam_off</span>
+            <p class="text-xs text-on-surface-variant">Kamera belum tersedia. Tekan <strong class="text-primary">Buka Webcam</strong> untuk mulai mengambil pose.</p>
+          </div>
 
           <!-- Viewfinder Rule of Thirds Grid Overlay -->
           <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25 border border-white/20">
@@ -426,18 +444,21 @@
                 <span>{{ selectedThemeTemplate.stickers[1] }}</span>
               </div>
 
-              <div class="space-y-2">
+              <div v-if="displayPhotos.length" class="space-y-2">
                 <div
                   v-for="(photo, pIdx) in displayPhotos"
                   :key="pIdx"
                   class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
                 >
                   <img :src="photo" class="w-full h-full object-cover" />
-                  <!-- Placed Stickers on Photo -->
                   <div v-if="appliedStickers.includes(pIdx)" class="absolute top-2 right-2 text-xl drop-shadow-md animate-pulse">
                     {{ selectedStickerEmoji }}
                   </div>
                 </div>
+              </div>
+              <div v-else class="aspect-[9/14] flex flex-col items-center justify-center gap-2 text-center px-2">
+                <span class="material-symbols-outlined text-on-surface-variant/50 text-3xl">photo_camera</span>
+                <p class="text-[10px] text-on-surface-variant">Belum ada hasil jepretan.</p>
               </div>
 
               <!-- Bottom Ornaments & Character Brand Tag -->
@@ -495,7 +516,7 @@
             </div>
 
             <button
-              @click="stage = 'payment'"
+              @click="startPayment"
               class="w-full py-4 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:shadow-soft-lg hover:scale-101 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Lanjut ke Pembayaran QRIS</span>
@@ -525,7 +546,8 @@
 
           <!-- Dynamic QRIS code -->
           <div class="p-4 bg-white rounded-2xl border border-surface-container-high shadow-soft-sm inline-block mb-4">
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=00020101021226680016ID.CO.QRIS.WWW01189360099900000000005204581253033605802ID5918ANGKASA+PHOTOBOOTH6012JAKARTA6304" alt="QRIS Angkasa" class="w-52 h-52 mx-auto" />
+            <img v-if="paymentQrUrl" :src="paymentQrUrl" alt="QRIS Angkasa" class="w-52 h-52 mx-auto" />
+            <span v-else class="text-xs text-on-surface-variant">Menyiapkan tagihan…</span>
           </div>
 
           <div class="flex items-center justify-center gap-2 text-xs font-semibold text-secondary">
@@ -630,14 +652,15 @@
             <span>Cetak Ulang Fisik (Ctrl+P)</span>
           </button>
 
-          <router-link
-            :to="'/share/' + sessionCode"
+          <a
+            :href="shareUrl"
             target="_blank"
+            rel="noopener"
             class="px-6 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-primary transition-colors flex items-center gap-2 cursor-pointer"
           >
             <span class="material-symbols-outlined text-[16px]">cloud_download</span>
             <span>Buka Cloud Download</span>
-          </router-link>
+          </a>
         </div>
 
         <button
@@ -654,14 +677,30 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { presets, formatRupiah, showToast } from '@/composables/usePhotobooth'
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+import { presets, kioskStatus, fetchPresets, fetchBoothStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
+import { boothApi } from '@/api/boothApi'
+import { clientApi } from '@/api/clientApi'
 
 const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor, payment, print-success
 
-// Dynamic mobile editor URL — uses the actual network IP so phones scanning QR can open it
-const sessionCode = ref('ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase())
+const boothLabel = computed(() => {
+  const name = kioskStatus.value?.boothName
+  const location = kioskStatus.value?.location
+  if (!name && !location) return 'Booth belum terhubung'
+  return [name, location].filter(Boolean).join(' • ')
+})
+
+// Sesi dibuat oleh backend; QR memakai share_token yang dikembalikan API.
+const sessionToken = ref('')
+const sessionNumber = ref(null)
+const sessionCode = computed(() => sessionNumber.value ? `ANGKASA-${String(sessionNumber.value).padStart(4, '0')}` : 'ANGKASA--')
+const paymentData = ref(null)
+const authRequired = ref(false)
+const paymentQrUrl = computed(() => {
+  const value = paymentData.value?.qr_string || paymentData.value?.qr_url || paymentData.value?.invoice_ref
+  if (!value) return ''
+  return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(value)}`
+})
 const networkHost = computed(() => {
   const hostname = window.location.hostname
   // Always force port 5173 for local/LAN IPs so phones scanning QR
@@ -674,12 +713,26 @@ const networkHost = computed(() => {
   return window.location.host
 })
 const mobileEditorUrl = computed(() => {
-  return `http://${networkHost.value}/editor?session=${sessionCode.value}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&themeId=${encodeURIComponent(selectedThemeTemplate.value?.id || 'T01')}&frameColor=${encodeURIComponent(selectedFrameColor.value)}`
+  if (!sessionToken.value) return ''
+  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&themeId=${encodeURIComponent(selectedThemeTemplate.value?.id || 'T01')}&frameColor=${encodeURIComponent(selectedFrameColor.value)}`
 })
+const decorationOrigin = computed(() => {
+  const configured = import.meta.env.VITE_DECORATION_URL
+  if (configured) return configured.replace(/\/$/, '')
+  return `http://${networkHost.value.replace(/:\d+$/, ':5175')}`
+})
+const shareUrl = computed(() => sessionToken.value ? `${decorationOrigin.value}/share/${sessionToken.value}` : '#')
+const dashboardOrigin = computed(() => {
+  const configured = import.meta.env.VITE_DASHBOARD_URL
+  if (configured) return configured.replace(/\/$/, '')
+  return `http://${networkHost.value.replace(/:\d+$/, ':5174')}`
+})
+const dashboardUrl = computed(() => `${dashboardOrigin.value}/`)
 const mobileEditorQR = computed(() => {
+  if (!mobileEditorUrl.value) return ''
   return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(mobileEditorUrl.value)}`
 })
-const selectedPreset = ref(presets.value[0])
+const selectedPreset = ref(null)
 const currentPose = ref(1)
 const countdown = ref(0)
 const isFlashing = ref(false)
@@ -785,24 +838,9 @@ const stickerOptions = [
   { emoji: '🐱', label: 'Kitty' }
 ]
 
-// Fallback images if webcam is not permitted
-const simulatedPoseImages = [
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=1200&q=80'
-]
-
-// Display photos for the strip: use real captured photos or fallback
 const displayPhotos = computed(() => {
-  if (capturedPhotos.value.length >= selectedPreset.value.poses) {
-    return capturedPhotos.value.slice(0, selectedPreset.value.poses)
-  }
-  const result = [...capturedPhotos.value]
-  while (result.length < selectedPreset.value.poses) {
-    result.push(simulatedPoseImages[result.length % simulatedPoseImages.length])
-  }
-  return result
+  if (!selectedPreset.value) return []
+  return capturedPhotos.value.slice(0, selectedPreset.value.poses)
 })
 
 async function startWebcam() {
@@ -827,7 +865,7 @@ async function startWebcam() {
   } catch (err) {
     console.warn('Webcam permission not granted or device not available:', err)
     isWebcamActive.value = false
-    showToast('Mode Simulasi Studio diaktifkan (kamera webcam belum diizinkan).', 'info')
+    showToast('Kamera tidak tersedia. Izinkan akses webcam untuk mengambil pose.', 'warning')
   }
 }
 
@@ -842,24 +880,27 @@ function stopWebcam() {
 function toggleCameraSource() {
   if (isWebcamActive.value) {
     stopWebcam()
-    showToast('Beralih ke mode simulasi studio.')
+    showToast('Kamera dimatikan.', 'info')
   } else {
     startWebcam()
   }
 }
 
-function startCameraStage() {
+async function startCameraStage() {
+  if (!selectedPreset.value) return
   capturedPhotos.value = []
   currentPose.value = 1
   stage.value = 'camera'
 
-  // Proactively start real-time webcam feed
-  startWebcam().then(() => {
-    // Start pose countdown after short moment
-    setTimeout(() => {
-      startPoseCountdown()
-    }, 800)
-  })
+  await startWebcam()
+  if (!isWebcamActive.value) {
+    showToast('Kamera belum tersedia. Buka webcam sebelum mengambil pose.', 'warning')
+    return
+  }
+
+  setTimeout(() => {
+    startPoseCountdown()
+  }, 800)
 }
 
 function selectPreset(item) {
@@ -889,14 +930,17 @@ function captureFrameFromWebcam() {
     ctx.drawImage(videoElement.value, 0, 0, canvas.width, canvas.height)
     return canvas.toDataURL('image/jpeg', 0.95)
   }
-  return simulatedPoseImages[(currentPose.value - 1) % simulatedPoseImages.length]
+  return null
 }
 
 function triggerShutterFlash() {
-  isFlashing.value = true
-
-  // Capture real photo frame
   const photo = captureFrameFromWebcam()
+  if (!photo) {
+    showToast('Tidak ada hasil kamera. Buka webcam terlebih dahulu.', 'error')
+    return
+  }
+
+  isFlashing.value = true
 
   setTimeout(() => {
     isFlashing.value = false
@@ -913,21 +957,22 @@ function triggerShutterFlash() {
         stage.value = 'qr-connect'
         showToast('Semua pose berhasil diambil!')
 
-        // Sync photos to server endpoint so HP gets real captured photos
         try {
-          await fetch(`${API_BASE_URL}/session/${sessionCode.value}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              sessionId: sessionCode.value,
+          const response = await boothApi.createSession(selectedPreset.value.id)
+          sessionToken.value = response?.data?.share_token || ''
+          sessionNumber.value = response?.data?.session_number ?? null
+
+          if (sessionToken.value) {
+            await clientApi.savePhotos(sessionToken.value, {
               preset: selectedPreset.value?.name,
               themeId: selectedThemeTemplate.value?.id,
               frameColor: selectedFrameColor.value,
               photos: capturedPhotos.value
             })
-          })
+          }
         } catch (e) {
-          console.warn('Failed to sync session photos to API:', e)
+          console.warn('Failed to create/sync session:', e)
+          showToast('Sesi tersimpan lokal, tapi gagal sinkron ke server.', 'error')
         }
       }, 1200)
     }
@@ -949,7 +994,43 @@ function applySticker(emoji) {
 
 const printRequestedAt = ref(null)
 
-function simulatePaymentSuccess() {
+async function startPayment() {
+  if (!sessionToken.value) {
+    showToast('Sesi belum dibuat di server. Ulangi pengambilan foto.', 'error')
+    return
+  }
+
+  try {
+    await clientApi.saveDecoration(sessionToken.value, {
+      themeId: selectedThemeTemplate.value?.id,
+      frameColor: selectedFrameColor.value,
+      stickers: appliedStickers.value,
+      photos: capturedPhotos.value
+    })
+
+    const response = await clientApi.charge(sessionToken.value, 'QRIS')
+    paymentData.value = response?.data || null
+    stage.value = 'payment'
+  } catch (e) {
+    console.warn('Failed to start payment:', e)
+    showToast(e?.message || 'Gagal membuat tagihan. Coba lagi.', 'error')
+  }
+}
+
+async function simulatePaymentSuccess() {
+  if (!sessionToken.value) {
+    showToast('Sesi tidak ditemukan. Ulangi dari awal.', 'error')
+    return
+  }
+
+  try {
+    await clientApi.confirmPayment(sessionToken.value)
+  } catch (e) {
+    console.warn('Failed to confirm payment:', e)
+    showToast(e?.message || 'Gagal mengonfirmasi pembayaran.', 'error')
+    return
+  }
+
   stage.value = 'print-success'
   printProgress.value = 10
   showToast('Pembayaran berhasil diverifikasi!')
@@ -996,40 +1077,60 @@ function downloadCapturedStrip() {
   }
 }
 
-function finishSession() {
+function resetSession() {
   stopWebcam()
   stage.value = 'idle'
   printProgress.value = 0
   printRequestedAt.value = null
   capturedPhotos.value = []
   currentPose.value = 1
-  sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
+  sessionToken.value = ''
+  sessionNumber.value = null
+  paymentData.value = null
+}
+
+function finishSession() {
+  resetSession()
 }
 
 function finishAndFreeBooth() {
   const currentCode = sessionCode.value
-  stopWebcam()
-  stage.value = 'idle'
-  printProgress.value = 0
-  printRequestedAt.value = null
-  capturedPhotos.value = []
-  currentPose.value = 1
-  sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
+  resetSession()
   showToast(`Sesi ${currentCode} tersimpan! Bilik kamera siap untuk antrean berikutnya. Silakan lanjutkan menghias di HP atau ke kasir.`, 'success', 6000)
 }
 
 function retakePhotos() {
-  stopWebcam()
-  capturedPhotos.value = []
-  currentPose.value = 1
-  stage.value = 'camera'
-  startWebcam()
+  startCameraStage()
   showToast('Mengulang sesi foto. Bersiap untuk pose 1!', 'info', 2500)
+}
+
+async function loadKioskData() {
+  const hasBoothToken = Boolean(localStorage.getItem('angkasa_booth_token'))
+  if (!hasBoothToken) {
+    authRequired.value = true
+    return
+  }
+
+  try {
+    const list = await fetchPresets()
+    if (!selectedPreset.value && list.length) {
+      selectedPreset.value = list[0]
+    }
+  } catch (e) {
+    console.warn('Gagal memuat preset dari API:', e)
+  }
+
+  try {
+    await fetchBoothStatus()
+  } catch (e) {
+    console.warn('Gagal memuat status booth dari API:', e)
+  }
 }
 
 onMounted(() => {
   window.addEventListener('beforeprint', onBeforePrint)
   window.addEventListener('afterprint', onAfterPrint)
+  loadKioskData()
 
   // If directly opened at camera stage
   if (stage.value === 'camera') {

@@ -202,6 +202,7 @@ class AdminAuthTest extends TestCase
     public function google_redirect_returns_302_to_google_oauth(): void
     {
         $mockProvider = Mockery::mock('Laravel\Socialite\Contracts\Provider');
+        $mockProvider->shouldReceive('stateless')->once()->andReturnSelf();
         $mockProvider->shouldReceive('scopes')->andReturnSelf();
         $mockProvider->shouldReceive('redirect')->andReturn(
             redirect('https://accounts.google.com/o/oauth2/auth?client_id=test')
@@ -216,7 +217,7 @@ class AdminAuthTest extends TestCase
     }
 
     #[Test]
-    public function google_callback_success_redirects_with_bearer_token(): void
+    public function google_callback_success_redirects_with_handoff_code(): void
     {
         $admin = AdminUser::factory()->create([
             'email' => 'dewa@primakara.ac.id',
@@ -231,8 +232,9 @@ class AdminAuthTest extends TestCase
         $location = $response->headers->get('Location');
 
         $this->assertStringContainsString('/auth/callback', $location);
-        $this->assertStringContainsString('token=', $location);
-        $this->assertStringContainsString('type=Bearer', $location);
+        $this->assertStringContainsString('code=', $location);
+        $this->assertStringContainsString('state=', $location);
+        $this->assertStringNotContainsString('token=', $location);
 
         // Google ID dan avatar tersimpan ke database
         $admin->refresh();

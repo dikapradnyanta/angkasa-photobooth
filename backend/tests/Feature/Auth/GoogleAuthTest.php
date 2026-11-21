@@ -35,6 +35,7 @@ class GoogleAuthTest extends TestCase
     {
         // Mock Socialite agar tidak redirect ke Google beneran
         $mockProvider = Mockery::mock('Laravel\Socialite\Contracts\Provider');
+        $mockProvider->shouldReceive('stateless')->once()->andReturnSelf();
         $mockProvider->shouldReceive('scopes')->andReturnSelf();
         $mockProvider->shouldReceive('redirect')->andReturn(
             redirect('https://accounts.google.com/o/oauth2/auth?mock=true')
@@ -80,12 +81,13 @@ class GoogleAuthTest extends TestCase
 
         $response = $this->get('/api/auth/google/callback');
 
-        // Harus redirect ke frontend dengan token
+        // Harus redirect ke frontend dengan kode handoff, bukan token
         $response->assertStatus(302);
         $location = $response->headers->get('Location');
         $this->assertStringContainsString('/auth/callback', $location);
-        $this->assertStringContainsString('token=', $location);
-        $this->assertStringContainsString('type=Bearer', $location);
+        $this->assertStringContainsString('code=', $location);
+        $this->assertStringContainsString('state=', $location);
+        $this->assertStringNotContainsString('token=', $location);
 
         // Admin harus diupdate dengan google_id
         $admin->refresh();

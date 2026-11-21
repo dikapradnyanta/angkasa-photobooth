@@ -6,7 +6,7 @@
 
     <!-- Top Header -->
     <header class="w-full max-w-lg flex items-center justify-between py-2 relative z-10">
-      <router-link to="/" class="flex items-center gap-2.5">
+      <a :href="boothUrl" class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/30">
           <span class="material-symbols-outlined text-white text-[20px]">auto_awesome</span>
         </div>
@@ -14,7 +14,7 @@
           <span class="font-bold text-sm tracking-tight text-white block">Angkasa</span>
           <span class="text-[9px] uppercase tracking-widest text-purple-300 block -mt-1 font-semibold">Photobooth Cloud</span>
         </div>
-      </router-link>
+      </a>
 
       <!-- Expire status badge -->
       <div 
@@ -42,22 +42,17 @@
         <div class="bg-white/5 rounded-2xl p-4 text-xs text-white/50 mb-6 space-y-1.5 text-left border border-white/5">
           <div class="flex justify-between">
             <span>Kode Sesi</span>
-            <span class="font-mono font-semibold text-white/80">{{ token }}</span>
+            <span class="font-mono font-semibold text-white/80">{{ token || '-' }}</span>
           </div>
           <div class="flex justify-between">
             <span>Waktu Selesai</span>
-            <span class="text-white/80">Kemarin, 24 jam yang lalu</span>
+            <span class="text-white/80">{{ expiredAt || '-' }}</span>
           </div>
         </div>
 
-        <div class="space-y-2">
-          <button @click="isExpired = false" class="w-full py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold border border-white/15 transition-all">
-            Simulasi Tautan Aktif (Demo)
-          </button>
-          <router-link to="/" class="block text-center py-2 text-xs text-purple-300 hover:text-white transition-colors">
-            Kembali ke Beranda
-          </router-link>
-        </div>
+        <a :href="boothUrl" class="block text-center py-2 text-xs text-purple-300 hover:text-white transition-colors">
+          Kembali ke Beranda
+        </a>
       </div>
 
       <!-- ACTIVE STATE -->
@@ -68,13 +63,10 @@
             <span class="material-symbols-outlined text-amber-400 text-[18px]">timer</span>
             <span class="text-amber-200">Foto akan dihapus otomatis dalam <strong>{{ timeRemaining }}</strong></span>
           </div>
-          <button @click="isExpired = true" class="text-[10px] text-amber-300/70 hover:text-amber-200 underline">
-            Tes Kadaluwarsa
-          </button>
         </div>
 
         <!-- Photostrip Display Card -->
-        <div class="bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-xl shadow-2xl flex flex-col items-center">
+        <div v-if="sessionPhotos.length" class="bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-xl shadow-2xl flex flex-col items-center">
           <div class="flex items-center justify-between w-full mb-4">
             <div>
               <h2 class="text-base font-bold text-white">Photostrip Digital</h2>
@@ -100,7 +92,7 @@
             <!-- Strip Footer Branding -->
             <div class="mt-3 text-center">
               <p class="text-[9px] font-bold text-purple-300 tracking-wider">ANGKASA PHOTOBOOTH</p>
-              <p class="text-[7px] text-white/40 font-mono mt-0.5">25 OKT 2026 • BOOTH #01</p>
+              <p class="text-[7px] text-white/40 font-mono mt-0.5">ANGKASA PHOTOBOOTH • {{ token }}</p>
             </div>
           </div>
 
@@ -126,7 +118,7 @@
         </div>
 
         <!-- Individual Poses Grid -->
-        <div class="bg-white/5 border border-white/10 rounded-3xl p-5 backdrop-blur-xl">
+        <div v-if="sessionPhotos.length" class="bg-white/5 border border-white/10 rounded-3xl p-5 backdrop-blur-xl">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-xs font-bold text-white uppercase tracking-wider">Foto Asli Per Pose ({{ sessionPhotos.length }})</h3>
             <span class="text-[10px] text-white/40">Tanpa Frame</span>
@@ -150,6 +142,11 @@
             </div>
           </div>
         </div>
+        <div v-else class="bg-white/5 border border-white/10 rounded-3xl p-8 text-center backdrop-blur-xl">
+          <span class="material-symbols-outlined text-4xl text-purple-300/70 block mb-2">photo_library</span>
+          <p class="text-sm font-bold text-white">Belum ada foto untuk tautan ini</p>
+          <p class="text-xs text-white/50 mt-1">Foto akan muncul setelah sesi booth selesai dan tautan dibagikan.</p>
+        </div>
       </div>
     </main>
 
@@ -161,24 +158,57 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { showToast } from '@/composables/usePhotobooth'
+import { clientApi } from '@/api/clientApi'
 
 const route = useRoute()
-const token = computed(() => route.params.token || 'ANGKASA-88X9A')
+const token = computed(() => route.params.token || '')
+const boothUrl = (import.meta.env.VITE_BOOTH_URL || 'http://localhost:5173').replace(/\/$/, '')
 
 const isExpired = ref(false)
-const timeRemaining = ref('23 Jam 42 Menit')
+const timeRemaining = ref('-')
+const expiredAt = ref('')
 const copied = ref(false)
 
-const sessionPhotos = ref([
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80'
-])
+const sessionPhotos = ref([])
+
+function formatRemaining(expiresAt) {
+  const diff = new Date(expiresAt).getTime() - Date.now()
+  if (!Number.isFinite(diff)) return '-'
+  if (diff <= 0) return '0 Jam 0 Menit'
+  const hours = Math.floor(diff / 3600000)
+  const minutes = Math.floor((diff % 3600000) / 60000)
+  return `${hours} Jam ${minutes} Menit`
+}
+
+async function loadShareData() {
+  if (!token.value) return
+
+  const response = await clientApi.shareData(token.value)
+  const detail = response?.data || null
+  const raw = detail?.photos
+  sessionPhotos.value = Array.isArray(raw)
+    ? raw.map(item => typeof item === 'string' ? item : (item?.raw_photo_url || item?.url || item?.thumbnail_url || '')).filter(Boolean)
+    : []
+
+  const expiresAt = detail?.share_link_expires_at
+  expiredAt.value = expiresAt ? new Date(expiresAt).toLocaleString('id-ID') : ''
+  timeRemaining.value = expiresAt ? formatRemaining(expiresAt) : '-'
+  isExpired.value = expiresAt ? new Date(expiresAt).getTime() <= Date.now() : false
+}
+
+onMounted(async () => {
+  try {
+    await loadShareData()
+  } catch (e) {
+    console.warn('Could not fetch share data from API:', e)
+  }
+})
 
 function downloadFullStrip() {
+  if (!sessionPhotos.value.length) return
   const link = document.createElement('a')
   link.href = sessionPhotos.value[0]
   link.download = `angkasa-strip-${token.value}.jpg`

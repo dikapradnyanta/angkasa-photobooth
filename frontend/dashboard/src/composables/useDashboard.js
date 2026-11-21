@@ -7,7 +7,6 @@
  *   3. Top presets (widget Preset Terpopuler)
  *   4. Recent sessions (Tabel Sesi Terkini)
  *
- * Strategi: load dari API nyata, fallback ke mock jika gagal.
  * Mendukung auto-refresh setiap 60 detik (ETag-aware, sesuai AB-22).
  *
  * @module useDashboard
@@ -133,11 +132,9 @@ export function useDashboard() {
   const yesterdayDeltaPct = computed(() => _summary.value?.today?.comparison_yesterday_pct ?? 0)
   const paymentSuccessRate = computed(() => {
     const total = _summary.value?.today?.sessions || 0
+    const done = _summary.value?.today?.prints || 0
     if (!total) return 0
-    // sessions dengan status PAID/COMPLETED dibagi total, dari chart series jika ada
-    // Fallback: ambil dari sessions yang berstatus 'Lunas'
-    const paid = _sessions.value.filter(s => s.status === 'Lunas' || s.status === 'COMPLETED' || s.status === 'PAID').length
-    return total > 0 ? Math.round((paid / Math.max(total, _sessions.value.length)) * 100) : 96
+    return Math.min(100, Math.round((done / total) * 100))
   })
 
   // ── Computed dari Chart ──────────────────────────────────────────────────────
@@ -156,6 +153,7 @@ export function useDashboard() {
     // State
     uiState:          _uiState,
     errorMsg:         _errorMsg,
+    loadedAt:         _loadedAt,
     isLoading:        computed(() => _uiState.value === 'loading'),
 
     // Data widgets

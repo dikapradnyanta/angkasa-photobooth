@@ -14,8 +14,8 @@ function getAuthHeader() {
   }
 }
 
-async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+async function request(path, options = {}, baseUrl = API_BASE_URL) {
+  const res = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: { ...getAuthHeader(), ...(options.headers || {}) }
   })
@@ -115,6 +115,47 @@ export const dashboardApi = {
 
   getBoothStatus() {
     return request('/booths/me')
+  },
+
+  getAdminMe() {
+    return request('/admin/me', {}, API_ROOT_URL)
+  },
+
+  createHandoff(audience, state) {
+    return request('/admin/auth/handoff', {
+      method: 'POST',
+      body: JSON.stringify({ audience, state })
+    }, API_ROOT_URL)
+  },
+
+  async exchangeHandoff({ code, state, audience = 'dashboard' }) {
+    const res = await fetch(`${API_ROOT_URL}/auth/handoff/exchange`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ code, state, audience })
+    })
+
+    let body = null
+    try {
+      body = await res.json()
+    } catch {
+      body = null
+    }
+
+    if (!res.ok) {
+      throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
+    }
+
+    const token = body?.data?.token
+    if (!token) {
+      throw new Error('Token handoff tidak diterima dari server.')
+    }
+
+    localStorage.setItem(TOKEN_KEY, token)
+    return body.data
   }
 }
 

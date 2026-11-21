@@ -72,14 +72,14 @@
       <p class="text-xs text-on-surface-variant mb-6 leading-relaxed">
         Bilik photobooth sedang dalam posisi standby dan siap melayani pengunjung baru. Sesi yang selesai akan langsung muncul di sini secara realtime.
       </p>
-      <router-link
-        to="/kiosk"
-        target="_blank"
+      <button
+        type="button"
+        @click="openBooth({ newTab: true })"
         class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm"
       >
         <span class="material-symbols-outlined text-[16px]">open_in_new</span>
         <span>Mulai Sesi Pertama di Kiosk</span>
-      </router-link>
+      </button>
     </div>
 
     <!-- ==================== STATE 4: NORMAL DASHBOARD DATA ==================== -->
@@ -142,10 +142,16 @@
               <span class="material-symbols-outlined text-[20px]">print</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ kioskStatus.printer.paperRemaining }} / {{ kioskStatus.printer.totalCapacity }}</div>
+          <div class="text-2xl font-bold text-primary">
+            <template v-if="boothState === 'normal' && kioskStatus">
+              {{ kioskStatus.printer.paperRemaining }} / {{ kioskStatus.printer.totalCapacity }}
+            </template>
+            <template v-else>{{ boothState === 'error' ? '—' : '...' }}</template>
+          </div>
           <div class="mt-2 flex items-center gap-1.5 text-[11px] text-amber-700 font-semibold">
             <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-            <span>Cukup untuk ~{{ Math.floor(kioskStatus.printer.paperRemaining / 2) }} sesi cetak</span>
+            <span v-if="boothState === 'normal' && kioskStatus">{{ kioskStatus.printer.paperPercentage }}% kapasitas tersisa</span>
+            <span v-else>{{ boothState === 'error' ? boothError : 'Memuat status printer...' }}</span>
           </div>
         </div>
       </div>
@@ -210,11 +216,31 @@
           <div>
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-base font-bold text-primary">Kesehatan Perangkat</h3>
-              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Normal</span>
+              <span
+                v-if="boothState === 'normal' && kioskStatus"
+                class="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                :class="kioskStatus.isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+              >
+                {{ kioskStatus.isOnline ? 'Online' : 'Offline' }}
+              </span>
             </div>
             <p class="text-xs text-on-surface-variant mb-6">Status koneksi kamera, printer foto, dan terminal pembayaran.</p>
 
-            <div class="space-y-4">
+            <div v-if="boothState === 'loading'" class="space-y-4">
+              <div v-for="i in 3" :key="i" class="h-16 rounded-2xl bg-surface-container-low animate-pulse"></div>
+            </div>
+
+            <div v-else-if="boothState === 'error'" class="p-4 rounded-2xl bg-error-container/40 text-center">
+              <p class="text-xs text-on-surface-variant mb-3">{{ boothError }}</p>
+              <button
+                @click="loadBoothStatus"
+                class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold"
+              >
+                Coba Muat Ulang
+              </button>
+            </div>
+
+            <div v-else-if="kioskStatus" class="space-y-4">
               <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
                 <div class="flex items-center gap-3">
                   <span class="material-symbols-outlined text-secondary text-[20px]">photo_camera</span>
@@ -223,7 +249,7 @@
                     <p class="text-[10px] text-on-surface-variant">{{ kioskStatus.camera.resolution }} • {{ kioskStatus.camera.fps }} FPS</p>
                   </div>
                 </div>
-                <span class="text-[11px] font-semibold text-emerald-600">Optimal</span>
+                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.camera.status }}</span>
               </div>
 
               <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
@@ -234,7 +260,7 @@
                     <p class="text-[10px] text-on-surface-variant">Sisa Kertas: {{ kioskStatus.printer.paperRemaining }} lembar</p>
                   </div>
                 </div>
-                <span class="text-[11px] font-semibold text-emerald-600">Siap Cetak</span>
+                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.printer.status }}</span>
               </div>
 
               <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
@@ -245,7 +271,7 @@
                     <p class="text-[10px] text-on-surface-variant">{{ kioskStatus.payment.gateway }}</p>
                   </div>
                 </div>
-                <span class="text-[11px] font-semibold text-emerald-600">Aktif ({{ kioskStatus.payment.ping }})</span>
+                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.payment.status }} ({{ kioskStatus.payment.pingMs }}ms)</span>
               </div>
             </div>
           </div>
@@ -411,7 +437,7 @@
             <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Format Dokumen</label>
             <div class="grid grid-cols-3 gap-2">
               <button
-                v-for="fmt in ['Excel (.xlsx)', 'CSV (.csv)', 'PDF Summary']"
+                v-for="fmt in ['CSV (.csv)']"
                 :key="fmt"
                 @click="exportForm.format = fmt"
                 class="py-2 px-2.5 rounded-xl border text-center font-semibold transition-all text-[11px]"
@@ -430,17 +456,6 @@
               <option value="30days">Bulan Ini</option>
               <option value="all">Seluruh Riwayat Sesi</option>
             </select>
-          </div>
-
-          <div class="space-y-2 pt-2 border-t border-surface-container-high/60">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" v-model="exportForm.includeRevenue" class="rounded text-secondary" />
-              <span class="text-on-surface-variant">Sertakan rincian nominal pembayaran QRIS</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" v-model="exportForm.includeHardware" class="rounded text-secondary" />
-              <span class="text-on-surface-variant">Sertakan log pemakaian kertas DNP DS-RX1</span>
-            </label>
           </div>
 
           <div v-if="isExporting" class="pt-2">
@@ -566,12 +581,21 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
-import { kioskStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
+import {
+  kioskStatus,
+  boothState,
+  boothError,
+  loadBoothStatus,
+  formatRupiah,
+  showToast,
+  showFeatureUnavailable
+} from '@/composables/usePhotobooth'
 import { useDashboard } from '@/composables/useDashboard'
 import { dashboardApi } from '@/api/dashboardApi'
+import { openBooth } from '@/api/authHandoff'
 
 // ── Dashboard API Integration (AB-49) ────────────────────────────────────────
 const {
@@ -588,13 +612,17 @@ const {
   maxChartValue,
   peakHour,
   selectedRange,
+  loadedAt,
   reload,
 } = useDashboard()
 
-// Label waktu terakhir refresh
+onMounted(() => {
+  loadBoothStatus()
+})
+
 const loadedAtLabel = computed(() => {
-  // Diambil dari window karena _loadedAt tidak diexport; cukup tampilkan jam sekarang saat mount
-  const d = new Date()
+  if (!loadedAt.value) return ''
+  const d = loadedAt.value
   return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} WIB`
 })
 
@@ -603,10 +631,8 @@ const showExportModal = ref(false)
 const isExporting = ref(false)
 const exportProgress = ref(0)
 const exportForm = ref({
-  format: 'Excel (.xlsx)',
-  range: 'today',
-  includeRevenue: true,
-  includeHardware: true
+  format: 'CSV (.csv)',
+  range: 'today'
 })
 
 function jakartaDate(daysAgo) {
@@ -693,13 +719,7 @@ function applyQuickDiscount(multiplier) {
 }
 
 function confirmPriceOverride() {
-  if (selectedSessionForOverride.value) {
-    if (!selectedSessionForOverride.value.originalPrice) {
-      selectedSessionForOverride.value.originalPrice = selectedSessionForOverride.value.amount
-    }
-    selectedSessionForOverride.value.amount = newPriceInput.value
-    showToast(`Harga sesi ${selectedSessionForOverride.value.id} berhasil diubah jadi ${formatRupiah(newPriceInput.value)}!`)
-    showPriceOverrideModal.value = false
-  }
+  showFeatureUnavailable()
+  showPriceOverrideModal.value = false
 }
 </script>

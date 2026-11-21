@@ -38,6 +38,7 @@ class ClientDecorationController extends Controller
         ]);
 
         $session->decoration_data = $validated['decoration_data'];
+        $session->advanceTo('DECORATING');
         $session->save();
 
         return response()->json([

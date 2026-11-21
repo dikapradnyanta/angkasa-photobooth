@@ -14,11 +14,14 @@
 
         <!-- Kiosk Status Chip -->
         <div class="mt-4 px-3 py-2 rounded-xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span class="text-xs font-semibold text-primary">Booth #01</span>
+          <div class="flex items-center gap-2 min-w-0">
+            <span
+              class="w-2 h-2 rounded-full shrink-0"
+              :class="kioskStatus?.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
+            ></span>
+            <span class="text-xs font-semibold text-primary truncate">{{ kioskStatus?.boothName || kioskStatus?.boothId || 'Booth' }}</span>
           </div>
-          <span class="text-[10px] text-on-surface-variant font-medium">Tersinkron</span>
+          <span class="text-[10px] text-on-surface-variant font-medium">{{ boothState === 'normal' ? (kioskStatus?.isOnline ? 'Online' : 'Offline') : '...' }}</span>
         </div>
       </div>
 
@@ -44,23 +47,23 @@
       <!-- Bottom Quick Actions & Profile -->
       <div class="p-4 border-t border-surface-container-high/60 space-y-3">
         <!-- Quick Kiosk View Button -->
-        <router-link
-          to="/kiosk"
-          target="_blank"
+        <button
+          type="button"
+          @click="openBooth({ newTab: true })"
           class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-surface-container-low hover:bg-secondary-fixed text-primary text-xs font-semibold border border-surface-container-high/60 transition-all"
         >
           <span class="material-symbols-outlined text-[18px]">open_in_new</span>
           <span>Buka Layar Kiosk</span>
-        </router-link>
+        </button>
 
         <!-- Admin Profile Info -->
         <div class="flex items-center gap-3 p-2 rounded-2xl bg-surface-container-lowest">
           <div class="w-9 h-9 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-bold text-xs shadow-soft-sm">
-            AA
+            {{ profileInitials }}
           </div>
           <div class="flex-1 min-w-0">
-            <p class="text-xs font-bold text-primary truncate">{{ adminAuth.user.name }}</p>
-            <p class="text-[10px] text-on-surface-variant truncate">{{ adminAuth.user.role }}</p>
+            <p class="text-xs font-bold text-primary truncate">{{ adminAuth.user?.name || '-' }}</p>
+            <p class="text-[10px] text-on-surface-variant truncate">{{ adminAuth.user?.role || '-' }}</p>
           </div>
           <button
             type="button"
@@ -153,6 +156,10 @@
                   </div>
                 </div>
               </div>
+              <div v-if="!notifications.length" class="py-8 text-center text-xs text-on-surface-variant">
+                <span class="material-symbols-outlined text-3xl block mb-1 opacity-40">notifications_off</span>
+                Belum ada notifikasi dari server.
+              </div>
             </div>
           </div>
 
@@ -178,8 +185,17 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { adminAuth, showToast } from '@/composables/usePhotobooth'
+import {
+  adminAuth,
+  clearAdminProfile,
+  kioskStatus,
+  boothState,
+  loadBoothStatus,
+  formatRupiah,
+  showToast
+} from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
+import { openBooth } from '@/api/authHandoff'
 
 const router = useRouter()
 
@@ -194,18 +210,27 @@ defineProps({
   }
 })
 
-// 60-Second Auto Refresh Timer
+const profileInitials = computed(() => {
+  const name = adminAuth.value.user?.name || ''
+  return name.split(' ').filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || '-'
+})
+
 const autoRefreshSeconds = ref(60)
 let refreshTimer = null
 
+async function refreshData() {
+  await loadBoothStatus()
+  await loadNotifications()
+}
+
 onMounted(() => {
+  refreshData()
   refreshTimer = setInterval(() => {
     if (autoRefreshSeconds.value > 1) {
       autoRefreshSeconds.value--
     } else {
       autoRefreshSeconds.value = 60
-      // Auto refresh trigger
-      showToast('Data sesi & hardware diperbarui otomatis (Live 60s)', 'info', 2000)
+      refreshData()
     }
   }, 1000)
 })
@@ -214,37 +239,41 @@ onUnmounted(() => {
   if (refreshTimer) clearInterval(refreshTimer)
 })
 
-// Notifications State
 const showNotifications = ref(false)
-const notifications = ref([
-  {
-    id: 1,
-    title: 'Kertas Printer DNP Terpakai',
-    desc: 'Tersisa 412 lembar di Booth #01. Cukup untuk ~200 sesi cetak.',
-    time: '2 menit lalu',
-    icon: 'print',
-    type: 'info',
-    read: false
-  },
-  {
-    id: 2,
-    title: 'Pembayaran QRIS Berhasil',
-    desc: 'Sesi #SESI-20261025-089 senilai Rp 35.000 telah lunas dibayar.',
-    time: '8 menit lalu',
-    icon: 'payments',
-    type: 'success',
-    read: false
-  },
-  {
-    id: 3,
-    title: 'Peringatan Suhu Bilik Kiosk',
-    desc: 'Suhu pendingin kamera normal di 26°C.',
-    time: '25 menit lalu',
-    icon: 'thermostat',
-    type: 'warning',
-    read: true
+const notifications = ref([])
+
+async function loadNotifications() {
+  try {
+    const res = await dashboardApi.getSessions({ limit: 5 })
+    const items = Array.isArray(res?.data) ? res.data : []
+    const list = items.map(item => {
+      const paid = item.status_label === 'Lunas'
+      return {
+        id: item.id || item._id,
+        title: `Sesi ${item.status_label || item.status || '-'}`,
+        desc: `${item.customer_name || '-'} · ${item.preset?.name || '-'} · ${formatRupiah(item.amount || 0)}`,
+        time: item.created_at_formatted || '-',
+        icon: paid ? 'payments' : 'receipt_long',
+        type: paid ? 'success' : 'info',
+        read: false
+      }
+    })
+    if (kioskStatus.value?.printer && kioskStatus.value.printer.paperPercentage < 20) {
+      list.unshift({
+        id: 'printer-paper',
+        title: 'Kertas Printer Menipis',
+        desc: `Sisa ${kioskStatus.value.printer.paperRemaining} lembar di ${kioskStatus.value.boothName}`,
+        time: kioskStatus.value.lastPingAt || '-',
+        icon: 'print',
+        type: 'warning',
+        read: false
+      })
+    }
+    notifications.value = list
+  } catch {
+    notifications.value = []
   }
-])
+}
 
 const unreadCount = computed(() => notifications.value.filter(n => !n.read).length)
 
@@ -255,13 +284,15 @@ function markAllNotificationsRead() {
 
 const isSyncing = ref(false)
 
-function handleSync() {
+async function handleSync() {
   isSyncing.value = true
   autoRefreshSeconds.value = 60
-  setTimeout(() => {
+  try {
+    await refreshData()
+    showToast(boothState.value === 'error' ? 'Gagal menyinkronkan status booth.' : 'Status booth berhasil disinkronkan dari server.', boothState.value === 'error' ? 'error' : 'success')
+  } finally {
     isSyncing.value = false
-    showToast('Koneksi hardware Canon EOS & DNP RX1 berhasil disinkronkan!')
-  }, 900)
+  }
 }
 
 async function handleLogout() {
@@ -270,14 +301,14 @@ async function handleLogout() {
   } catch (err) {
     showToast(err.message || 'Gagal mengakhiri sesi di server.', 'error')
   }
-  adminAuth.value.isAuthenticated = false
+  clearAdminProfile()
   showToast('Anda telah keluar dari Panel Admin', 'info')
   router.push('/admin/login')
 }
 
 const navItems = [
   { path: '/admin/ringkasan', label: 'Ringkasan', icon: 'dashboard' },
-  { path: '/admin/preset', label: 'Katalog Preset', icon: 'filter_frames', badge: '4 Paket' },
+  { path: '/admin/preset', label: 'Katalog Preset', icon: 'filter_frames' },
   { path: '/admin/aset', label: 'Frame & Stiker', icon: 'palette' },
   { path: '/admin/riwayat', label: 'Riwayat Sesi', icon: 'receipt_long' },
   { path: '/admin/pengaturan', label: 'Pengaturan Kiosk', icon: 'tune' },

@@ -103,7 +103,7 @@ class SecurityHardeningTest extends TestCase
         ], ['X-Client-Token' => 'token-a'])->assertStatus(200);
 
         $fresh = Session::find($session->_id);
-        $this->assertSame('ACTIVE', $fresh->status);
+        $this->assertSame('DECORATING', $fresh->status);
         $this->assertSame(50000, (int) $fresh->amount_idr);
         $this->assertSame('token-a', $fresh->share_token);
         $this->assertSame((string) $session->kiosk_id, (string) $fresh->kiosk_id);
