@@ -43,13 +43,6 @@ return Application::configure(basePath: dirname(__DIR__))
             ],
         ], 401));
 
-        $middleware->redirectGuestsTo(fn (Request $request) => response()->json([
-            'error' => [
-                'code' => 'UNAUTHENTICATED',
-                'message' => 'Autentikasi diperlukan. Silakan login terlebih dahulu.',
-            ],
-        ], 401));
-
         // AB-89: tolak operator injection & bersihkan XSS di semua route /api
         $middleware->api(append: [
             SanitizeApiInput::class,
