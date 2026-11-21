@@ -7,6 +7,8 @@ use App\Models\AdminUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
 /**
@@ -77,19 +79,21 @@ class GoogleAuthController extends Controller
             'name' => $admin->name ?: $googleUser->getName(),
         ]);
 
-        // Hapus token lama, buat token baru
+        // Hapus token lama agar hanya satu sesi aktif per admin
         $admin->tokens()->delete();
 
-        $token = $admin->createToken(
-            name: 'google-admin-token',
-            abilities: [$admin->role],
-        )->plainTextToken;
+        // Kirim kode handoff sekali pakai, bukan token asli di URL.
+        $frontendUrl = rtrim((string) config('app.frontend_url', 'http://localhost:5174'), '/');
+        $code = Str::random(40);
+        $state = Str::random(32);
 
-        // Redirect ke frontend dashboard dengan token di URL fragment
-        // (Cara aman: gunakan short-lived code, tapi untuk simplisitas kita pakai token langsung)
-        $frontendUrl = config('app.frontend_url', 'http://localhost:5174');
+        Cache::put('auth:handoff:'.$code, [
+            'admin_id' => (string) $admin->_id,
+            'audience' => 'dashboard',
+            'state' => $state,
+        ], now()->addSeconds(60));
 
-        return redirect("{$frontendUrl}/auth/callback?token={$token}&type=Bearer");
+        return redirect("{$frontendUrl}/auth/callback?code={$code}&state={$state}");
     }
 
     /**

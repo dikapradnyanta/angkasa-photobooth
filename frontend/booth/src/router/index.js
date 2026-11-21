@@ -1,12 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import KioskView from '@/views/KioskView.vue'
 import MobileEditorView from '@/views/MobileEditorView.vue'
+import NotFoundView from '@/views/NotFoundView.vue'
+import AuthHandoffView from '@/views/AuthHandoffView.vue'
 
 const routes = [
   { path: '/', name: 'kiosk', component: KioskView },
   { path: '/kiosk', redirect: '/' },
   { path: '/editor', name: 'mobile-editor', component: MobileEditorView },
-  { path: '/:pathMatch(.*)*', redirect: '/' }
+  { path: '/auth/handoff', name: 'auth-handoff', component: AuthHandoffView },
+  { path: '/:pathMatch(.*)*', name: 'booth-not-found', component: NotFoundView }
 ]
 
 const router = createRouter({
@@ -21,6 +24,21 @@ const router = createRouter({
     }
     return { top: 0, behavior: 'smooth' }
   }
+})
+
+router.beforeEach((to) => {
+  if (to.name === 'booth-not-found') return true
+
+  if (to.name === 'kiosk' && !localStorage.getItem('angkasa_booth_token')) {
+    return { name: 'booth-not-found' }
+  }
+
+  if (to.name === 'mobile-editor') {
+    const token = typeof to.query.share_token === 'string' ? to.query.share_token.trim() : ''
+    if (!token) return { name: 'booth-not-found' }
+  }
+
+  return true
 })
 
 export default router

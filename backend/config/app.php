@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'frontend_url' => env('APP_FRONTEND_URL', 'http://localhost:5174'),
+    'booth_url' => env('BOOTH_URL', 'http://localhost:5173'),
+    'decoration_url' => env('DECORATION_URL', 'http://localhost:5175'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

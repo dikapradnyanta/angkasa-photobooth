@@ -114,19 +114,6 @@ export async function fetchPresets() {
   return presets.value
 }
 
-export async function fetchSessions(params = {}) {
-  const response = await boothApi.getSessions(params)
-  const data = Array.isArray(response?.data) ? response.data : []
-  sessions.value = data.map(mapSession)
-  sessionMeta.value = response?.meta || sessionMeta.value
-  return sessions.value
-}
-
-export async function fetchSessionDetail(id) {
-  const response = await boothApi.getSession(id)
-  return response?.data || null
-}
-
 export async function fetchBoothStatus() {
   const response = await boothApi.getBooth()
   kioskStatus.value = mapBooth(response?.data || {})

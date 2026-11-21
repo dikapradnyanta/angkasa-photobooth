@@ -1,0 +1,126 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\AdminUser;
+use App\Models\Session;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\RefreshMongoDatabase;
+use Tests\TestCase;
+
+#[Group('handoff')]
+#[Group('payment')]
+class ClientHandoffFlowTest extends TestCase
+{
+    use RefreshMongoDatabase;
+
+    #[Test]
+    public function handoff_code_can_only_be_exchanged_once_and_returns_scoped_token(): void
+    {
+        $admin = AdminUser::factory()->create([
+            'password' => Hash::make('password'),
+        ]);
+
+        Sanctum::actingAs($admin, ['admin']);
+
+        $create = $this->postJson('/api/admin/auth/handoff', [
+            'audience' => 'booth',
+            'state' => 'state-abc',
+        ])->assertCreated();
+
+        $payload = [
+            'code' => $create->json('data.code'),
+            'state' => 'state-abc',
+            'audience' => 'booth',
+        ];
+
+        $exchange = $this->withHeaders(['Origin' => config('app.booth_url')])
+            ->postJson('/api/auth/handoff/exchange', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.abilities.0', 'booth');
+
+        $token = $exchange->json('data.token');
+
+        $this->withToken($token)
+            ->getJson('/api/booth/presets')
+            ->assertOk();
+
+        $this->withToken($token)
+            ->getJson('/api/admin/sessions')
+            ->assertStatus(403);
+
+        $this->withHeaders(['Origin' => config('app.booth_url')])
+            ->postJson('/api/auth/handoff/exchange', $payload)
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'HANDOFF_INVALID');
+    }
+
+    #[Test]
+    public function client_can_charge_and_confirm_payment_with_share_token(): void
+    {
+        config(['services.midtrans.simulate' => true]);
+
+        $session = Session::factory()->active()->create([
+            'amount_idr' => 50000,
+            'share_token' => 'client-token-1234567890abcdef',
+        ]);
+
+        $headers = ['X-Client-Token' => $session->share_token];
+
+        $charge = $this->withHeaders($headers)
+            ->postJson('/api/client/payments/charge', ['method' => 'QRIS'])
+            ->assertCreated()
+            ->assertJsonPath('data.amount_idr', 50000)
+            ->assertJsonPath('data.is_paid', false);
+
+        $this->assertNotNull($charge->json('data.invoice_ref'));
+
+        $this->withHeaders($headers)
+            ->postJson('/api/client/payments/confirm', [])
+            ->assertOk()
+            ->assertJsonPath('data.is_paid', true);
+
+        $this->assertDatabaseHas('payments', [
+            'session_id' => (string) $session->_id,
+            'status' => 'PAID',
+        ]);
+
+        $session->refresh();
+        $this->assertSame('DONE', $session->status);
+        $this->assertNotNull($session->share_link_expires_at);
+    }
+
+    #[Test]
+    public function client_session_can_store_photos_and_decoration(): void
+    {
+        $session = Session::factory()->active()->create([
+            'share_token' => 'client-token-decor-1234567890',
+        ]);
+
+        $headers = ['X-Client-Token' => $session->share_token];
+
+        $this->withHeaders($headers)
+            ->patchJson('/api/client/session/photos', [
+                'photos' => ['data:image/jpeg;base64,AAA'],
+                'themeId' => 'T01',
+                'frameColor' => '#ffffff',
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Foto berhasil disimpan ke sesi.');
+
+        $this->withHeaders($headers)
+            ->patchJson('/api/client/session/decoration', [
+                'decoration_data' => ['stickers' => ['✨']],
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Dekorasi berhasil disimpan.');
+
+        $session->refresh();
+        $this->assertSame('DECORATING', $session->status);
+        $this->assertCount(1, $session->photos);
+        $this->assertSame(['stickers' => ['✨']], $session->decoration_data);
+    }
+}

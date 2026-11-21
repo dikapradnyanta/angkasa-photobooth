@@ -26,13 +26,14 @@
       <!-- Right CTAs -->
       <div class="flex items-center gap-3">
         <!-- Live Terminal Kiosk Mode -->
-        <router-link
-          to="/kiosk"
+        <button
+          type="button"
+          @click="openBooth()"
           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-secondary to-primary-container text-on-primary text-xs font-semibold shadow-soft-md hover:shadow-soft-lg hover:scale-[1.02] transition-all"
         >
           <span class="material-symbols-outlined text-[18px]">photo_camera</span>
           <span>Layar Kiosk Booth</span>
-        </router-link>
+        </button>
 
         <!-- Admin Portal Icon Button -->
         <router-link
@@ -50,6 +51,7 @@
 <script setup>
 import { useRouter, useRoute } from 'vue-router'
 import { activeLandingTab } from '@/composables/usePhotobooth'
+import { openBooth } from '@/api/authHandoff'
 
 const router = useRouter()
 const route = useRoute()

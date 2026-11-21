@@ -163,6 +163,29 @@ class Session extends MongoModel
         };
     }
 
+    /**
+     * Maju bertahap ke status target mengikuti alur normal sesi.
+     * Transisi ilegal diabaikan agar tidak menggagalkan operasi client.
+     */
+    public function advanceTo(string $target): void
+    {
+        $flow = ['ACTIVE', 'CAPTURING', 'DECORATING', 'DONE'];
+        $currentIndex = array_search($this->status, $flow, true);
+        $targetIndex = array_search($target, $flow, true);
+
+        if ($currentIndex === false || $targetIndex === false || $targetIndex <= $currentIndex) {
+            return;
+        }
+
+        for ($index = $currentIndex + 1; $index <= $targetIndex; $index++) {
+            $nextStatus = $flow[$index];
+
+            if ($this->canTransitionTo($nextStatus)) {
+                $this->transitionTo($nextStatus);
+            }
+        }
+    }
+
     /** Jumlah foto yang sudah diambil */
     public function photoCount(): int
     {

@@ -524,7 +524,7 @@
 
         <!-- Actions -->
         <div class="space-y-2">
-          <button @click="screen = 'payment'" class="btn-primary w-full">
+          <button @click="startPayment" class="btn-primary w-full">
             <span class="material-symbols-outlined text-[18px]">payment</span>
             <span>Lanjut ke Pembayaran</span>
           </button>
@@ -569,7 +569,7 @@
           <div class="space-y-2 text-xs mb-4">
             <div class="flex justify-between">
               <span class="text-on-surface-variant">{{ sessionPackage }}</span>
-              <span class="text-primary font-semibold">Rp 50.000</span>
+              <span class="text-primary font-semibold">{{ formatRupiah(paymentData?.amount_idr || 50000) }}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-on-surface-variant">Biaya Dekorasi Digital</span>
@@ -579,7 +579,7 @@
 
           <div class="flex justify-between items-center pt-3 border-t border-surface-container-high/50">
             <span class="text-sm font-bold text-primary">Total</span>
-            <span class="text-lg font-bold text-secondary">Rp 50.000</span>
+            <span class="text-lg font-bold text-secondary">{{ formatRupiah(paymentData?.amount_idr || 50000) }}</span>
           </div>
         </div>
 
@@ -591,10 +591,12 @@
           </div>
           <div class="p-3 bg-white rounded-2xl inline-block mb-3 border border-surface-container-high/70">
             <img
-              src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=00020101021226680016ID.CO.QRIS.WWW01189360099900000000005204581253033605802ID5918ANGKASA+PHOTOBOOTH6012JAKARTA6304"
+              v-if="paymentQrUrl"
+              :src="paymentQrUrl"
               alt="QRIS"
               class="w-44 h-44"
             />
+            <span v-else class="text-xs text-on-surface-variant">Menyiapkan tagihan…</span>
           </div>
           <p class="text-[10px] text-on-surface-variant">Gunakan GoPay, OVO, Dana, ShopeePay,<br/>atau Mobile Banking apa saja</p>
 
@@ -649,7 +651,7 @@
           </div>
           <div class="flex justify-between">
             <span class="text-on-surface-variant">Total Dibayar</span>
-            <span class="text-emerald-700 font-bold">Rp 50.000</span>
+            <span class="text-emerald-700 font-bold">{{ formatRupiah(paymentData?.amount_idr || 50000) }}</span>
           </div>
           <div class="flex justify-between">
             <span class="text-on-surface-variant">Waktu</span>
@@ -703,13 +705,20 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { boothApi } from '@/api/boothApi'
-import { fetchSessionDetail } from '@/composables/usePhotobooth'
+import { clientApi } from '@/api/clientApi'
+import { formatRupiah } from '@/composables/usePhotobooth'
 
 const route = useRoute()
 
-const sessionId = computed(() => route.query.session || 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase())
+const sessionToken = computed(() => typeof route.query.share_token === 'string' ? route.query.share_token.trim() : '')
+const sessionId = ref('')
 const sessionPackage = ref(route.query.package || 'Paket Standard')
+const paymentData = ref(null)
+const paymentQrUrl = computed(() => {
+  const value = paymentData.value?.qr_string || paymentData.value?.qr_url || paymentData.value?.invoice_ref
+  if (!value) return ''
+  return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(value)}`
+})
 
 // Screen flow
 const screen = ref('welcome') // welcome → privacy → editor → preview → payment → success
@@ -739,19 +748,20 @@ function mapPhotoUrls(items) {
 }
 
 async function loadSessionPhotos() {
-  if (!sessionId.value) return
-  const id = sessionId.value
-  const [detailResult, syncedResult] = await Promise.allSettled([
-    fetchSessionDetail(id),
-    boothApi.getSessionPhotos(id)
-  ])
+  if (!sessionToken.value) return
 
-  const detail = detailResult.status === 'fulfilled' ? detailResult.value : null
-  const synced = syncedResult.status === 'fulfilled' ? syncedResult.value?.data : null
-  photos.value = mapPhotoUrls(detail?.photos?.length ? detail.photos : synced?.photos)
+  const response = await clientApi.getSession(sessionToken.value)
+  const detail = response?.data || null
+  sessionId.value = detail?.session_number
+    ? `ANGKASA-${String(detail.session_number).padStart(4, '0')}`
+    : detail?._id || sessionToken.value.slice(0, 8).toUpperCase()
+  photos.value = mapPhotoUrls(detail?.photos)
 
   if (detail?.preset_snapshot?.name && !route.query.package) {
     sessionPackage.value = detail.preset_snapshot.name
+  }
+  if (detail?.decoration_data?.frameColor && !route.query.frameColor) {
+    selectedFrame.value = detail.decoration_data.frameColor
   }
 }
 
@@ -935,7 +945,47 @@ let printInterval = null
 
 const currentTime = ref(new Date().toLocaleString('id-ID'))
 
-function confirmPayment() {
+async function startPayment() {
+  if (!sessionToken.value) {
+    alert('Sesi tidak ditemukan. Buka kembali tautan dari kiosk.')
+    return
+  }
+
+  try {
+    await clientApi.saveDecoration(sessionToken.value, {
+      themeId: route.query.themeId,
+      frameColor: selectedFrame.value,
+      filter: selectedFilter.value,
+      text: textOnPhoto.value,
+      pattern: selectedPattern.value,
+      stickers: placedStickers.value,
+      photos: photos.value
+    })
+
+    const response = await clientApi.charge(sessionToken.value, 'QRIS')
+    paymentData.value = response?.data || null
+    paymentSeconds.value = 5 * 60
+    screen.value = 'payment'
+  } catch (e) {
+    console.warn('Failed to start payment:', e)
+    alert(e?.message || 'Gagal membuat tagihan. Coba lagi.')
+  }
+}
+
+async function confirmPayment() {
+  if (!sessionToken.value) {
+    alert('Sesi tidak ditemukan. Buka kembali tautan dari kiosk.')
+    return
+  }
+
+  try {
+    await clientApi.confirmPayment(sessionToken.value)
+  } catch (e) {
+    console.warn('Failed to confirm payment:', e)
+    alert(e?.message || 'Gagal mengonfirmasi pembayaran.')
+    return
+  }
+
   screen.value = 'success'
   printProgress.value = 10
   printInterval = setInterval(() => {
