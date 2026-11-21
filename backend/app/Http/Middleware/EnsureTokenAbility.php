@@ -32,7 +32,13 @@ class EnsureTokenAbility
 
         $tokenAbilities = $token->abilities ?? [];
 
-        if (! in_array('*', $tokenAbilities, true) && empty(array_intersect($abilities, $tokenAbilities))) {
+        if ($tokenAbilities !== [] && ! in_array('*', $tokenAbilities, true)) {
+            foreach ($abilities as $ability) {
+                if ($token->can($ability)) {
+                    return $next($request);
+                }
+            }
+
             return response()->json([
                 'error' => [
                     'code' => 'INSUFFICIENT_ABILITY',
