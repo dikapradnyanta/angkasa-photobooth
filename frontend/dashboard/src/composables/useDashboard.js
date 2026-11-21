@@ -26,6 +26,7 @@ const _chart      = ref(null)        // { series, trend_summary }
 const _topPresets = ref([])          // array preset terpopuler
 const _sessions   = ref([])          // array sesi terkini (5 teratas)
 const _loadedAt   = ref(null)        // timestamp load terakhir
+const _isRefreshing = ref(false)
 
 let _pollingTimer = null
 
@@ -50,8 +51,12 @@ function _mapApiSessionsToLocal(apiSessions) {
 
 // ─── Load & Refresh ───────────────────────────────────────────────────────────
 async function loadDashboard(range = 'Harian') {
-  _uiState.value = 'loading'
+  const firstLoad = !_loadedAt.value
+  if (firstLoad) {
+    _uiState.value = 'loading'
+  }
   _errorMsg.value = ''
+  _isRefreshing.value = true
 
   try {
     // Fetch summary + chart + top_presets secara paralel dengan sessions
@@ -86,7 +91,11 @@ async function loadDashboard(range = 'Harian') {
   } catch (err) {
     console.error('[useDashboard] Gagal memuat data dashboard:', err)
     _errorMsg.value = err.message || 'Terjadi kesalahan saat menghubungi server.'
-    _uiState.value  = 'error'
+    if (firstLoad) {
+      _uiState.value = 'error'
+    }
+  } finally {
+    _isRefreshing.value = false
   }
 }
 
@@ -154,6 +163,7 @@ export function useDashboard() {
     uiState:          _uiState,
     errorMsg:         _errorMsg,
     loadedAt:         _loadedAt,
+    isRefreshing:     _isRefreshing,
     isLoading:        computed(() => _uiState.value === 'loading'),
 
     // Data widgets
