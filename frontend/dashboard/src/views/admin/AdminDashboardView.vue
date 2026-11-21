@@ -5,8 +5,9 @@
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-surface-container-high/60">
       <!-- Auto-refresh badge -->
       <div class="flex items-center gap-2 text-[11px] text-on-surface-variant">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
-        <span>Auto-refresh setiap 60 detik</span>
+        <span v-if="isRefreshing" class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
+        <span v-else class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
+        <span>{{ isRefreshing ? 'Menyinkronkan data…' : 'Auto-refresh setiap 60 detik' }}</span>
         <span v-if="loadedAtLabel" class="text-[10px] opacity-60">· Terakhir: {{ loadedAtLabel }}</span>
       </div>
 
@@ -581,7 +582,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import {
@@ -613,12 +614,9 @@ const {
   peakHour,
   selectedRange,
   loadedAt,
+  isRefreshing,
   reload,
 } = useDashboard()
-
-onMounted(() => {
-  loadBoothStatus()
-})
 
 const loadedAtLabel = computed(() => {
   if (!loadedAt.value) return ''

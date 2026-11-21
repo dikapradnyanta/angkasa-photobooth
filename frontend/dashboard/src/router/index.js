@@ -47,7 +47,7 @@ function isAdminPath(path) {
   return path === '/admin' || path.startsWith('/admin/')
 }
 
-router.beforeEach(async (to, from, next) => {
+router.beforeEach((to, from, next) => {
   const isPublic = Boolean(to.name && publicRouteNames.has(to.name))
 
   if (!isPublic && !adminAuth.value.isAuthenticated) {
@@ -63,13 +63,11 @@ router.beforeEach(async (to, from, next) => {
   }
 
   if (isAdminPath(to.path) && !adminAuth.value.profileLoaded) {
-    try {
-      await fetchAdminProfile()
-    } catch {
+    fetchAdminProfile().catch(() => {
       clearAdminProfile()
       localStorage.removeItem('angkasa_admin_token')
-      return next({ name: 'admin-login', query: { redirect: to.fullPath } })
-    }
+      router.replace({ name: 'admin-login', query: { redirect: to.fullPath } })
+    })
   }
   next()
 })
