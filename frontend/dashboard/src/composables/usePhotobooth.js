@@ -40,6 +40,7 @@ export async function fetchAdminProfile() {
     avatar: profile.avatar || null,
     isActive: profile.is_active ?? false
   }
+  adminAuth.value.isAuthenticated = true
   adminAuth.value.profileLoaded = true
   return adminAuth.value.user
 }

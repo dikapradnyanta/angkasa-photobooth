@@ -10,14 +10,14 @@
       <p class="text-[10px] font-bold uppercase tracking-widest text-secondary mb-2">Error 404</p>
       <h1 class="text-2xl font-light text-primary tracking-tight mb-2">Halaman Kiosk Tidak Ditemukan</h1>
       <p class="text-xs text-on-surface-variant leading-relaxed mb-7">
-        Path yang kamu buka tidak tersedia di aplikasi kiosk. Kembali ke layar siaga untuk memulai sesi baru.
+        Halaman yang kamu buka tidak tersedia. Kembali ke halaman utama untuk memulai sesi baru.
       </p>
       <router-link
         to="/"
         class="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-[1.01] transition-all"
       >
         <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-        <span>Kembali ke Kiosk</span>
+        <span>Kembali ke Halaman Utama</span>
       </router-link>
     </div>
   </div>

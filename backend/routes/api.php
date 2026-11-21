@@ -63,6 +63,9 @@ Route::prefix('auth')->middleware('throttle:login')->group(function () {
     // POST /api/auth/login — login admin, return Sanctum token
     Route::post('/login', [AdminLoginController::class, 'login']);
 
+    // POST /api/auth/logout — logout, revoke token aktif (butuh auth)
+    Route::middleware('auth:sanctum')->post('/logout', [AdminLoginController::class, 'logout']);
+
     // ── Google OAuth ──────────────────────────────────────────────
     // GET  /api/auth/google/redirect — redirect ke halaman consent Google
     Route::get('/google/redirect', [GoogleAuthController::class, 'redirect'])
@@ -101,11 +104,11 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
         return response()->json(['data' => $request->user()->toProfileArray()]);
     });
 
+    // POST /api/admin/logout — alias backward-compatible
+    Route::post('/logout', [AdminLoginController::class, 'logout']);
+
     // Buat kode handoff sekali pakai untuk app lain
     Route::post('/auth/handoff', [AuthHandoffController::class, 'create']);
-
-    // POST /api/admin/logout
-    Route::post('/logout', [AdminLoginController::class, 'logout']);
 
     // ── Sessions management ──────────────────────────────────────
     // Route::apiResource('sessions', SessionController::class);
