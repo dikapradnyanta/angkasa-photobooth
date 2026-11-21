@@ -47,13 +47,19 @@ class ClientHandoffFlowTest extends TestCase
 
         $token = $exchange->json('data.token');
 
+        auth()->forgetGuards();
+
         $this->withToken($token)
             ->getJson('/api/booth/presets')
             ->assertOk();
 
+        auth()->forgetGuards();
+
         $this->withToken($token)
             ->getJson('/api/admin/sessions')
             ->assertStatus(403);
+
+        auth()->forgetGuards();
 
         $this->withHeaders(['Origin' => config('app.booth_url')])
             ->postJson('/api/auth/handoff/exchange', $payload)
