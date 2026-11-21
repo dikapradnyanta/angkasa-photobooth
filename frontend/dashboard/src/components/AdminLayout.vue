@@ -183,7 +183,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   adminAuth,
@@ -215,12 +215,13 @@ const profileInitials = computed(() => {
   return name.split(' ').filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || '-'
 })
 
+const showNotifications = ref(false)
+const notifications = ref([])
 const autoRefreshSeconds = ref(60)
 let refreshTimer = null
 
 async function refreshData() {
   await loadBoothStatus()
-  await loadNotifications()
 }
 
 onMounted(() => {
@@ -238,9 +239,6 @@ onMounted(() => {
 onUnmounted(() => {
   if (refreshTimer) clearInterval(refreshTimer)
 })
-
-const showNotifications = ref(false)
-const notifications = ref([])
 
 async function loadNotifications() {
   try {
@@ -274,6 +272,12 @@ async function loadNotifications() {
     notifications.value = []
   }
 }
+
+watch(showNotifications, (open) => {
+  if (open) {
+    loadNotifications()
+  }
+})
 
 const unreadCount = computed(() => notifications.value.filter(n => !n.read).length)
 
