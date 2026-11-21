@@ -104,6 +104,9 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
         return response()->json(['data' => $request->user()->toProfileArray()]);
     });
 
+    // POST /api/admin/logout — alias backward-compatible
+    Route::post('/logout', [AdminLoginController::class, 'logout']);
+
     // Buat kode handoff sekali pakai untuk app lain
     Route::post('/auth/handoff', [AuthHandoffController::class, 'create']);
 
