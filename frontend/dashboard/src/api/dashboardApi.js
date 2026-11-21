@@ -92,8 +92,11 @@ export const dashboardApi = {
     return request(`/dashboard?range=${encodeURIComponent(range)}`)
   },
 
-  getSessions({ page = 1, limit = 10, search = '', status = 'Semua' } = {}) {
-    const query = new URLSearchParams({ page, limit, search, status }).toString()
+  getSessions({ page = 1, limit = 10, search = '', status = 'Semua', from = '', to = '' } = {}) {
+    const params = { page, limit, search, status }
+    if (from) params.from = from
+    if (to) params.to = to
+    const query = new URLSearchParams(params).toString()
     return request(`/sessions?${query}`)
   },
 
