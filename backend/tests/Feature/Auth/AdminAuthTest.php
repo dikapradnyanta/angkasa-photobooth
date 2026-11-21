@@ -202,6 +202,7 @@ class AdminAuthTest extends TestCase
     public function google_redirect_returns_302_to_google_oauth(): void
     {
         $mockProvider = Mockery::mock('Laravel\Socialite\Contracts\Provider');
+        $mockProvider->shouldReceive('stateless')->once()->andReturnSelf();
         $mockProvider->shouldReceive('scopes')->andReturnSelf();
         $mockProvider->shouldReceive('redirect')->andReturn(
             redirect('https://accounts.google.com/o/oauth2/auth?client_id=test')
