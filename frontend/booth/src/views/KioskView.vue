@@ -31,14 +31,26 @@
         </div>
 
         <!-- Exit to Landing -->
-        <router-link
-          to="/"
+        <a
+          :href="dashboardUrl"
           class="px-4 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors border border-surface-container-high/60"
         >
           Keluar Kiosk
-        </router-link>
+        </a>
       </div>
     </header>
+
+    <div
+      v-if="authRequired"
+      class="mx-8 mt-4 z-20 flex flex-col items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-6 py-4 text-center"
+    >
+      <p class="text-xs font-semibold text-amber-800">
+        Sesi kiosk belum terhubung. Buka kiosk dari dashboard agar kredensial booth tersedia.
+      </p>
+      <a :href="dashboardUrl" class="px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-bold">
+        Buka Dashboard
+      </a>
+    </div>
 
     <!-- Main Kiosk Body -->
     <main class="flex-1 w-full max-w-6xl mx-auto px-6 py-8 flex flex-col justify-center items-center relative z-10">
@@ -504,7 +516,7 @@
             </div>
 
             <button
-              @click="stage = 'payment'"
+              @click="startPayment"
               class="w-full py-4 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:shadow-soft-lg hover:scale-101 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Lanjut ke Pembayaran QRIS</span>
@@ -534,7 +546,8 @@
 
           <!-- Dynamic QRIS code -->
           <div class="p-4 bg-white rounded-2xl border border-surface-container-high shadow-soft-sm inline-block mb-4">
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=00020101021226680016ID.CO.QRIS.WWW01189360099900000000005204581253033605802ID5918ANGKASA+PHOTOBOOTH6012JAKARTA6304" alt="QRIS Angkasa" class="w-52 h-52 mx-auto" />
+            <img v-if="paymentQrUrl" :src="paymentQrUrl" alt="QRIS Angkasa" class="w-52 h-52 mx-auto" />
+            <span v-else class="text-xs text-on-surface-variant">Menyiapkan tagihan…</span>
           </div>
 
           <div class="flex items-center justify-center gap-2 text-xs font-semibold text-secondary">
@@ -639,14 +652,15 @@
             <span>Cetak Ulang Fisik (Ctrl+P)</span>
           </button>
 
-          <router-link
-            :to="'/share/' + sessionCode"
+          <a
+            :href="shareUrl"
             target="_blank"
+            rel="noopener"
             class="px-6 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-primary transition-colors flex items-center gap-2 cursor-pointer"
           >
             <span class="material-symbols-outlined text-[16px]">cloud_download</span>
             <span>Buka Cloud Download</span>
-          </router-link>
+          </a>
         </div>
 
         <button
@@ -665,6 +679,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { presets, kioskStatus, fetchPresets, fetchBoothStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
 import { boothApi } from '@/api/boothApi'
+import { clientApi } from '@/api/clientApi'
 
 const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor, payment, print-success
 
@@ -675,8 +690,17 @@ const boothLabel = computed(() => {
   return [name, location].filter(Boolean).join(' • ')
 })
 
-// Dynamic mobile editor URL — uses the actual network IP so phones scanning QR can open it
-const sessionCode = ref('ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase())
+// Sesi dibuat oleh backend; QR memakai share_token yang dikembalikan API.
+const sessionToken = ref('')
+const sessionNumber = ref(null)
+const sessionCode = computed(() => sessionNumber.value ? `ANGKASA-${String(sessionNumber.value).padStart(4, '0')}` : 'ANGKASA--')
+const paymentData = ref(null)
+const authRequired = ref(false)
+const paymentQrUrl = computed(() => {
+  const value = paymentData.value?.qr_string || paymentData.value?.qr_url || paymentData.value?.invoice_ref
+  if (!value) return ''
+  return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(value)}`
+})
 const networkHost = computed(() => {
   const hostname = window.location.hostname
   // Always force port 5173 for local/LAN IPs so phones scanning QR
@@ -689,9 +713,23 @@ const networkHost = computed(() => {
   return window.location.host
 })
 const mobileEditorUrl = computed(() => {
-  return `http://${networkHost.value}/editor?session=${sessionCode.value}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&themeId=${encodeURIComponent(selectedThemeTemplate.value?.id || 'T01')}&frameColor=${encodeURIComponent(selectedFrameColor.value)}`
+  if (!sessionToken.value) return ''
+  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&themeId=${encodeURIComponent(selectedThemeTemplate.value?.id || 'T01')}&frameColor=${encodeURIComponent(selectedFrameColor.value)}`
 })
+const decorationOrigin = computed(() => {
+  const configured = import.meta.env.VITE_DECORATION_URL
+  if (configured) return configured.replace(/\/$/, '')
+  return `http://${networkHost.value.replace(/:\d+$/, ':5175')}`
+})
+const shareUrl = computed(() => sessionToken.value ? `${decorationOrigin.value}/share/${sessionToken.value}` : '#')
+const dashboardOrigin = computed(() => {
+  const configured = import.meta.env.VITE_DASHBOARD_URL
+  if (configured) return configured.replace(/\/$/, '')
+  return `http://${networkHost.value.replace(/:\d+$/, ':5174')}`
+})
+const dashboardUrl = computed(() => `${dashboardOrigin.value}/`)
 const mobileEditorQR = computed(() => {
+  if (!mobileEditorUrl.value) return ''
   return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(mobileEditorUrl.value)}`
 })
 const selectedPreset = ref(null)
@@ -920,15 +958,21 @@ function triggerShutterFlash() {
         showToast('Semua pose berhasil diambil!')
 
         try {
-          await boothApi.syncSessionPhotos(sessionCode.value, {
-            sessionId: sessionCode.value,
-            preset: selectedPreset.value?.name,
-            themeId: selectedThemeTemplate.value?.id,
-            frameColor: selectedFrameColor.value,
-            photos: capturedPhotos.value
-          })
+          const response = await boothApi.createSession(selectedPreset.value.id)
+          sessionToken.value = response?.data?.share_token || ''
+          sessionNumber.value = response?.data?.session_number ?? null
+
+          if (sessionToken.value) {
+            await clientApi.savePhotos(sessionToken.value, {
+              preset: selectedPreset.value?.name,
+              themeId: selectedThemeTemplate.value?.id,
+              frameColor: selectedFrameColor.value,
+              photos: capturedPhotos.value
+            })
+          }
         } catch (e) {
-          console.warn('Failed to sync session photos to API:', e)
+          console.warn('Failed to create/sync session:', e)
+          showToast('Sesi tersimpan lokal, tapi gagal sinkron ke server.', 'error')
         }
       }, 1200)
     }
@@ -950,7 +994,43 @@ function applySticker(emoji) {
 
 const printRequestedAt = ref(null)
 
-function simulatePaymentSuccess() {
+async function startPayment() {
+  if (!sessionToken.value) {
+    showToast('Sesi belum dibuat di server. Ulangi pengambilan foto.', 'error')
+    return
+  }
+
+  try {
+    await clientApi.saveDecoration(sessionToken.value, {
+      themeId: selectedThemeTemplate.value?.id,
+      frameColor: selectedFrameColor.value,
+      stickers: appliedStickers.value,
+      photos: capturedPhotos.value
+    })
+
+    const response = await clientApi.charge(sessionToken.value, 'QRIS')
+    paymentData.value = response?.data || null
+    stage.value = 'payment'
+  } catch (e) {
+    console.warn('Failed to start payment:', e)
+    showToast(e?.message || 'Gagal membuat tagihan. Coba lagi.', 'error')
+  }
+}
+
+async function simulatePaymentSuccess() {
+  if (!sessionToken.value) {
+    showToast('Sesi tidak ditemukan. Ulangi dari awal.', 'error')
+    return
+  }
+
+  try {
+    await clientApi.confirmPayment(sessionToken.value)
+  } catch (e) {
+    console.warn('Failed to confirm payment:', e)
+    showToast(e?.message || 'Gagal mengonfirmasi pembayaran.', 'error')
+    return
+  }
+
   stage.value = 'print-success'
   printProgress.value = 10
   showToast('Pembayaran berhasil diverifikasi!')
@@ -997,25 +1077,25 @@ function downloadCapturedStrip() {
   }
 }
 
-function finishSession() {
+function resetSession() {
   stopWebcam()
   stage.value = 'idle'
   printProgress.value = 0
   printRequestedAt.value = null
   capturedPhotos.value = []
   currentPose.value = 1
-  sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
+  sessionToken.value = ''
+  sessionNumber.value = null
+  paymentData.value = null
+}
+
+function finishSession() {
+  resetSession()
 }
 
 function finishAndFreeBooth() {
   const currentCode = sessionCode.value
-  stopWebcam()
-  stage.value = 'idle'
-  printProgress.value = 0
-  printRequestedAt.value = null
-  capturedPhotos.value = []
-  currentPose.value = 1
-  sessionCode.value = 'ANGKASA-' + Math.random().toString(36).substr(2, 6).toUpperCase()
+  resetSession()
   showToast(`Sesi ${currentCode} tersimpan! Bilik kamera siap untuk antrean berikutnya. Silakan lanjutkan menghias di HP atau ke kasir.`, 'success', 6000)
 }
 
@@ -1025,6 +1105,12 @@ function retakePhotos() {
 }
 
 async function loadKioskData() {
+  const hasBoothToken = Boolean(localStorage.getItem('angkasa_booth_token'))
+  if (!hasBoothToken) {
+    authRequired.value = true
+    return
+  }
+
   try {
     const list = await fetchPresets()
     if (!selectedPreset.value && list.length) {

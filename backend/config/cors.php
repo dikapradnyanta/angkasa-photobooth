@@ -9,9 +9,9 @@ return [
     |
     | Konfigurasi CORS resmi untuk menghubungkan:
     |   - Booth Web App (Vite port 5173 / custom)
-    |   - Decoration Client PWA (Vite port 5174 / custom)
-    |   - Admin Dashboard (Vite port 5175 / port 3000 / custom)
-     |   - Staging & Production domain (angkasa.digital)
+|   - Decoration Client PWA (Vite port 5175 / custom)
+|   - Admin Dashboard (Vite port 5174 / port 3000 / custom)
+|   - Staging & Production domain (angkasa.digital)
     |
     */
 

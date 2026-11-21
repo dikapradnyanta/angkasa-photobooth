@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AssetController;
+use App\Http\Controllers\Admin\AuthHandoffController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\LiveStatusController;
 use App\Http\Controllers\Admin\PaymentController;
@@ -12,8 +13,12 @@ use App\Http\Controllers\Admin\TopPresetsController;
 use App\Http\Controllers\Admin\TrendController;
 use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\HandoffController;
+use App\Http\Controllers\Booth\BoothController;
 use App\Http\Controllers\Client\ClientDecorationController;
 use App\Http\Controllers\Client\ClientInvoiceController;
+use App\Http\Controllers\Client\ClientPaymentController;
+use App\Http\Controllers\Client\ClientSessionController;
 use App\Http\Controllers\Contract\DashboardController as ContractDashboardController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\Webhook\MidtransWebhookController;
@@ -67,6 +72,9 @@ Route::prefix('auth')->middleware('throttle:login')->group(function () {
     Route::get('/google/callback', [GoogleAuthController::class, 'callback'])
         ->name('auth.google.callback');
 
+    // Tukar kode handoff sekali pakai menjadi token (dashboard/booth/decoration)
+    Route::post('/handoff/exchange', [HandoffController::class, 'exchange']);
+
     // ── GET /api/auth/me — profil admin (butuh auth) ──────────────
     Route::middleware('auth:sanctum')->get('/me', [GoogleAuthController::class, 'me']);
 });
@@ -85,13 +93,16 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'role.admin'])->group(function 
     Route::get('booths/me', [ContractDashboardController::class, 'booth']);
 });
 
-// ─── Admin Routes (auth:sanctum + role.admin) ─────────────────────────────────
-Route::middleware(['auth:sanctum', 'role.admin'])->prefix('admin')->group(function () {
+// ─── Admin Routes (auth:sanctum + role.admin + ability) ───────────────────────
+Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin'])->prefix('admin')->group(function () {
 
     // Profil admin (alias dari /auth/me, untuk backward compat)
     Route::get('/me', function (Request $request) {
         return response()->json(['data' => $request->user()->toProfileArray()]);
     });
+
+    // Buat kode handoff sekali pakai untuk app lain
+    Route::post('/auth/handoff', [AuthHandoffController::class, 'create']);
 
     // POST /api/admin/logout
     Route::post('/logout', [AdminLoginController::class, 'logout']);
@@ -160,17 +171,26 @@ Route::middleware(['auth:sanctum', 'role.admin'])->prefix('admin')->group(functi
     Route::post('invoices/{id}/cancel', [InvoiceController::class, 'cancel'])->middleware('idempotency');
 });
 
+// ─── Booth Routes (token handoff dengan ability 'booth') ──────────────────────
+Route::prefix('booth')->middleware(['auth:sanctum', 'role.admin', 'token.ability:booth'])->group(function () {
+    Route::get('/presets', [BoothController::class, 'presets']);
+    Route::get('/me', [BoothController::class, 'me']);
+    Route::post('/sessions', [BoothController::class, 'storeSession'])->middleware('idempotency');
+});
+
 // ─── Client Routes (share_token — tanpa login) ────────────────────────────────
 // Diakses pengunjung via QR code. Hanya bisa mengakses sesi miliknya sendiri.
 // 401 jika token tidak ada, 403 jika token tidak valid, 410 jika sesi expired.
 Route::middleware(['throttle:client', 'client.token'])->prefix('client')->group(function () {
 
     // GET /api/client/session — info sesi dari share_token
-    Route::get('/session', function (Request $request) {
-        $session = $request->attributes->get('client_session');
+    Route::get('/session', [ClientSessionController::class, 'show']);
+    Route::patch('/session/photos', [ClientSessionController::class, 'savePhotos']);
 
-        return response()->json(['data' => $session]);
-    });
+    // Payment client — tetap memakai share_token yang sama
+    Route::post('/payments/charge', [ClientPaymentController::class, 'charge'])->middleware('idempotency');
+    Route::get('/payments/status', [ClientPaymentController::class, 'status']);
+    Route::post('/payments/confirm', [ClientPaymentController::class, 'confirm']);
 
     // Decoration
     Route::get('/session/decoration', [ClientDecorationController::class, 'show']);

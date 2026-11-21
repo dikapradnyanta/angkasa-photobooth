@@ -34,13 +34,13 @@
 
             <!-- Action Buttons -->
             <div class="flex flex-wrap items-center justify-center gap-4 mb-12">
-              <router-link
-                to="/kiosk"
+              <a
+                :href="boothUrl"
                 class="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary-container text-on-primary font-semibold text-xs shadow-soft-md hover:shadow-soft-xl hover:scale-[1.02] transition-all"
               >
                 <span>Mulai Sesi di Booth</span>
                 <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </router-link>
+              </a>
 
               <button
                 @click="switchTab('cara-kerja')"
@@ -250,13 +250,13 @@
                   </ul>
                 </div>
 
-                <router-link
-                  to="/kiosk"
+                <a
+                  :href="boothUrl"
                   class="w-full py-2.5 rounded-full text-center text-xs font-semibold transition-all"
                   :class="item.badge === 'Paling Populer' ? 'bg-primary-container text-on-primary hover:shadow-soft-md' : 'bg-surface-container-low hover:bg-surface-container text-primary border border-surface-container-high/60'"
                 >
                   Pilih di Kiosk
-                </router-link>
+                </a>
               </div>
             </div>
 
@@ -411,12 +411,12 @@
                 Kunjungi booth Angkasa di Grand Atrium atau rasakan simulasi layar photobooth di browser sekarang.
               </p>
               <div class="flex items-center justify-center gap-3">
-                <router-link
-                  to="/kiosk"
+                <a
+                  :href="boothUrl"
                   class="px-6 py-2.5 rounded-full bg-secondary text-on-secondary font-bold text-xs shadow-soft-md hover:bg-secondary/90 transition-all"
                 >
                   Buka Layar Kiosk Booth
-                </router-link>
+                </a>
                 <router-link
                   to="/admin/ringkasan"
                   class="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all"
@@ -470,6 +470,7 @@ import {
 
 const route = useRoute()
 const router = useRouter()
+const boothUrl = (import.meta.env.VITE_BOOTH_URL || 'http://localhost:5173').replace(/\/$/, '')
 
 const visiblePresets = computed(() => presets.value.filter(item => item.active))
 

@@ -129,6 +129,21 @@ const rememberMe = ref(true)
 const isLoading = ref(false)
 const isGoogleLoading = ref(false)
 
+if (route.query.error === 'google_callback_failed') {
+  showToast('Login Google gagal. Silakan coba lagi.', 'error')
+}
+
+function safeRedirect() {
+  const raw = route.query.redirect
+  if (typeof raw !== 'string' || !raw.startsWith('/admin/') || raw === '/admin/login') {
+    return '/admin/ringkasan'
+  }
+  if (router.resolve(raw).name === 'not-found') {
+    return '/admin/ringkasan'
+  }
+  return raw
+}
+
 async function handleLogin() {
   isLoading.value = true
   try {
@@ -145,7 +160,7 @@ async function handleLogin() {
       adminAuth.value.profileLoaded = Boolean(data.admin)
     }
     showToast(adminAuth.value.user?.name ? `Selamat datang kembali, ${adminAuth.value.user.name}!` : 'Login berhasil.')
-    router.push(typeof route.query.redirect === 'string' ? route.query.redirect : '/admin/ringkasan')
+    router.push(safeRedirect())
   } catch (err) {
     showToast(err.message || 'Login gagal. Silakan coba lagi.', 'error')
   } finally {

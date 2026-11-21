@@ -4,6 +4,7 @@ use App\Http\Middleware\CacheDashboardResponse;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureClientToken;
 use App\Http\Middleware\EnsureIdempotency;
+use App\Http\Middleware\EnsureTokenAbility;
 use App\Http\Middleware\SanitizeApiInput;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -32,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // Idempotensi untuk mutasi kritis — AB-10
             'idempotency' => EnsureIdempotency::class,
+
+            'token.ability' => EnsureTokenAbility::class,
 
             'dashboard.cache' => CacheDashboardResponse::class,
         ]);

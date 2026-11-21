@@ -72,14 +72,14 @@
       <p class="text-xs text-on-surface-variant mb-6 leading-relaxed">
         Bilik photobooth sedang dalam posisi standby dan siap melayani pengunjung baru. Sesi yang selesai akan langsung muncul di sini secara realtime.
       </p>
-      <router-link
-        to="/kiosk"
-        target="_blank"
+      <button
+        type="button"
+        @click="openBooth({ newTab: true })"
         class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm"
       >
         <span class="material-symbols-outlined text-[16px]">open_in_new</span>
         <span>Mulai Sesi Pertama di Kiosk</span>
-      </router-link>
+      </button>
     </div>
 
     <!-- ==================== STATE 4: NORMAL DASHBOARD DATA ==================== -->
@@ -595,6 +595,7 @@ import {
 } from '@/composables/usePhotobooth'
 import { useDashboard } from '@/composables/useDashboard'
 import { dashboardApi } from '@/api/dashboardApi'
+import { openBooth } from '@/api/authHandoff'
 
 // ── Dashboard API Integration (AB-49) ────────────────────────────────────────
 const {

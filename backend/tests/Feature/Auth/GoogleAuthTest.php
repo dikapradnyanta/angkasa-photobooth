@@ -80,12 +80,13 @@ class GoogleAuthTest extends TestCase
 
         $response = $this->get('/api/auth/google/callback');
 
-        // Harus redirect ke frontend dengan token
+        // Harus redirect ke frontend dengan kode handoff, bukan token
         $response->assertStatus(302);
         $location = $response->headers->get('Location');
         $this->assertStringContainsString('/auth/callback', $location);
-        $this->assertStringContainsString('token=', $location);
-        $this->assertStringContainsString('type=Bearer', $location);
+        $this->assertStringContainsString('code=', $location);
+        $this->assertStringContainsString('state=', $location);
+        $this->assertStringNotContainsString('token=', $location);
 
         // Admin harus diupdate dengan google_id
         $admin->refresh();

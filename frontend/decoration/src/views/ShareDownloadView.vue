@@ -6,7 +6,7 @@
 
     <!-- Top Header -->
     <header class="w-full max-w-lg flex items-center justify-between py-2 relative z-10">
-      <router-link to="/" class="flex items-center gap-2.5">
+      <a :href="boothUrl" class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/30">
           <span class="material-symbols-outlined text-white text-[20px]">auto_awesome</span>
         </div>
@@ -14,7 +14,7 @@
           <span class="font-bold text-sm tracking-tight text-white block">Angkasa</span>
           <span class="text-[9px] uppercase tracking-widest text-purple-300 block -mt-1 font-semibold">Photobooth Cloud</span>
         </div>
-      </router-link>
+      </a>
 
       <!-- Expire status badge -->
       <div 
@@ -50,9 +50,9 @@
           </div>
         </div>
 
-        <router-link to="/" class="block text-center py-2 text-xs text-purple-300 hover:text-white transition-colors">
+        <a :href="boothUrl" class="block text-center py-2 text-xs text-purple-300 hover:text-white transition-colors">
           Kembali ke Beranda
-        </router-link>
+        </a>
       </div>
 
       <!-- ACTIVE STATE -->
@@ -160,11 +160,12 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { showToast, fetchSessionDetail } from '@/composables/usePhotobooth'
-import { boothApi } from '@/api/boothApi'
+import { showToast } from '@/composables/usePhotobooth'
+import { clientApi } from '@/api/clientApi'
 
 const route = useRoute()
 const token = computed(() => route.params.token || '')
+const boothUrl = (import.meta.env.VITE_BOOTH_URL || 'http://localhost:5173').replace(/\/$/, '')
 
 const isExpired = ref(false)
 const timeRemaining = ref('-')
@@ -184,18 +185,15 @@ function formatRemaining(expiresAt) {
 
 async function loadShareData() {
   if (!token.value) return
-  const [detailResult, syncedResult] = await Promise.allSettled([
-    fetchSessionDetail(token.value),
-    boothApi.getSessionPhotos(token.value)
-  ])
-  const detail = detailResult.status === 'fulfilled' ? detailResult.value : null
-  const synced = syncedResult.status === 'fulfilled' ? syncedResult.value?.data : null
-  const raw = detail?.photos?.length ? detail.photos : synced?.photos
+
+  const response = await clientApi.shareData(token.value)
+  const detail = response?.data || null
+  const raw = detail?.photos
   sessionPhotos.value = Array.isArray(raw)
     ? raw.map(item => typeof item === 'string' ? item : (item?.raw_photo_url || item?.url || item?.thumbnail_url || '')).filter(Boolean)
     : []
 
-  const expiresAt = detail?.tokens?.share_expires_at
+  const expiresAt = detail?.share_link_expires_at
   expiredAt.value = expiresAt ? new Date(expiresAt).toLocaleString('id-ID') : ''
   timeRemaining.value = expiresAt ? formatRemaining(expiresAt) : '-'
   isExpired.value = expiresAt ? new Date(expiresAt).getTime() <= Date.now() : false

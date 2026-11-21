@@ -1,20 +1,20 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
-const TOKEN_KEY = 'angkasa_admin_token'
+const API_ROOT_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1').replace(/\/v1\/?$/, '')
+const BOOTH_TOKEN_KEY = 'angkasa_booth_token'
 
 function getHeaders() {
   const headers = {
     Accept: 'application/json',
     'Content-Type': 'application/json'
   }
-  const token = localStorage.getItem(TOKEN_KEY)
+  const token = localStorage.getItem(BOOTH_TOKEN_KEY)
   if (token) {
     headers.Authorization = `Bearer ${token}`
   }
   return headers
 }
 
-async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+async function request(path, options = {}, baseUrl = API_ROOT_URL) {
+  const res = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: { ...getHeaders(), ...(options.headers || {}) }
   })
@@ -27,39 +27,37 @@ async function request(path, options = {}) {
   }
 
   if (!res.ok) {
-    throw new Error(body?.message || body?.error?.message || `HTTP error! status: ${res.status}`)
+    throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
   }
 
   return body
 }
 
 export const boothApi = {
-  getPresets() {
-    return request('/presets')
-  },
-
-  getSessions({ page = 1, limit = 10 } = {}) {
-    const query = new URLSearchParams({ page, limit }).toString()
-    return request(`/sessions?${query}`)
-  },
-
-  getSession(id) {
-    return request(`/sessions/${encodeURIComponent(id)}`)
-  },
-
-  getSessionPhotos(id) {
-    return request(`/session/${encodeURIComponent(id)}`)
-  },
-
-  syncSessionPhotos(id, payload) {
-    return request(`/session/${encodeURIComponent(id)}`, {
+  exchangeHandoff({ code, state, audience = 'booth' }) {
+    return request('/auth/handoff/exchange', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ code, state, audience })
     })
   },
 
+  getPresets() {
+    return request('/booth/presets')
+  },
+
   getBooth() {
-    return request('/booths/me')
+    return request('/booth/me')
+  },
+
+  createSession(presetId) {
+    return request('/booth/sessions', {
+      method: 'POST',
+      body: JSON.stringify({ preset_id: presetId })
+    })
+  },
+
+  logout() {
+    localStorage.removeItem(BOOTH_TOKEN_KEY)
   }
 }
 

@@ -47,14 +47,14 @@
       <!-- Bottom Quick Actions & Profile -->
       <div class="p-4 border-t border-surface-container-high/60 space-y-3">
         <!-- Quick Kiosk View Button -->
-        <router-link
-          to="/kiosk"
-          target="_blank"
+        <button
+          type="button"
+          @click="openBooth({ newTab: true })"
           class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-surface-container-low hover:bg-secondary-fixed text-primary text-xs font-semibold border border-surface-container-high/60 transition-all"
         >
           <span class="material-symbols-outlined text-[18px]">open_in_new</span>
           <span>Buka Layar Kiosk</span>
-        </router-link>
+        </button>
 
         <!-- Admin Profile Info -->
         <div class="flex items-center gap-3 p-2 rounded-2xl bg-surface-container-lowest">
@@ -195,6 +195,7 @@ import {
   showToast
 } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
+import { openBooth } from '@/api/authHandoff'
 
 const router = useRouter()
 
