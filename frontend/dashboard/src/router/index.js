@@ -11,6 +11,7 @@ import AdminPresetView from '@/views/admin/AdminPresetView.vue'
 import AdminAsetView from '@/views/admin/AdminAsetView.vue'
 import AdminRiwayatView from '@/views/admin/AdminRiwayatView.vue'
 import AdminPengaturanView from '@/views/admin/AdminPengaturanView.vue'
+import NotFoundView from '@/views/NotFoundView.vue'
 
 const routes = [
   { path: '/', name: 'landing', component: LandingView },
@@ -24,7 +25,7 @@ const routes = [
   { path: '/admin/aset', name: 'admin-aset', component: AdminAsetView },
   { path: '/admin/riwayat', name: 'admin-riwayat', component: AdminRiwayatView },
   { path: '/admin/pengaturan', name: 'admin-pengaturan', component: AdminPengaturanView },
-  { path: '/:pathMatch(.*)*', name: 'not-found', component: LandingView }
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView }
 ]
 
 const router = createRouter({
@@ -59,7 +60,7 @@ router.beforeEach((to, from, next) => {
   }
 
   if (to.name === 'not-found') {
-    return next({ name: 'landing' })
+    return next()
   }
 
   if (isAdminPath(to.path) && !adminAuth.value.profileLoaded) {
