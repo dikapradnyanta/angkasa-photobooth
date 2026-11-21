@@ -10,6 +10,7 @@
             type="text"
             placeholder="Cari ID sesi atau nama..."
             class="w-full pl-11 pr-4 py-2.5 rounded-full bg-surface-container-lowest border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary shadow-soft-sm"
+            @input="handleSearch(searchQuery)"
           />
         </div>
 
@@ -18,7 +19,7 @@
           <button
             v-for="st in ['Semua', 'Lunas', 'Kedaluwarsa']"
             :key="st"
-            @click="selectedStatus = st"
+            @click="handleStatusChange(st)"
             class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all"
             :class="selectedStatus === st ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
           >
@@ -55,7 +56,7 @@
           </thead>
           <tbody class="divide-y divide-surface-container-high/40">
             <tr
-              v-for="item in filteredSessions"
+              v-for="item in sessions"
               :key="item.id"
               class="hover:bg-surface-container-low/50 transition-colors cursor-pointer group"
               @click="openDetail(item)"
@@ -83,9 +84,41 @@
                 </button>
               </td>
             </tr>
+            <tr v-if="isLoading">
+              <td colspan="9" class="py-10 text-center text-xs text-on-surface-variant">Memuat riwayat sesi...</td>
+            </tr>
+            <tr v-else-if="errorMessage">
+              <td colspan="9" class="py-10 text-center text-xs text-rose-700">{{ errorMessage }}</td>
+            </tr>
+            <tr v-else-if="!sessions.length">
+              <td colspan="9" class="py-10 text-center text-xs text-on-surface-variant">
+                <span class="material-symbols-outlined text-[28px] block mb-1 opacity-40">inbox</span>
+                Belum ada sesi yang cocok.
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
+    </div>
+
+    <div v-if="pagination.totalRecords > pagination.perPage" class="flex items-center justify-between gap-3 mt-4 px-1">
+      <button
+        @click="goToPage(pagination.currentPage - 1)"
+        :disabled="!pagination.hasPrev"
+        class="px-4 py-2 rounded-full border border-surface-container-high bg-surface-container-lowest text-xs font-semibold text-primary disabled:opacity-40"
+      >
+        Sebelumnya
+      </button>
+      <span class="text-[11px] text-on-surface-variant">
+        Halaman {{ pagination.currentPage }} dari {{ pagination.totalPages }} · {{ pagination.totalRecords }} sesi
+      </span>
+      <button
+        @click="goToPage(pagination.currentPage + 1)"
+        :disabled="!pagination.hasNext"
+        class="px-4 py-2 rounded-full border border-surface-container-high bg-surface-container-lowest text-xs font-semibold text-primary disabled:opacity-40"
+      >
+        Berikutnya
+      </button>
     </div>
 
     <!-- Right-Side Detail Drawer -->
@@ -112,14 +145,20 @@
           <div class="p-4 rounded-3xl bg-surface-container-low border border-surface-container-high/60 flex flex-col items-center">
             <span class="text-xs font-bold text-on-surface-variant mb-3">Pratinjau Hasil Cetak Sesi</span>
             <div class="w-36 rounded-2xl overflow-hidden shadow-soft-md bg-white p-2 border border-surface-container-high">
-              <img :src="selectedSession.preview" :alt="selectedSession.id" class="w-full aspect-[4/3] rounded-lg object-cover mb-1.5" />
-              <img :src="selectedSession.preview" :alt="selectedSession.id" class="w-full aspect-[4/3] rounded-lg object-cover mb-1.5" />
-              <img :src="selectedSession.preview" :alt="selectedSession.id" class="w-full aspect-[4/3] rounded-lg object-cover mb-1" />
-              <div class="text-[8px] font-mono text-center text-outline tracking-wider font-bold">ANGKASA • OKT 2026</div>
+              <img
+                v-if="selectedSession.preview"
+                :src="selectedSession.preview"
+                :alt="selectedSession.id"
+                class="w-full aspect-[4/3] rounded-lg object-cover"
+              />
+              <div v-else class="w-full aspect-[4/3] rounded-lg flex items-center justify-center text-center text-[10px] text-on-surface-variant">
+                Pratinjau tidak tersedia
+              </div>
+              <div class="text-[8px] font-mono text-center text-outline tracking-wider font-bold mt-2">ANGKASA • PRATINJAU SESI</div>
             </div>
             <div class="mt-3 flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span class="text-xs text-on-surface-variant">Cetak fisik terverifikasi</span>
+              <span class="text-xs text-on-surface-variant">{{ selectedSession.status === 'Lunas' ? 'Cetak fisik terverifikasi' : selectedSession.printStatus }}</span>
             </div>
           </div>
 
@@ -164,7 +203,7 @@
               </div>
               <div class="flex justify-between">
                 <span class="text-on-surface-variant">Retensi File:</span>
-                <span class="text-on-surface-variant">Aktif hingga 1 Nov 2026</span>
+                <span class="text-on-surface-variant">Sesuai kebijakan server</span>
               </div>
             </div>
           </div>
@@ -202,23 +241,26 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
-import { sessions, formatRupiah, showToast } from '@/composables/usePhotobooth'
+import { useRiwayat } from '@/composables/useRiwayat'
+import { formatRupiah, showToast } from '@/composables/usePhotobooth'
+import { dashboardApi } from '@/api/dashboardApi'
 
-const searchQuery = ref('')
-const selectedStatus = ref('Semua')
+const {
+  sessions,
+  pagination,
+  searchQuery,
+  selectedStatus,
+  isLoading,
+  errorMessage,
+  fetchSessions,
+  handleSearch,
+  handleStatusChange,
+  goToPage,
+} = useRiwayat()
+
 const selectedSession = ref(null)
-
-const filteredSessions = computed(() => {
-  return sessions.value.filter(s => {
-    const matchesSearch = s.id.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-                          s.customer.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-                          s.preset.toLowerCase().includes(searchQuery.value.toLowerCase())
-    const matchesStatus = selectedStatus.value === 'Semua' || s.status === selectedStatus.value
-    return matchesSearch && matchesStatus
-  })
-})
 
 function openDetail(item) {
   selectedSession.value = item
@@ -232,7 +274,38 @@ function handleResend() {
   showToast('Tautan unduh cloud disalin ke papan klip!')
 }
 
-function exportCsv() {
-  showToast('Laporan sesi photobooth (.CSV) berhasil diunduh!')
+function csvCell(value) {
+  const text = String(value ?? '')
+  return `"${text.replace(/"/g, '""')}"`
 }
+
+async function exportCsv() {
+  try {
+    const res = await dashboardApi.getSessions({
+      limit: 100,
+      search: searchQuery.value.trim(),
+      status: selectedStatus.value === 'Semua' ? '' : selectedStatus.value,
+    })
+    const rows = (res.data || []).map((item) => [
+      item.id,
+      item.customer_name,
+      item.preset?.name || '-',
+      item.created_at_formatted,
+      item.amount,
+      item.status_label,
+    ].map(csvCell).join(','))
+    const csv = ['ID Sesi,Pelanggan,Paket,Waktu,Nominal,Status', ...rows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `laporan-angkasa-photobooth-${Date.now()}.csv`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 0)
+    showToast(`Laporan ${rows.length} sesi berhasil diunduh!`)
+  } catch (err) {
+    showToast(err.message || 'Gagal mengunduh laporan sesi.', 'error')
+  }
+}
+
+onMounted(() => fetchSessions(1))
 </script>
