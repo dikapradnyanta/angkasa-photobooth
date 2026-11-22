@@ -45,6 +45,36 @@ export const dashboardApi = {
     return `${API_ROOT_URL}/auth/google/redirect`
   },
 
+  async register({ name, email, password }) {
+    const res = await fetch(`${API_ROOT_URL}/auth/register`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ name, email, password })
+    })
+
+    let body = null
+    try {
+      body = await res.json()
+    } catch {
+      body = null
+    }
+
+    if (!res.ok) {
+      throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
+    }
+
+    const token = body?.data?.token
+    if (!token) {
+      throw new Error('Token registrasi tidak diterima dari server.')
+    }
+
+    localStorage.setItem(TOKEN_KEY, token)
+    return body.data
+  },
+
   async login({ email, password }) {
     const res = await fetch(`${API_ROOT_URL}/auth/login`, {
       method: 'POST',

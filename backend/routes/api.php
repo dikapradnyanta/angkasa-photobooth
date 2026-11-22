@@ -60,6 +60,9 @@ Route::get('/health', function () {
 
 // ─── Auth (public) ────────────────────────────────────────────────────────────
 Route::prefix('auth')->middleware('throttle:login')->group(function () {
+    // POST /api/auth/register — registrasi admin booth baru (FR-001)
+    Route::post('/register', [AdminLoginController::class, 'register']);
+
     // POST /api/auth/login — login admin, return Sanctum token
     Route::post('/login', [AdminLoginController::class, 'login']);
 
@@ -83,6 +86,8 @@ Route::prefix('auth')->middleware('throttle:login')->group(function () {
 });
 
 Route::prefix('v1')->group(function () {
+    Route::post('auth/register', [AdminLoginController::class, 'register'])->middleware('throttle:login');
+    Route::post('auth/login', [AdminLoginController::class, 'login'])->middleware('throttle:login');
     Route::post('session/{id}', [ContractDashboardController::class, 'syncPhotos'])->middleware('throttle:60,1');
     Route::get('session/{id}', [ContractDashboardController::class, 'sessionPhotos'])->middleware('throttle:60,1');
 });
