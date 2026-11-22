@@ -10,12 +10,14 @@ import AdminPresetView from '@/views/admin/AdminPresetView.vue'
 import AdminAsetView from '@/views/admin/AdminAsetView.vue'
 import AdminRiwayatView from '@/views/admin/AdminRiwayatView.vue'
 import AdminPengaturanView from '@/views/admin/AdminPengaturanView.vue'
+import AuthErrorView from '@/views/AuthErrorView.vue'
 
 const routes = [
   { path: '/', redirect: '/admin/ringkasan' },
   { path: '/beranda', name: 'landing', component: LandingView },
   { path: '/kebijakan-privasi', name: 'privacy', component: PrivacyView },
   { path: '/syarat-ketentuan', name: 'terms', component: TermsView },
+  { path: '/auth/error', name: 'auth-error', component: AuthErrorView },
   { path: '/admin', redirect: '/admin/ringkasan' },
   { path: '/admin/login', name: 'admin-login', component: AdminLoginView },
   { path: '/admin/ringkasan', name: 'admin-dashboard', component: AdminDashboardView },
