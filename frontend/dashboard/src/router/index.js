@@ -17,6 +17,7 @@ const routes = [
   { path: '/', name: 'landing', component: LandingView },
   { path: '/kebijakan-privasi', name: 'privacy', component: PrivacyView },
   { path: '/syarat-ketentuan', name: 'terms', component: TermsView },
+  { path: '/login', redirect: '/admin/login' },
   { path: '/admin', redirect: '/admin/ringkasan' },
   { path: '/admin/login', name: 'admin-login', component: AdminLoginView },
   { path: '/auth/callback', name: 'auth-callback', component: AuthCallbackView },
@@ -44,33 +45,40 @@ const router = createRouter({
 
 const publicRouteNames = new Set(['landing', 'privacy', 'terms', 'admin-login', 'auth-callback'])
 
-function isAdminPath(path) {
-  return path === '/admin' || path.startsWith('/admin/')
-}
-
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const isPublic = Boolean(to.name && publicRouteNames.has(to.name))
-
-  if (!isPublic && !adminAuth.value.isAuthenticated) {
-    return next({ name: 'admin-login', query: { redirect: to.fullPath } })
-  }
-
-  if (to.name === 'admin-login' && adminAuth.value.isAuthenticated) {
-    return next({ name: 'admin-dashboard' })
-  }
 
   if (to.name === 'not-found') {
     return next()
   }
 
-  if (isAdminPath(to.path) && !adminAuth.value.profileLoaded) {
-    fetchAdminProfile().catch(() => {
+  if (to.name === 'admin-login') {
+    if (adminAuth.value.isAuthenticated) {
+      return next({ name: 'admin-dashboard' })
+    }
+    return next()
+  }
+
+  if (isPublic) {
+    return next()
+  }
+
+  if (!adminAuth.value.isAuthenticated) {
+    return next({ name: 'admin-login', query: { redirect: to.fullPath } })
+  }
+
+  if (!adminAuth.value.profileLoaded) {
+    try {
+      await fetchAdminProfile()
+      return next()
+    } catch {
       clearAdminProfile()
       localStorage.removeItem('angkasa_admin_token')
-      router.replace({ name: 'admin-login', query: { redirect: to.fullPath } })
-    })
+      return next({ name: 'admin-login', query: { redirect: to.fullPath } })
+    }
   }
-  next()
+
+  return next()
 })
 
 export default router
