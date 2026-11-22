@@ -129,7 +129,12 @@ const rememberMe = ref(true)
 const isLoading = ref(false)
 const isGoogleLoading = ref(false)
 
-if (route.query.error === 'google_callback_failed') {
+if (route.query.error === 'google_cancelled') {
+  showToast('Login Google dibatalkan.', 'info')
+} else if (route.query.error === 'not_authorized') {
+  const emailQuery = route.query.email ? ` (${route.query.email})` : ''
+  showToast(`Akun Google${emailQuery} tidak terdaftar sebagai admin.`, 'error')
+} else if (route.query.error === 'google_callback_failed') {
   showToast('Login Google gagal. Silakan coba lagi.', 'error')
 }
 
@@ -169,6 +174,7 @@ async function handleLogin() {
 }
 
 function handleGoogleLogin() {
-  showToast('Login Google belum tersedia. Gunakan email dan password admin.', 'info')
+  isGoogleLoading.value = true
+  window.location.href = dashboardApi.getGoogleLoginUrl()
 }
 </script>

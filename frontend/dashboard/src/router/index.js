@@ -17,6 +17,7 @@ const routes = [
   { path: '/', name: 'landing', component: LandingView },
   { path: '/kebijakan-privasi', name: 'privacy', component: PrivacyView },
   { path: '/syarat-ketentuan', name: 'terms', component: TermsView },
+  { path: '/login', redirect: '/admin/login' },
   { path: '/admin', redirect: '/admin/ringkasan' },
   { path: '/admin/login', name: 'admin-login', component: AdminLoginView },
   { path: '/auth/callback', name: 'auth-callback', component: AuthCallbackView },

@@ -41,6 +41,10 @@ async function request(path, options = {}, baseUrl = API_BASE_URL) {
 }
 
 export const dashboardApi = {
+  getGoogleLoginUrl() {
+    return `${API_ROOT_URL}/auth/google/redirect`
+  },
+
   async login({ email, password }) {
     const res = await fetch(`${API_ROOT_URL}/auth/login`, {
       method: 'POST',

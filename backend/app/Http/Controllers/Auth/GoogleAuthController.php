@@ -44,9 +44,9 @@ class GoogleAuthController extends Controller
     {
         // Jika Google mengirim error (user cancel, dll.)
         if ($request->has('error')) {
-            $frontendUrl = config('app.frontend_url', 'http://localhost:5174');
+            $frontendUrl = rtrim((string) config('app.frontend_url', 'http://localhost:5174'), '/');
 
-            return redirect("{$frontendUrl}/login?error=google_cancelled");
+            return redirect("{$frontendUrl}/admin/login?error=google_cancelled");
         }
 
         try {
@@ -67,9 +67,9 @@ class GoogleAuthController extends Controller
             ->first();
 
         if (! $admin) {
-            $frontendUrl = config('app.frontend_url', 'http://localhost:5174');
+            $frontendUrl = rtrim((string) config('app.frontend_url', 'http://localhost:5174'), '/');
 
-            return redirect("{$frontendUrl}/login?error=not_authorized&email=".urlencode($googleUser->getEmail()));
+            return redirect("{$frontendUrl}/admin/login?error=not_authorized&email=".urlencode($googleUser->getEmail()));
         }
 
         // Update atau simpan Google ID dan avatar
