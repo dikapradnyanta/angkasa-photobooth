@@ -5,6 +5,7 @@ import LandingView from '@/views/LandingView.vue'
 import PrivacyView from '@/views/PrivacyView.vue'
 import TermsView from '@/views/TermsView.vue'
 import AdminLoginView from '@/views/admin/AdminLoginView.vue'
+import AdminRegisterView from '@/views/admin/AdminRegisterView.vue'
 import AuthCallbackView from '@/views/admin/AuthCallbackView.vue'
 import AdminDashboardView from '@/views/admin/AdminDashboardView.vue'
 import AdminPresetView from '@/views/admin/AdminPresetView.vue'
@@ -20,6 +21,7 @@ const routes = [
   { path: '/login', redirect: '/admin/login' },
   { path: '/admin', redirect: '/admin/ringkasan' },
   { path: '/admin/login', name: 'admin-login', component: AdminLoginView },
+  { path: '/admin/daftar', name: 'admin-register', component: AdminRegisterView },
   { path: '/auth/callback', name: 'auth-callback', component: AuthCallbackView },
   { path: '/admin/ringkasan', name: 'admin-dashboard', component: AdminDashboardView },
   { path: '/admin/preset', name: 'admin-preset', component: AdminPresetView },
@@ -43,7 +45,7 @@ const router = createRouter({
   }
 })
 
-const publicRouteNames = new Set(['landing', 'privacy', 'terms', 'admin-login', 'auth-callback'])
+const publicRouteNames = new Set(['landing', 'privacy', 'terms', 'admin-login', 'admin-register', 'auth-callback'])
 
 router.beforeEach(async (to, from, next) => {
   const isPublic = Boolean(to.name && publicRouteNames.has(to.name))

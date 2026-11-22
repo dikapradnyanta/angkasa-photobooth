@@ -96,11 +96,14 @@ class GoogleAuthTest extends TestCase
     }
 
     #[Test]
-    public function google_callback_rejects_unregistered_email(): void
+    public function google_callback_auto_registers_new_admin_user(): void
     {
-        // Email Google tidak ada di admin_users
+        // Email Google baru yang belum ada di admin_users
         $googleUser = Mockery::mock('Laravel\Socialite\Two\User');
-        $googleUser->shouldReceive('getEmail')->andReturn('unknown@gmail.com');
+        $googleUser->shouldReceive('getEmail')->andReturn('operatorbaru@gmail.com');
+        $googleUser->shouldReceive('getId')->andReturn('google-id-new-999');
+        $googleUser->shouldReceive('getAvatar')->andReturn('https://lh3.google.com/new.jpg');
+        $googleUser->shouldReceive('getName')->andReturn('Operator Baru');
 
         $mockProvider = Mockery::mock('Laravel\Socialite\Contracts\Provider');
         $mockProvider->shouldReceive('stateless')->andReturnSelf();
@@ -112,10 +115,20 @@ class GoogleAuthTest extends TestCase
 
         $response = $this->get('/api/auth/google/callback');
 
-        // Harus redirect ke frontend dengan error
+        // Harus auto-register dan redirect ke frontend dengan kode handoff
         $response->assertStatus(302);
         $location = $response->headers->get('Location');
-        $this->assertStringContainsString('error=not_authorized', $location);
+        $this->assertStringContainsString('/auth/callback', $location);
+        $this->assertStringContainsString('code=', $location);
+        $this->assertStringContainsString('state=', $location);
+
+        // Pastikan akun admin baru telah dibuat di database
+        $newAdmin = AdminUser::where('email', 'operatorbaru@gmail.com')->first();
+        $this->assertNotNull($newAdmin);
+        $this->assertEquals('Operator Baru', $newAdmin->name);
+        $this->assertEquals('google-id-new-999', $newAdmin->google_id);
+        $this->assertEquals('admin', $newAdmin->role);
+        $this->assertTrue($newAdmin->is_active);
     }
 
     #[Test]
@@ -141,7 +154,7 @@ class GoogleAuthTest extends TestCase
 
         $response->assertStatus(302);
         $location = $response->headers->get('Location');
-        $this->assertStringContainsString('error=not_authorized', $location);
+        $this->assertStringContainsString('error=account_inactive', $location);
     }
 
     #[Test]

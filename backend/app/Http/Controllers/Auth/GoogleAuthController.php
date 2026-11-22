@@ -61,24 +61,32 @@ class GoogleAuthController extends Controller
         }
 
         // Cari AdminUser berdasarkan email Google
-        // PENTING: Hanya email yang sudah terdaftar sebagai admin yang bisa masuk
-        $admin = AdminUser::active()
-            ->where('email', $googleUser->getEmail())
-            ->first();
+        // Jika belum ada, auto-register sebagai admin booth baru
+        $admin = AdminUser::where('email', $googleUser->getEmail())->first();
 
         if (! $admin) {
-            $frontendUrl = rtrim((string) config('app.frontend_url', 'http://localhost:5174'), '/');
+            $admin = AdminUser::create([
+                'name' => $googleUser->getName() ?: 'Admin Booth',
+                'email' => $googleUser->getEmail(),
+                'role' => 'admin',
+                'is_active' => true,
+                'google_id' => $googleUser->getId(),
+                'avatar' => $googleUser->getAvatar(),
+            ]);
+        } else {
+            if (! $admin->is_active) {
+                $frontendUrl = rtrim((string) config('app.frontend_url', 'http://localhost:5174'), '/');
 
-            return redirect("{$frontendUrl}/admin/login?error=not_authorized&email=".urlencode($googleUser->getEmail()));
+                return redirect("{$frontendUrl}/admin/login?error=account_inactive&email=".urlencode($googleUser->getEmail()));
+            }
+
+            // Update atau simpan Google ID dan avatar
+            $admin->update([
+                'google_id' => $googleUser->getId(),
+                'avatar' => $googleUser->getAvatar(),
+                'name' => $admin->name ?: $googleUser->getName(),
+            ]);
         }
-
-        // Update atau simpan Google ID dan avatar
-        $admin->update([
-            'google_id' => $googleUser->getId(),
-            'avatar' => $googleUser->getAvatar(),
-            // Email sudah ada, name bisa di-update jika kosong
-            'name' => $admin->name ?: $googleUser->getName(),
-        ]);
 
         // Hapus token lama agar hanya satu sesi aktif per admin
         $admin->tokens()->delete();

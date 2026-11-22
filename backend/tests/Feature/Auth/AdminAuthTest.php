@@ -243,17 +243,21 @@ class AdminAuthTest extends TestCase
     }
 
     #[Test]
-    public function google_callback_with_unregistered_email_redirects_to_error(): void
+    public function google_callback_with_unregistered_email_auto_registers(): void
     {
-        $this->mockGoogleUser('hacker@gmail.com');
+        $this->mockGoogleUser('operatorbaru@gmail.com');
 
         $response = $this->get('/api/auth/google/callback');
 
         $response->assertStatus(302);
         $location = $response->headers->get('Location');
 
-        $this->assertStringContainsString('error=not_authorized', $location);
-        $this->assertStringContainsString('email=', $location);
+        $this->assertStringContainsString('/auth/callback', $location);
+        $this->assertStringContainsString('code=', $location);
+
+        $newAdmin = AdminUser::where('email', 'operatorbaru@gmail.com')->first();
+        $this->assertNotNull($newAdmin);
+        $this->assertTrue($newAdmin->is_active);
     }
 
     #[Test]
@@ -268,7 +272,33 @@ class AdminAuthTest extends TestCase
         $response = $this->get('/api/auth/google/callback');
 
         $response->assertStatus(302);
-        $this->assertStringContainsString('error=not_authorized', $response->headers->get('Location'));
+        $this->assertStringContainsString('error=account_inactive', $response->headers->get('Location'));
+    }
+
+    #[Test]
+    public function register_with_valid_data_creates_admin_and_returns_token(): void
+    {
+        $response = $this->postJson('/api/auth/register', [
+            'name' => 'Operator Baru',
+            'email' => 'operator.booth@angkasa.digital',
+            'password' => 'secret12345',
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonStructure([
+                'data' => [
+                    'token',
+                    'token_type',
+                    'admin' => ['id', 'name', 'email', 'role'],
+                ],
+                'message',
+            ]);
+
+        $admin = AdminUser::where('email', 'operator.booth@angkasa.digital')->first();
+        $this->assertNotNull($admin);
+        $this->assertEquals('Operator Baru', $admin->name);
+        $this->assertEquals('admin', $admin->role);
+        $this->assertTrue($admin->is_active);
     }
 
     #[Test]
