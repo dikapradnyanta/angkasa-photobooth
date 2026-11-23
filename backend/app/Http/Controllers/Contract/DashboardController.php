@@ -430,7 +430,7 @@ class DashboardController extends Controller
         $ids = $rows->pluck('_id')->filter()->map(fn ($id): string => (string) $id)->values()->all();
         $presets = Preset::whereIn('_id', $ids)->get()->keyBy(fn (Preset $preset): string => (string) $preset->_id);
 
-        return $rows->map(function (array $row, int $index) use ($presets, $total): array {
+        return $rows->map(function (Session $row, int $index) use ($presets, $total): array {
             $preset = $presets->get((string) $row['_id']);
             $layout = $preset?->layout ?? [];
             $revenue = (int) $row['revenue'];
