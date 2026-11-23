@@ -49,6 +49,7 @@ class ClientHandoffFlowTest extends TestCase
 
         $token = $exchange->json('data.token');
 
+        // Jangan dihapus: tanpa reset guard, token booth tidak dipakai dan request jadi 403.
         auth()->forgetGuards();
 
         $this->withToken($token)
@@ -106,6 +107,7 @@ class ClientHandoffFlowTest extends TestCase
             'layout' => [],
         ]);
 
+        // Jangan dihapus: tanpa reset guard, token booth tidak dipakai dan request jadi 403.
         auth()->forgetGuards();
 
         $response = $this->withToken($exchange->json('data.token'))
