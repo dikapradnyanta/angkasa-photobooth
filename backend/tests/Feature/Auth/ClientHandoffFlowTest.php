@@ -106,6 +106,8 @@ class ClientHandoffFlowTest extends TestCase
             'layout' => [],
         ]);
 
+        auth()->forgetGuards();
+
         $response = $this->withToken($exchange->json('data.token'))
             ->getJson('/api/booth/presets')
             ->assertOk();
