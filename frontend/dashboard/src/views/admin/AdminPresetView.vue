@@ -164,6 +164,30 @@
               <input v-model="presetForm.is_active" type="checkbox" class="accent-primary" />
               Tampilkan di booth
             </label>
+            <div>
+              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Frame aktif (bisa lebih dari satu)</label>
+              <div class="mt-2 grid max-h-56 grid-cols-2 gap-2 overflow-y-auto">
+                <label
+                  v-for="frame in activeAssetFrames"
+                  :key="frame.id"
+                  class="flex items-center gap-2 rounded-xl border border-surface-container-high p-2 cursor-pointer"
+                >
+                  <input v-model="presetForm.frameIds" type="checkbox" :value="frame.id" class="accent-secondary" />
+                  <img :src="frame.thumbnail" :alt="frame.name" class="h-10 w-8 rounded-lg object-cover" />
+                  <span class="truncate text-[11px] font-semibold text-primary">{{ frame.name }}</span>
+                </label>
+              </div>
+              <p v-if="!activeAssetFrames.length" class="mt-2 text-[11px] text-on-surface-variant">
+                Belum ada frame aktif. Unggah frame di halaman Pustaka Aset terlebih dahulu.
+              </p>
+              <div v-if="previewFrame?.geometry" class="mt-3 flex justify-center rounded-2xl bg-primary p-3">
+                <FramePreview
+                  :image-url="previewFrame.thumbnail"
+                  :geometry="previewFrame.geometry"
+                  :width="120"
+                />
+              </div>
+            </div>
           </div>
 
           <div class="mt-6 pt-4 border-t border-surface-container-high/60 flex items-center justify-end gap-3">
@@ -188,12 +212,21 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
-import { showToast, formatRupiah } from '@/composables/usePhotobooth'
+import FramePreview from '@shared/components/FramePreview.vue'
+import { showToast, formatRupiah, assetFrames, loadAssets } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
 
 const presets = ref([])
+
+onMounted(async () => {
+  if (!assetFrames.value.length) {
+    await loadAssets()
+  }
+})
+
+const activeAssetFrames = computed(() => assetFrames.value.filter(frame => frame.active))
 
 async function loadPresets() {
   try {
@@ -226,8 +259,11 @@ const presetForm = ref({
   category: 'Photostrip',
   photo_count: 4,
   prints: 2,
-  is_active: true
+  is_active: true,
+  frameIds: []
 })
+
+const previewFrame = computed(() => activeAssetFrames.value.find(frame => presetForm.value.frameIds?.includes(frame.id)) || null)
 
 function resetForm() {
   editingPresetId.value = null
@@ -240,7 +276,8 @@ function resetForm() {
     category: 'Photostrip',
     photo_count: 4,
     prints: 2,
-    is_active: true
+    is_active: true,
+    frameIds: []
   }
 }
 
@@ -264,7 +301,8 @@ async function openEdit(item) {
       category: editingLayout.category || item.category || 'Photostrip',
       photo_count: raw.photo_count ?? 4,
       prints: editingLayout.free_prints_included ?? item.prints ?? 2,
-      is_active: raw.is_active ?? item.active
+      is_active: raw.is_active ?? item.active,
+      frameIds: (editingLayout.active_frame_ids || []).map(String)
     }
     showModal.value = true
   } catch (err) {
@@ -291,7 +329,8 @@ function buildPayload() {
     layout: {
       ...editingLayout,
       category: form.category.trim() || 'Photostrip',
-      free_prints_included: Number(form.prints)
+      free_prints_included: Number(form.prints),
+      active_frame_ids: (form.frameIds || []).map(String)
     }
   }
 }

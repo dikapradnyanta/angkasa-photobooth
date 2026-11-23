@@ -113,6 +113,28 @@ class AssetManagementTest extends TestCase
     }
 
     #[Test]
+    public function booth_presets_expose_all_active_frames_for_preset(): void
+    {
+        $first = $this->makeAsset($this->admin, ['name' => 'Frame Satu', 'layout' => 'single']);
+        $second = $this->makeAsset($this->admin, ['name' => 'Frame Dua', 'layout' => 'sheet']);
+
+        Preset::factory()->create([
+            'is_active' => true,
+            'layout' => ['active_frame_ids' => [(string) $first->_id, (string) $second->_id]],
+        ]);
+
+        auth()->forgetGuards();
+        Sanctum::actingAs($this->admin, ['booth']);
+        $response = $this->getJson('/api/booth/presets')
+            ->assertOk()
+            ->assertJsonPath('data.0.frames.0.name', 'Frame Satu')
+            ->assertJsonPath('data.0.frames.1.name', 'Frame Dua')
+            ->assertJsonPath('data.0.frame_geometry.name', 'Frame Satu');
+
+        $this->assertCount(2, $response->json('data.0.frames'));
+    }
+
+    #[Test]
     public function booth_presets_resolve_exclusive_stickers_with_preset_ids_first(): void
     {
         $presetSticker = $this->makeAsset($this->admin, [

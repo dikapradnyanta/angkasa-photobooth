@@ -132,12 +132,41 @@ class Session extends MongoModel
     }
 
     /** @return array<string, mixed> */
-    public static function presetSnapshot(Preset $preset, ?string $adminUserId = null): array
+    public static function presetSnapshot(Preset $preset, ?string $adminUserId = null, ?string $selectedFrameId = null): array
     {
         $layout = $preset->layout ?? [];
-        $frameId = $layout['active_frame_ids'][0] ?? $layout['frame_asset_id'] ?? null;
-        $frame = $frameId ? Asset::find($frameId) : null;
         $photoCount = (int) $preset->photo_count;
+        $frameIds = array_values(array_unique(array_filter(array_map('strval', array_merge(
+            (array) ($layout['active_frame_ids'] ?? []),
+            isset($layout['frame_asset_id']) ? [(string) $layout['frame_asset_id']] : []
+        )))));
+        $frameOptions = [];
+
+        if ($frameIds) {
+            $ownerId = (string) ($adminUserId ?? $preset->admin_user_id ?? '');
+            $frames = Asset::query()
+                ->where('admin_user_id', $ownerId)
+                ->where('type', 'FRAME')
+                ->where('is_active', true)
+                ->whereIn('_id', $frameIds)
+                ->get()
+                ->sortBy(fn (Asset $asset): int => (int) array_search((string) $asset->_id, $frameIds, true))
+                ->values();
+
+            foreach ($frames as $frame) {
+                $geometry = $frame->frameGeometry($photoCount);
+                $geometry['name'] = $frame->name;
+                $frameOptions[] = $geometry;
+            }
+        }
+
+        $selectedIndex = 0;
+
+        if ($selectedFrameId) {
+            $index = array_search((string) $selectedFrameId, array_column($frameOptions, 'asset_id'), true);
+            $selectedIndex = $index === false ? 0 : $index;
+        }
+
         $stickers = $adminUserId
             ? Asset::query()
                 ->where('admin_user_id', $adminUserId)
@@ -155,7 +184,9 @@ class Session extends MongoModel
             'duration_sec' => (int) $preset->duration_sec,
             'layout' => $layout,
             'allowed_filters' => $preset->allowed_filters ?? [],
-            'frame_geometry' => $frame instanceof Asset ? $frame->frameGeometry($photoCount) : null,
+            'selected_frame_id' => $frameOptions[$selectedIndex]['asset_id'] ?? null,
+            'frame_geometry' => $frameOptions[$selectedIndex] ?? null,
+            'frame_options' => array_values($frameOptions),
             'stickers' => Asset::resolveStickerAssets($stickers, $preset),
         ];
     }

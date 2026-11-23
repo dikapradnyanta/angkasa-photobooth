@@ -118,6 +118,20 @@
               <button @click="clearPendingDecoration" class="underline text-[10px] opacity-80 hover:opacity-100">Batal</button>
             </div>
 
+            <div v-if="frameOptions.length > 1" class="mb-2 flex gap-2 overflow-x-auto pb-1">
+              <button
+                v-for="option in frameOptions"
+                :key="option.asset_id"
+                type="button"
+                @click="selectFrame(option)"
+                class="flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-colors"
+                :class="selectedFrameId === option.asset_id ? 'border-secondary bg-secondary-fixed/20' : 'border-surface-container-high'"
+              >
+                <img :src="option.url" :alt="option.name" class="h-9 w-7 rounded-lg object-cover" />
+                <span class="text-[10px] font-bold text-primary">{{ option.name }}</span>
+              </button>
+            </div>
+
             <!-- Single Source of Truth 4R Canvas: mengikuti layout frame aktif -->
             <Print4RCanvas
               :photos="photos"
@@ -391,6 +405,8 @@ const hasValidSession = ref(Boolean(shareToken.value || route.query.token))
 const sessionId = ref(route.query.session || 'ANGKASA-SESSION')
 const sessionPackage = computed(() => route.query.package || 'Single Wide Polaroid Frame')
 const frameGeometry = ref(null)
+const frameOptions = ref([])
+const selectedFrameId = ref('')
 const exclusiveStickers = ref([])
 const frameLayout = computed(() => {
   const geometryLayout = frameGeometry.value?.canvas?.layout || frameGeometry.value?.layout
@@ -572,13 +588,33 @@ const filters = [
 ]
 const selectedFilter = ref('none')
 
+async function persistFrameChoice() {
+  if (!shareToken.value || !selectedFrameId.value) return
+  try {
+    const current = await clientApi.getDecoration(shareToken.value)
+    await clientApi.saveDecoration(shareToken.value, {
+      ...(current?.data?.decoration_data || {}),
+      frame_asset_id: selectedFrameId.value
+    })
+  } catch (e) {
+    console.warn('Could not sync frame choice:', e)
+  }
+}
+
+async function selectFrame(option) {
+  selectedFrameId.value = option.asset_id
+  frameGeometry.value = option
+  await persistFrameChoice()
+}
+
 async function sendToKiosk() {
   if (shareToken.value) {
     try {
       await clientApi.saveDecoration(shareToken.value, {
         decor_elements: decorElements.value,
         strip_text: stripText.value,
-        filter: selectedFilter.value
+        filter: selectedFilter.value,
+        frame_asset_id: selectedFrameId.value || undefined
       })
     } catch (e) {
       console.warn('Could not sync decoration:', e)
@@ -619,8 +655,14 @@ onMounted(async () => {
     try {
       const sessionRes = await clientApi.getSession(shareToken.value)
       const data = sessionRes?.data || {}
-      if (data.preset_snapshot?.frame_geometry) {
+      const options = data.preset_snapshot?.frame_options || []
+      if (options.length) {
+        frameOptions.value = options
+        selectedFrameId.value = data.preset_snapshot?.selected_frame_id || options[0].asset_id
+        frameGeometry.value = options.find(option => option.asset_id === selectedFrameId.value) || options[0]
+      } else if (data.preset_snapshot?.frame_geometry) {
         frameGeometry.value = data.preset_snapshot.frame_geometry
+        selectedFrameId.value = frameGeometry.value.asset_id || ''
       }
       exclusiveStickers.value = (data.preset_snapshot?.stickers || []).map((sticker) => ({
         id: sticker.id,
@@ -643,9 +685,15 @@ onMounted(async () => {
 
     try {
       const decorRes = await clientApi.getDecoration(shareToken.value)
-      const elements = decorRes?.data?.decoration_data?.decor_elements || []
+      const decorationData = decorRes?.data?.decoration_data || {}
+      const frameId = decorationData.frame_asset_id
+      if (frameId && frameOptions.value.some(option => option.asset_id === frameId)) {
+        selectedFrameId.value = frameId
+        frameGeometry.value = frameOptions.value.find(option => option.asset_id === frameId)
+      }
+      const elements = decorationData.decor_elements || []
       decorElements.value = migrateDecorationElements(elements, photos.value.length)
-      stripText.value = decorRes?.data?.decoration_data?.strip_text || ''
+      stripText.value = decorationData.strip_text || ''
     } catch (e) {
       console.warn('Could not fetch decoration:', e)
     }

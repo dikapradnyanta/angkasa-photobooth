@@ -126,7 +126,7 @@
             <div
               v-for="item in presets"
               :key="item.id"
-              @click="selectedPreset = item"
+              @click="selectPreset(item)"
               class="p-4 rounded-3xl bg-surface-container-lowest border transition-all cursor-pointer flex flex-col justify-between group"
               :class="selectedPreset?.id === item.id ? 'ring-2 ring-secondary border-secondary bg-secondary-fixed/15 shadow-soft-md' : 'border-surface-container-high/60 shadow-soft-sm hover:border-secondary/60'"
             >
@@ -174,12 +174,26 @@
               <span class="material-symbols-outlined text-secondary text-[20px]">auto_fix_high</span>
               <div>
                 <h3 class="text-xs uppercase font-bold tracking-wider text-primary">2. Frame Aktif dari Dashboard</h3>
-                <p class="text-[11px] text-on-surface-variant">Frame preset dipakai otomatis dan tidak bisa diganti di booth.</p>
+                <p class="text-[11px] text-on-surface-variant">Pilih frame yang ingin dipakai untuk paket ini.</p>
               </div>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold bg-secondary-fixed text-primary">
               {{ activeFrameName }}
             </span>
+          </div>
+
+          <div v-if="frameOptions.length > 1" class="mt-4 flex gap-2 overflow-x-auto pb-1">
+            <button
+              v-for="option in frameOptions"
+              :key="option.asset_id"
+              type="button"
+              @click="selectedFrameId = option.asset_id"
+              class="flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-colors"
+              :class="selectedFrameId === option.asset_id ? 'border-secondary bg-secondary-fixed/20' : 'border-surface-container-high hover:border-secondary/60'"
+            >
+              <img :src="option.url" :alt="option.name" class="h-10 w-8 rounded-lg object-cover" />
+              <span class="text-[11px] font-bold text-primary">{{ option.name }}</span>
+            </button>
           </div>
 
           <div class="mt-4 rounded-2xl border border-surface-container-high bg-primary p-3">
@@ -188,6 +202,7 @@
               :image-url="frameGeometry.url"
               :geometry="frameGeometry"
             />
+            <p v-else class="py-10 text-center text-[11px] text-white/70">Belum ada frame aktif pada preset ini.</p>
           </div>
         </div>
 
@@ -379,7 +394,7 @@
         <div class="text-center mb-6">
           <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 3 dari 4</span>
           <h2 class="text-2xl font-light text-primary">Pratinjau Hasil Jepretan Nyata</h2>
-          <p class="text-xs text-on-surface-variant mt-1">Frame preset dipakai otomatis. Stiker bisa ditambahkan lewat editor di ponsel.</p>
+          <p class="text-xs text-on-surface-variant mt-1">Frame yang dipilih dipakai otomatis. Stiker bisa ditambahkan lewat editor di ponsel.</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center mb-8">
@@ -422,7 +437,7 @@
                 <div>
                   <h4 class="text-xs font-bold text-primary uppercase tracking-wider mb-1">Frame & Stiker</h4>
                   <p class="text-[11px] text-on-surface-variant">
-                    Frame mengikuti preset aktif dari dashboard. Stiker tersedia di editor ponsel setelah QR dibuka.
+                    Frame mengikuti pilihan di kiosk dan bisa diganti di editor ponsel. Stiker tersedia setelah QR dibuka.
                   </p>
                   <p class="text-[11px] text-on-surface-variant mt-1">
                     {{ sessionStickerCount }} stiker siap dipakai.
@@ -701,6 +716,7 @@ const mobileEditorQR = computed(() => {
   return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(mobileEditorUrl.value)}`
 })
 const selectedPreset = ref(null)
+const selectedFrameId = ref('')
 const currentPose = ref(1)
 const countdown = ref(0)
 const isFlashing = ref(false)
@@ -716,7 +732,9 @@ const isWebcamActive = ref(false)
 const frameBg = '#f9f9fb'
 const decorElements = ref([])
 
-const activeFrameName = computed(() => selectedPreset.value?.frameName || 'Frame bawaan preset')
+const frameOptions = computed(() => selectedPreset.value?.frames || [])
+const frameGeometry = computed(() => frameOptions.value.find(option => option.asset_id === selectedFrameId.value) || selectedPreset.value?.frameGeometry || null)
+const activeFrameName = computed(() => frameGeometry.value?.name || selectedPreset.value?.frameName || 'Frame bawaan preset')
 const sessionStickerCount = computed(() => selectedPreset.value?.stickers?.length || 0)
 
 const displayPhotos = computed(() => {
@@ -727,7 +745,6 @@ const displayPhotos = computed(() => {
 const frameLayout = computed(() => selectedPreset.value?.frameLayout || 'single')
 const printStrips = computed(() => frameLayout.value === 'single' ? [0, 1] : [0])
 
-const frameGeometry = computed(() => selectedPreset.value?.frameGeometry || null)
 const printHasGeometry = computed(() => Array.isArray(frameGeometry.value?.slots) && frameGeometry.value.slots.length > 0)
 const printOrientation = computed(() => frameGeometry.value?.canvas?.orientation || 'portrait')
 const printDuplicate = computed(() => Boolean(frameGeometry.value?.canvas?.duplicate ?? frameLayout.value === 'single'))
@@ -814,6 +831,11 @@ function toggleCameraSource() {
   }
 }
 
+function selectPreset(item) {
+  selectedPreset.value = item
+  selectedFrameId.value = item.frames?.[0]?.asset_id || ''
+}
+
 async function startCameraStage() {
   if (!selectedPreset.value) return
   capturedPhotos.value = []
@@ -829,10 +851,6 @@ async function startCameraStage() {
   setTimeout(() => {
     startPoseCountdown()
   }, 800)
-}
-
-function selectPreset(item) {
-  selectedPreset.value = item
 }
 
 function startPoseCountdown() {
@@ -886,7 +904,7 @@ function triggerShutterFlash() {
         showToast('Semua pose berhasil diambil!')
 
         try {
-          const response = await boothApi.createSession(selectedPreset.value.id)
+          const response = await boothApi.createSession(selectedPreset.value.id, selectedFrameId.value || null)
           sessionToken.value = response?.data?.share_token || ''
           sessionNumber.value = response?.data?.session_number ?? null
 
@@ -954,7 +972,14 @@ async function simulatePaymentSuccess() {
 
   try {
     const current = await clientApi.getDecoration(sessionToken.value)
-    const elements = current?.data?.decoration_data?.decor_elements || []
+    const decorationData = current?.data?.decoration_data || {}
+    const editorFrameId = decorationData.frame_asset_id
+
+    if (editorFrameId && frameOptions.value.some(option => option.asset_id === editorFrameId)) {
+      selectedFrameId.value = editorFrameId
+    }
+
+    const elements = decorationData.decor_elements || []
     decorElements.value = migrateDecorationElements(elements, displayPhotos.value.length)
   } catch (e) {
     console.warn('Failed to load decoration for print:', e)

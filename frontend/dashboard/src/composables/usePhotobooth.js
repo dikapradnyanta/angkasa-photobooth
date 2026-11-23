@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { dashboardApi } from '@/api/dashboardApi'
+import { templateSlots } from './useFrameSlots'
 
 export const activeLandingTab = ref('beranda')
 
@@ -95,17 +96,38 @@ export const assetError = ref('')
 
 export function mapAsset(item) {
   const meta = item.meta || {}
+  const type = String(item.type || '').toUpperCase()
+  const id = item.id || item._id
+  const geometry = type === 'FRAME'
+    ? {
+        asset_id: id,
+        url: item.thumbnail_url || item.url || '',
+        layout: item.layout || 'single',
+        canvas: meta.canvas || {
+          layout: item.layout === 'sheet' ? 'full_4r' : 'strip_2x6',
+          orientation: 'portrait',
+          width: item.layout === 'sheet' ? 1200 : 600,
+          height: 1800,
+          duplicate: true,
+          mirror: false,
+          frame_layer: 'background'
+        },
+        slots: Array.isArray(meta.slots) ? meta.slots : templateSlots(4)
+      }
+    : null
+
   return {
-    id: item.id || item._id,
+    id,
     name: item.name || '-',
-    type: String(item.type || '').toUpperCase(),
+    type,
     category: item.tags?.[0] || meta.category || '-',
     uses: Number(meta.uses_count ?? 0),
     file: item.url || '',
     thumbnail: item.thumbnail_url || item.url || '',
     layout: item.layout || 'single',
     active: item.is_active ?? true,
-    icon: meta.icon || 'auto_awesome'
+    icon: meta.icon || 'auto_awesome',
+    geometry
   }
 }
 

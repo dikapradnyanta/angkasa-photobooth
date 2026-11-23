@@ -62,6 +62,7 @@ function mapPreset(item) {
     frameLayout: item.frame_layout || layout.frame_layout || 'single',
     frameName: item.frame_name || '',
     frameGeometry: item.frame_geometry || null,
+    frames: Array.isArray(item.frames) ? item.frames : (item.frame_geometry ? [item.frame_geometry] : []),
     stickers: Array.isArray(item.stickers)
       ? item.stickers.map((sticker) => ({ id: sticker.id, name: sticker.name, src: sticker.src }))
       : [],

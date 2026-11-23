@@ -43,19 +43,22 @@ class BoothController extends Controller
             ->get()
             ->map(function (Preset $preset) use ($frames, $stickers): array {
                 $frameIds = array_map('strval', (array) ($preset->layout['active_frame_ids'] ?? []));
-                $frameLayout = 'single';
-                $frame = null;
+                $photoCount = (int) ($preset->photo_count ?? 1);
+                $frameOptions = [];
 
                 foreach ($frameIds as $frameId) {
-                    if (isset($frames[$frameId])) {
-                        $frame = $frames[$frameId];
-                        $frameLayout = $frame->layout ?? 'single';
-
-                        break;
+                    if (! isset($frames[$frameId])) {
+                        continue;
                     }
+
+                    $frame = $frames[$frameId];
+                    $geometry = $frame->frameGeometry($photoCount);
+                    $geometry['name'] = $frame->name;
+                    $frameOptions[] = $geometry;
                 }
 
-                $photoCount = (int) ($preset->photo_count ?? 1);
+                $firstFrame = $frameOptions[0] ?? null;
+                $frameLayout = $firstFrame['layout'] ?? 'single';
 
                 return [
                     'id' => (string) $preset->_id,
@@ -68,8 +71,9 @@ class BoothController extends Controller
                     'accent_color' => $preset->layout['accent_color'] ?? '#8E8AE0',
                     'layout_config' => $preset->layout ?? [],
                     'frame_layout' => $frameLayout,
-                    'frame_name' => $frame?->name,
-                    'frame_geometry' => $frame?->frameGeometry($photoCount),
+                    'frame_name' => $firstFrame['name'] ?? null,
+                    'frame_geometry' => $firstFrame,
+                    'frames' => array_values($frameOptions),
                     'stickers' => Asset::resolveStickerAssets($stickers, $preset),
                     'pricing_config' => [
                         'session_price' => (int) $preset->price_idr,
@@ -91,6 +95,7 @@ class BoothController extends Controller
     {
         $validated = $request->validate([
             'preset_id' => ['required', 'string'],
+            'frame_id' => ['sometimes', 'nullable', 'string'],
         ]);
 
         $kiosk = Kiosk::first();
@@ -109,6 +114,15 @@ class BoothController extends Controller
             ], 404);
         }
 
+        $selectedFrameId = $validated['frame_id'] ?? null;
+        $frameIds = array_map('strval', (array) ($preset->layout['active_frame_ids'] ?? []));
+
+        if ($selectedFrameId && ! in_array((string) $selectedFrameId, $frameIds, true)) {
+            return response()->json([
+                'error' => ['code' => 'FRAME_NOT_IN_PRESET', 'message' => 'Frame tidak tersedia untuk preset ini.'],
+            ], 422);
+        }
+
         $activeSession = Session::activeForKiosk((string) $kiosk->_id)->first();
 
         if ($activeSession) {
@@ -125,7 +139,7 @@ class BoothController extends Controller
             'session_number' => Counter::nextVal('session_number'),
             'kiosk_id' => (string) $kiosk->_id,
             'preset_id' => (string) $preset->_id,
-            'preset_snapshot' => Session::presetSnapshot($preset, (string) $request->user()->_id),
+            'preset_snapshot' => Session::presetSnapshot($preset, (string) $request->user()->_id, $selectedFrameId),
             'share_token' => Str::random(32),
             'handoff_token' => Str::random(32),
             'handoff_expires_at' => now()->addMinutes(5),
