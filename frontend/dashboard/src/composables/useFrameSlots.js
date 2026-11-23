@@ -114,15 +114,14 @@ export function resolveGeometrySlots(geometry, containerWidth, containerHeight) 
 
   const photos = normalizePhotoCount((Array.isArray(geometry?.slots) ? geometry.slots.length : 8) / 2)
   const slots = templateSlots(photos)
-  const columnWidth = containerWidth / 2
-  const mirror = Boolean(geometry?.canvas?.mirror)
 
-  return slots.flatMap((slot, slotIndex) => Array.from({ length: 2 }, (_, stripIndex) => ({
+  return slots.map((slot, slotIndex) => ({
     slot,
     slotIndex,
-    stripIndex,
-    ...resolveSlotRect(slot, columnWidth, containerHeight, stripIndex, mirror)
-  })))
+    photoIndex: Math.floor(slotIndex / 2),
+    stripIndex: slot.x >= 0.5 ? 1 : 0,
+    ...resolveSlotRect(slot, containerWidth, containerHeight)
+  }))
 }
 
 export function migrateDecorationElements(elements = [], count = 4) {

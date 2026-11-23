@@ -32,14 +32,14 @@
             slotBoxStyle(rect),
             { filter: filterCss, backgroundColor: photoFitStyle(rect.slot, frameColor).backgroundColor }
           ]"
-          @click.stop="rect.stripIndex === 0 ? $emit('photo-click', { photoIdx: rect.slotIndex, event: $event }) : undefined"
-          @mousemove="rect.stripIndex === 0 ? $emit('drag-move', { photoIdx: rect.slotIndex, event: $event }) : undefined"
-          @touchmove.prevent="rect.stripIndex === 0 ? $emit('drag-move', { photoIdx: rect.slotIndex, event: $event }) : undefined"
+          @click.stop="rect.stripIndex === 0 ? $emit('photo-click', { photoIdx: rect.photoIndex, event: $event }) : undefined"
+          @mousemove="rect.stripIndex === 0 ? $emit('drag-move', { photoIdx: rect.photoIndex, event: $event }) : undefined"
+          @touchmove.prevent="rect.stripIndex === 0 ? $emit('drag-move', { photoIdx: rect.photoIndex, event: $event }) : undefined"
           @mouseup="rect.stripIndex === 0 ? $emit('drag-end') : undefined"
           @touchend="rect.stripIndex === 0 ? $emit('drag-end') : undefined"
         >
           <img
-            :src="photos[rect.slotIndex] || ''"
+            :src="photos[rect.photoIndex] || ''"
             class="w-full h-full pointer-events-none"
             :style="photoImageStyle(rect.slot)"
           />

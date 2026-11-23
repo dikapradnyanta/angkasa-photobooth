@@ -645,11 +645,11 @@
                 ]"
               >
                 <img
-                  :src="displayPhotos[rect.slotIndex] || ''"
+                  :src="displayPhotos[rect.photoIndex] || ''"
                   class="w-full h-full"
                   :style="printPhotoStyle(rect.slot)"
                 />
-                <div v-if="appliedStickers.includes(rect.slotIndex)" class="absolute top-1.5 right-1.5 text-base drop-shadow-md">
+                <div v-if="appliedStickers.includes(rect.photoIndex)" class="absolute top-1.5 right-1.5 text-base drop-shadow-md">
                   {{ selectedStickerEmoji }}
                 </div>
               </div>
