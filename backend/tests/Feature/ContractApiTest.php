@@ -119,8 +119,13 @@ class ContractApiTest extends TestCase
     }
 
     #[Test]
-    public function session_photos_sync_uses_env_driven_public_endpoint(): void
+    public function session_photos_sync_requires_admin_token(): void
     {
+        $this->postJson('/api/v1/session/ANGKASA-TEST', ['photos' => []])
+            ->assertUnauthorized();
+
+        Sanctum::actingAs(AdminUser::factory()->create());
+
         $this->postJson('/api/v1/session/ANGKASA-TEST', [
             'photos' => [[
                 'cloudinary_id' => 'sync-photo-1',

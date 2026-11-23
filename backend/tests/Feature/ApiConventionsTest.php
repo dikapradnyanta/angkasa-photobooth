@@ -281,6 +281,29 @@ class ApiConventionsTest extends TestCase
     }
 
     #[Test]
+    public function idempotency_key_is_scoped_to_request_body(): void
+    {
+        $kioskA = Kiosk::factory()->create();
+        $kioskB = Kiosk::factory()->create();
+        $preset = Preset::factory()->create();
+        $key = 'body-scoped-'.uniqid();
+
+        $this->postJson('/api/admin/sessions', [
+            'kiosk_id' => (string) $kioskA->_id,
+            'preset_id' => (string) $preset->_id,
+        ], ['Idempotency-Key' => $key])->assertCreated();
+
+        $second = $this->postJson('/api/admin/sessions', [
+            'kiosk_id' => (string) $kioskB->_id,
+            'preset_id' => (string) $preset->_id,
+        ], ['Idempotency-Key' => $key]);
+
+        $second->assertCreated();
+        $this->assertNull($second->headers->get('X-Idempotent-Replayed'));
+        $this->assertEquals(2, Session::count());
+    }
+
+    #[Test]
     public function idempotency_key_scope_is_per_endpoint(): void
     {
         // Key yang sama di endpoint berbeda tidak saling mempengaruhi

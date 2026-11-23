@@ -63,39 +63,36 @@ class EnsureIdempotency
             ], 422);
         }
 
-        // Cache key: namespace per method + path + idempotency key
-        // Namespace mencegah key tabrakan antar endpoint berbeda
+        // Cache key: namespace per method + path + identitas + body + idempotency key
+        // Namespace mencegah key tabrakan antar endpoint, client, dan payload berbeda
         $cacheKey = $this->buildCacheKey($request, $idempotencyKey);
 
-        // Cek apakah response sudah tersimpan
-        $cached = Cache::get($cacheKey);
+        return Cache::lock($cacheKey.':lock', 10)->block(5, function () use ($next, $request, $cacheKey) {
+            $cached = Cache::get($cacheKey);
 
-        if ($cached !== null) {
-            // Kembalikan response tersimpan dengan header penanda
-            return response()->json(
-                $cached['body'],
-                $cached['status'],
-                ['X-Idempotent-Replayed' => 'true'],
-            );
-        }
+            if ($cached !== null) {
+                return response()->json(
+                    $cached['body'],
+                    $cached['status'],
+                    ['X-Idempotent-Replayed' => 'true'],
+                );
+            }
 
-        // Proses request dan simpan response
-        /** @var JsonResponse $response */
-        $response = $next($request);
+            /** @var JsonResponse $response */
+            $response = $next($request);
 
-        // Hanya cache response sukses (2xx) dan error client (4xx) yang deterministik
-        // Jangan cache 5xx (server error) — biarkan client retry
-        $statusCode = $response->getStatusCode();
-        if ($statusCode < 500) {
-            $body = json_decode($response->getContent(), true) ?? [];
+            $statusCode = $response->getStatusCode();
+            if ($statusCode < 500) {
+                $body = json_decode($response->getContent(), true) ?? [];
 
-            Cache::put($cacheKey, [
-                'status' => $statusCode,
-                'body' => $body,
-            ], self::TTL_SECONDS);
-        }
+                Cache::put($cacheKey, [
+                    'status' => $statusCode,
+                    'body' => $body,
+                ], self::TTL_SECONDS);
+            }
 
-        return $response;
+            return $response;
+        });
     }
 
     /**
@@ -106,7 +103,13 @@ class EnsureIdempotency
     {
         $method = $request->method();
         $pathHash = md5($request->path());
+        $clientSession = $request->attributes->get('client_session');
+        $identity = $request->user()?->getAuthIdentifier()
+            ?? $clientSession?->_id
+            ?? $request->ip();
+        $identityHash = md5((string) $identity);
+        $bodyHash = md5(serialize($request->all()));
 
-        return "idempotency:{$method}:{$pathHash}:{$idempotencyKey}";
+        return "idempotency:{$method}:{$pathHash}:{$identityHash}:{$bodyHash}:{$idempotencyKey}";
     }
 }

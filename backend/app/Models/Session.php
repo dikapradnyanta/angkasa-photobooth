@@ -22,6 +22,10 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property string $preset_id Referensi ke presets._id
  * @property array $preset_snapshot Salinan preset saat sesi dibuat
  * @property string $share_token Token unik 32 char untuk akses client
+ * @property string $share_token Token unik 32 char untuk akses client/unduh
+ * @property string|null $handoff_token Token QR sekali pakai untuk ponsel (TTL 5 menit)
+ * @property Carbon|null $handoff_expires_at Masa berlaku handoff token
+ * @property Carbon|null $handoff_used_at Waktu handoff token ditukar
  * @property string $status PENDING|ACTIVE|CAPTURING|DECORATING|DONE|EXPIRED|CANCELLED
  * @property int $amount_idr Harga sesi dalam rupiah (Int64, dari preset)
  * @property array $photos Embedded: [{cloudinary_id, url, thumbnail_url, taken_at}]
@@ -29,6 +33,7 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property string|null $final_image_url URL foto final setelah merge dengan dekorasi
  * @property string|null $payment_id Referensi ke payments._id
  * @property Carbon|null $started_at Waktu sesi mulai aktif (UTC)
+ * @property Carbon|null $phase_started_at Waktu masuk status saat ini (UTC)
  * @property Carbon|null $completed_at Waktu sesi selesai (UTC)
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -48,6 +53,9 @@ class Session extends MongoModel
         'preset_id',
         'preset_snapshot',
         'share_token',
+        'handoff_token',
+        'handoff_expires_at',
+        'handoff_used_at',
         'status',
         'amount_idr',
         'photos',
@@ -55,6 +63,7 @@ class Session extends MongoModel
         'final_image_url',
         'payment_id',
         'started_at',
+        'phase_started_at',
         'completed_at',
         'share_link_expires_at',  // TTL tautan unduh foto (default 24 jam dari completed_at)
     ];
@@ -74,8 +83,11 @@ class Session extends MongoModel
             'decoration_data' => 'array',
             'preset_snapshot' => 'array',
             'started_at' => 'datetime',
+            'phase_started_at' => 'datetime',
             'completed_at' => 'datetime',
             'share_link_expires_at' => 'datetime',
+            'handoff_expires_at' => 'datetime',
+            'handoff_used_at' => 'datetime',
         ];
     }
 
@@ -107,18 +119,10 @@ class Session extends MongoModel
         return $query->where('share_token', $token);
     }
 
-    /** @return array<string, mixed> */
-    public static function presetSnapshot(Preset $preset): array
+    /** Scope: cari sesi berdasarkan handoff token QR. */
+    public function scopeByHandoffToken($query, string $token)
     {
-        return [
-            'preset_id' => (string) $preset->getKey(),
-            'name' => $preset->name,
-            'price_idr' => (int) $preset->price_idr,
-            'photo_count' => (int) $preset->photo_count,
-            'duration_sec' => (int) $preset->duration_sec,
-            'layout' => $preset->layout ?? [],
-            'allowed_filters' => $preset->allowed_filters ?? [],
-        ];
+        return $query->where('handoff_token', $token);
     }
 
     /** Scope: sesi yang sedang aktif di kiosk tertentu */
@@ -169,6 +173,7 @@ class Session extends MongoModel
         }
 
         $this->status = $newStatus;
+        $this->phase_started_at = now();
 
         // Set timestamp otomatis berdasarkan status baru
         match ($newStatus) {

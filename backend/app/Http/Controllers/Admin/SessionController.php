@@ -97,6 +97,8 @@ class SessionController extends Controller
             'preset_id' => (string) $preset->_id,
             'preset_snapshot' => Session::presetSnapshot($preset),
             'share_token' => $shareToken,
+            'handoff_token' => Str::random(32),
+            'handoff_expires_at' => now()->addMinutes(5),
             'status' => 'PENDING',
             'amount_idr' => $preset->price_idr,
             'photos' => [],
