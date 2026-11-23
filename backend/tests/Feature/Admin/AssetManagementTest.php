@@ -160,12 +160,17 @@ class AssetManagementTest extends TestCase
         $meta['slots'][0]['x'] = 1.5;
         $meta['slots'][0]['y'] = 0.95;
         $meta['slots'][0]['anchor'] = 'bogus';
-        $this->postJson('/api/admin/assets', [
+        $response = $this->postJson('/api/admin/assets', [
             'name' => 'Frame Invalid',
             'type' => 'FRAME',
             'file' => UploadedFile::fake()->image('frame.png'),
             'meta' => $meta,
-        ])->assertStatus(422)
-            ->assertJsonValidationErrors(['meta.slots.0', 'meta.slots.0.x', 'meta.slots.0.anchor']);
+        ]);
+
+        $this->assertValidationError($response, [
+            'meta.slots.0',
+            'meta.slots.0.x',
+            'meta.slots.0.anchor',
+        ]);
     }
 }
