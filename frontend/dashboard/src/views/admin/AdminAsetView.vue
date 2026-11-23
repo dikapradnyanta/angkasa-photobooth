@@ -150,15 +150,11 @@
                     :style="{ aspectRatio: previewAspect }"
                   >
                     <img
-                      v-for="strip in previewStrips"
-                      :key="'preview-strip-' + strip"
                       :src="uploadPreview"
                       alt=""
-                      class="absolute inset-y-0 object-fill opacity-60"
-                      :style="{ left: `${strip * (100 / previewStrips.length)}%`, width: `${100 / previewStrips.length}%` }"
+                      class="absolute inset-0 h-full w-full object-fill opacity-60"
                     />
                     <div
-                      v-if="previewStrips.length > 1"
                       class="absolute inset-y-0 left-1/2 w-px border-l border-dashed border-white/60"
                     ></div>
                     <div
@@ -167,7 +163,7 @@
                       class="absolute border border-dashed border-white/80"
                       :style="[rectStyle(rect), { backgroundColor: slotBackground(rect.slot) }]"
                     >
-                      <span class="absolute left-0.5 top-0.5 text-[7px] font-bold text-white">P{{ rect.slotIndex + 1 }}</span>
+                      <span class="absolute left-0.5 top-0.5 text-[7px] font-bold text-white">P{{ rect.photoIndex + 1 }}</span>
                       <span
                         class="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300 ring-1 ring-black/40"
                         :style="focalStyle(rect.slot)"
@@ -271,7 +267,6 @@ const frameGeometry = computed(() => ({
 }))
 const previewRects = computed(() => resolveGeometrySlots(frameGeometry.value, 160, 240))
 const previewAspect = computed(() => canvasSpec.value.orientation === 'landscape' ? '3 / 2' : '2 / 3')
-const previewStrips = [0, 1]
 
 function onLayoutChange() {
   checkRatioWarning()
@@ -383,8 +378,7 @@ async function submitUpload() {
   }
 
   if (uploadForm.value.type === 'FRAME' && uploadWarning.value) {
-    showToast('Perbaiki validasi layout frame sebelum mengunggah.', 'error')
-    return
+    showToast('Catatan: ' + uploadWarning.value + ' Gambar akan di-scale otomatis.', 'warning', 6000)
   }
 
   const formData = new FormData()
