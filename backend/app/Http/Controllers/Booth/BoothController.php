@@ -30,11 +30,18 @@ class BoothController extends Controller
             ->get()
             ->keyBy(fn (Asset $asset): string => (string) $asset->_id);
 
+        $stickers = Asset::query()
+            ->where('admin_user_id', (string) $request->user()->_id)
+            ->where('type', 'STICKER')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
+
         $data = Preset::query()
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->get()
-            ->map(function (Preset $preset) use ($frames): array {
+            ->map(function (Preset $preset) use ($frames, $stickers): array {
                 $frameIds = array_map('strval', (array) ($preset->layout['active_frame_ids'] ?? []));
                 $frameLayout = 'single';
                 $frame = null;
@@ -61,7 +68,9 @@ class BoothController extends Controller
                     'accent_color' => $preset->layout['accent_color'] ?? '#8E8AE0',
                     'layout_config' => $preset->layout ?? [],
                     'frame_layout' => $frameLayout,
+                    'frame_name' => $frame?->name,
                     'frame_geometry' => $frame?->frameGeometry($photoCount),
+                    'stickers' => Asset::resolveStickerAssets($stickers, $preset),
                     'pricing_config' => [
                         'session_price' => (int) $preset->price_idr,
                         'free_prints_included' => (int) ($preset->layout['free_prints_included'] ?? 0),
@@ -116,7 +125,7 @@ class BoothController extends Controller
             'session_number' => Counter::nextVal('session_number'),
             'kiosk_id' => (string) $kiosk->_id,
             'preset_id' => (string) $preset->_id,
-            'preset_snapshot' => Session::presetSnapshot($preset),
+            'preset_snapshot' => Session::presetSnapshot($preset, (string) $request->user()->_id),
             'share_token' => Str::random(32),
             'handoff_token' => Str::random(32),
             'handoff_expires_at' => now()->addMinutes(5),

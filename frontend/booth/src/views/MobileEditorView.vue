@@ -147,7 +147,7 @@
               <!-- 3 Kategori Utama Stiker Card -->
               <div class="grid grid-cols-3 gap-1.5">
                 <button
-                  v-for="cat in STICKER_CATEGORIES"
+                  v-for="cat in allStickerCategories"
                   :key="cat.id"
                   @click="activeStickerCatId = cat.id"
                   class="py-2.5 px-2 rounded-2xl border text-center transition-all flex flex-col items-center gap-1"
@@ -179,6 +179,9 @@
                     <img :src="stk.src" class="w-full h-full object-contain pointer-events-none drop-shadow-xs" />
                   </button>
                 </div>
+                <p v-if="!currentCategoryObj?.stickers?.length" class="text-[10px] text-center text-on-surface-variant py-4">
+                  Belum ada stiker dari dashboard untuk akun ini.
+                </p>
               </div>
 
               <!-- Placed Stickers List / Quick Management -->
@@ -270,29 +273,7 @@
               </div>
             </div>
 
-            <!-- ====== TAB 3: FRAME ====== -->
-            <div v-if="activeTab === 'frame'" class="space-y-3">
-              <p class="text-[10px] text-on-surface-variant text-center">Pilih warna latar kertas strip 4R</p>
-              <div class="grid grid-cols-4 gap-2.5">
-                <button
-                  v-for="f in frames"
-                  :key="f.hex"
-                  @click="selectedFrame = f.hex"
-                  class="flex flex-col items-center gap-1 group"
-                >
-                  <div
-                    class="w-full aspect-square rounded-2xl border-2 transition-all flex items-center justify-center"
-                    :style="{ backgroundColor: f.hex }"
-                    :class="selectedFrame === f.hex ? 'border-secondary scale-105 shadow-soft-sm' : 'border-surface-container-high'"
-                  >
-                    <span v-if="selectedFrame === f.hex" class="material-symbols-outlined text-[18px]" :class="f.dark ? 'text-white' : 'text-gray-800'">check</span>
-                  </div>
-                  <span class="text-[9px] text-on-surface-variant text-center truncate w-full">{{ f.name }}</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- ====== TAB 4: FILTER ====== -->
+            <!-- ====== TAB 3: FILTER ====== -->
             <div v-if="activeTab === 'filter'" class="space-y-3">
               <p class="text-[10px] text-on-surface-variant text-center">Sentuh filter untuk pratinjau langsung ke seluruh pose</p>
               <div class="grid grid-cols-3 gap-2.5">
@@ -405,11 +386,12 @@ const route = useRoute()
 
 // 1. Session verification & Token handling
 const rawSessionQuery = computed(() => route.query.session || '')
-const shareToken = computed(() => route.query.share_token || rawSessionQuery.value || '')
+const shareToken = computed(() => route.query.share_token || rawSessionQuery.value || route.query.token || '')
 const hasValidSession = ref(Boolean(shareToken.value || route.query.token))
 const sessionId = ref(route.query.session || 'ANGKASA-SESSION')
 const sessionPackage = computed(() => route.query.package || 'Single Wide Polaroid Frame')
 const frameGeometry = ref(null)
+const exclusiveStickers = ref([])
 const frameLayout = computed(() => {
   const geometryLayout = frameGeometry.value?.canvas?.layout || frameGeometry.value?.layout
   if (geometryLayout === 'full_4r' || geometryLayout === 'sheet') return 'sheet'
@@ -441,22 +423,26 @@ const activeTab = ref('stiker')
 const editorTabs = [
   { key: 'stiker', label: 'Stiker', icon: 'sentiment_very_satisfied' },
   { key: 'teks',   label: 'Teks',   icon: 'title' },
-  { key: 'frame',  label: 'Frame',  icon: 'palette' },
   { key: 'filter', label: 'Filter', icon: 'auto_fix_high' },
 ]
 
-// 4. Photos (simulated or fetched from kiosk session API)
-const photos = ref([
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
-])
+// 4. Photos (fetched from kiosk session API)
+const photos = ref([])
 
 // 5. Single Source of Truth Decoration State (Ternormalisasi % terhadap kanvas)
 const decorElements = ref([])
 const activeStickerCatId = ref('expressions')
+const allStickerCategories = computed(() => [
+  ...STICKER_CATEGORIES,
+  {
+    id: 'exclusive',
+    name: 'Stiker Eksklusif',
+    icon: 'auto_awesome',
+    stickers: exclusiveStickers.value,
+  },
+])
 const currentCategoryObj = computed(() =>
-  STICKER_CATEGORIES.find(c => c.id === activeStickerCatId.value) || STICKER_CATEGORIES[0]
+  allStickerCategories.value.find(c => c.id === activeStickerCatId.value) || allStickerCategories.value[0]
 )
 
 const placedStickersList = computed(() =>
@@ -573,18 +559,8 @@ function addCapCutText() {
   customTextInput.value = ''
 }
 
-// 7. Frames & Filters
-const frames = [
-  { name: 'Cosmos', hex: '#15102f', dark: true },
-  { name: 'Putih Clean', hex: '#ffffff', dark: false },
-  { name: 'Midnight', hex: '#0f172a', dark: true },
-  { name: 'Deep Purple', hex: '#2a2545', dark: true },
-  { name: 'Lavender', hex: '#ede9fe', dark: false },
-  { name: 'Blush Pink', hex: '#fce7f3', dark: false },
-  { name: 'Sky Blue', hex: '#e0f2fe', dark: false },
-  { name: 'Mint Soft', hex: '#d1fae5', dark: false },
-]
-const selectedFrame = ref('#15102f')
+// 7. Filters (frame mengikuti preset aktif dari dashboard)
+const selectedFrame = '#f9f9fb'
 
 const filters = [
   { name: 'Normal', value: 'none' },
@@ -602,7 +578,6 @@ async function sendToKiosk() {
       await clientApi.saveDecoration(shareToken.value, {
         decor_elements: decorElements.value,
         strip_text: stripText.value,
-        frame_color: selectedFrame.value,
         filter: selectedFilter.value
       })
     } catch (e) {
@@ -642,24 +617,25 @@ onMounted(async () => {
 
   if (shareToken.value) {
     try {
-      const res = await fetch('/api/client/session', {
-        headers: { 'X-Client-Token': shareToken.value, Accept: 'application/json' }
-      })
-      if (res.ok) {
-        const data = (await res.json()).data || {}
-        if (data.preset_snapshot?.frame_geometry) {
-          frameGeometry.value = data.preset_snapshot.frame_geometry
-        }
-        const clientPhotos = (data.photos || [])
-          .map((photo) => typeof photo === 'string' ? photo : (photo.url || photo.thumbnail_url || ''))
-          .filter(Boolean)
-        if (clientPhotos.length) {
-          photos.value = clientPhotos
-          loadedClientPhotos = true
-        }
-        if (data.share_link_expires_at || data.expires_at) {
-          sessionExpiresAt.value = data.share_link_expires_at || data.expires_at
-        }
+      const sessionRes = await clientApi.getSession(shareToken.value)
+      const data = sessionRes?.data || {}
+      if (data.preset_snapshot?.frame_geometry) {
+        frameGeometry.value = data.preset_snapshot.frame_geometry
+      }
+      exclusiveStickers.value = (data.preset_snapshot?.stickers || []).map((sticker) => ({
+        id: sticker.id,
+        name: sticker.name,
+        src: sticker.src,
+      }))
+      const clientPhotos = (data.photos || [])
+        .map((photo) => typeof photo === 'string' ? photo : (photo.url || photo.thumbnail_url || ''))
+        .filter(Boolean)
+      if (clientPhotos.length) {
+        photos.value = clientPhotos
+        loadedClientPhotos = true
+      }
+      if (data.share_link_expires_at || data.expires_at) {
+        sessionExpiresAt.value = data.share_link_expires_at || data.expires_at
       }
     } catch (e) {
       console.warn('Could not fetch client session:', e)

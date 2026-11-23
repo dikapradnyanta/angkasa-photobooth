@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Database\Factories\AssetFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Collection;
 use MongoDB\Laravel\Eloquent\Model as MongoModel;
 
 /**
@@ -156,6 +157,39 @@ class Asset extends MongoModel
         }
 
         return $slots;
+    }
+
+    /**
+     * @return array{id: string, name: string, src: string|null}
+     */
+    public function toStickerPayload(): array
+    {
+        return [
+            'id' => (string) $this->_id,
+            'name' => (string) $this->name,
+            'src' => $this->thumbnail_url ?? $this->url ?? null,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Asset>  $stickers
+     * @return array<int, array{id: string, name: string, src: string|null}>
+     */
+    public static function resolveStickerAssets(Collection $stickers, ?Preset $preset = null): array
+    {
+        $layout = $preset?->layout ?? [];
+        $activeIds = array_values(array_map('strval', (array) ($layout['active_sticker_ids'] ?? [])));
+
+        return $stickers
+            ->unique(fn (Asset $sticker): string => (string) $sticker->_id)
+            ->sortBy(function (Asset $sticker) use ($activeIds): int {
+                $position = array_search((string) $sticker->_id, $activeIds, true);
+
+                return $position === false ? PHP_INT_MAX : $position;
+            })
+            ->values()
+            ->map(fn (Asset $sticker): array => $sticker->toStickerPayload())
+            ->all();
     }
 
     /** Scope: asset aktif berdasarkan tipe */

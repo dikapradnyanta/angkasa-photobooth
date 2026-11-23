@@ -18,7 +18,7 @@ function setSessionPhotos(photos) {
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 // Decoration state
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-const selectedFrame  = ref('#0a0714')
+const selectedFrame  = ref('#f9f9fb')
 const selectedFilter = ref('none')
 const placedStickers = ref([])
 const stripText      = ref('')
@@ -29,20 +29,6 @@ const textColor      = ref('#ffffff')
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 // Data: Frames
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-const frames = [
-  { name: 'Cosmos',    hex: '#0a0714', dark: true },
-  { name: 'Midnight',  hex: '#0f172a', dark: true },
-  { name: 'Deep Purple', hex: '#1e1040', dark: true },
-  { name: 'Rose Dark', hex: '#1a0a12', dark: true },
-  { name: 'Putih',     hex: '#ffffff', dark: false },
-  { name: 'Lavender',  hex: '#f1ebff', dark: false },
-  { name: 'Blush Pink',hex: '#fce7f3', dark: false },
-  { name: 'Sky Blue',  hex: '#e0f2fe', dark: false },
-  { name: 'Mint',      hex: '#d1fae5', dark: false },
-  { name: 'Cream',     hex: '#fef3c7', dark: false },
-  { name: 'Peach',     hex: '#ffedd5', dark: false },
-  { name: 'Lilac',     hex: '#ede9fe', dark: false },
-]
 
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 // Data: Filters
@@ -62,19 +48,10 @@ const filters = [
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 // Data: Stickers
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-const stickerCategories = [
-  { name: 'Populer',   list: ['Γ£¿','≡ƒÆû','Γ¡É','≡ƒîƒ','≡ƒÆ½','≡ƒöÑ','≡ƒÄÇ','≡ƒî╕','≡ƒªï','≡ƒÆÄ','≡ƒÄë','≡ƒÄè'] },
-  { name: 'Wajah',     list: ['≡ƒÿì','≡ƒÑ░','≡ƒÿÄ','≡ƒñ⌐','≡ƒÿÿ','≡ƒÑ│','≡ƒÿä','≡ƒÿ£','≡ƒñù','≡ƒÿç','≡ƒÖê','≡ƒÆà'] },
-  { name: 'Alam',      list: ['≡ƒî║','≡ƒîê','≡ƒîÖ','ΓÿÇ∩╕Å','≡ƒîè','≡ƒìô','≡ƒìÇ','≡ƒî╗','≡ƒî┤','≡ƒªä','≡ƒÉ▒','≡ƒªï'] },
-  { name: 'Budaya',    list: ['≡ƒÄ╡','≡ƒÄ╢','≡ƒÄ╕','≡ƒÄñ','≡ƒÅå','≡ƒææ','≡ƒÆì','≡ƒÄô','≡ƒÄ¡','≡ƒÄ¬','≡ƒÜÇ','≡ƒîÅ'] },
-  { name: 'Cinta',     list: ['Γ¥ñ∩╕Å','≡ƒÆò','≡ƒÆ₧','≡ƒÆô','≡ƒÆù','≡ƒÆ¥','≡ƒÆƒ','ΓÖÑ∩╕Å','≡ƒ½╢','≡ƒÆÅ','≡ƒæ½','≡ƒñ¥'] },
-]
 
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 // Computed helpers
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-const isDarkFrame = computed(() => frames.find(f => f.hex === selectedFrame.value)?.dark ?? true)
-const currentFrameName = computed(() => frames.find(f => f.hex === selectedFrame.value)?.name || 'Custom')
 const currentFilterName = computed(() => filters.find(f => f.value === selectedFilter.value)?.name || 'Custom')
 
 // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
@@ -94,7 +71,7 @@ function addSticker(emoji) {
 }
 
 function resetDecor() {
-  selectedFrame.value = '#0a0714'
+  selectedFrame.value = '#f9f9fb'
   selectedFilter.value = 'none'
   placedStickers.value = []
   stripText.value = ''
@@ -110,9 +87,9 @@ export function useMobileSession() {
     selectedFrame, selectedFilter, placedStickers,
     stripText, textOnPhoto, textTargetPhoto, textColor,
     // Data
-    frames, filters, stickerCategories,
+    filters,
     // Computed
-    isDarkFrame, currentFrameName, currentFilterName,
+    currentFilterName,
     // Actions
     addSticker, resetDecor, setSessionPhotos,
   }

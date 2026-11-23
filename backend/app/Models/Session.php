@@ -132,12 +132,20 @@ class Session extends MongoModel
     }
 
     /** @return array<string, mixed> */
-    public static function presetSnapshot(Preset $preset): array
+    public static function presetSnapshot(Preset $preset, ?string $adminUserId = null): array
     {
         $layout = $preset->layout ?? [];
         $frameId = $layout['active_frame_ids'][0] ?? $layout['frame_asset_id'] ?? null;
         $frame = $frameId ? Asset::find($frameId) : null;
         $photoCount = (int) $preset->photo_count;
+        $stickers = $adminUserId
+            ? Asset::query()
+                ->where('admin_user_id', $adminUserId)
+                ->where('type', 'STICKER')
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get()
+            : collect();
 
         return [
             'preset_id' => (string) $preset->getKey(),
@@ -148,6 +156,7 @@ class Session extends MongoModel
             'layout' => $layout,
             'allowed_filters' => $preset->allowed_filters ?? [],
             'frame_geometry' => $frame instanceof Asset ? $frame->frameGeometry($photoCount) : null,
+            'stickers' => Asset::resolveStickerAssets($stickers, $preset),
         ];
     }
 
