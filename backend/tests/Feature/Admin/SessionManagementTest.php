@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\AdminUser;
 use App\Models\Kiosk;
+use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
 use Laravel\Sanctum\Sanctum;
@@ -33,6 +34,8 @@ use Tests\TestCase;
  *    - Tolak transisi ke status yang sama (422 SAME_STATUS)
  *    - Timestamp otomatis: started_at saat ACTIVE, completed_at saat DONE
  *    - Response berisi allowed_next
+ * D2. Override Harga (PATCH /api/admin/sessions/{id}/price)
+ *    - Ubah amount_idr, tolak sesi terminal/sesi sudah dibayar, validasi nominal
  * E. Cancel Sesi (DELETE /api/admin/sessions/{id})
  *    - Cancel sesi PENDING/ACTIVE → CANCELLED
  *    - Tolak cancel sesi terminal (422)
@@ -507,6 +510,76 @@ class SessionManagementTest extends TestCase
     }
 
     // =========================================================================
+    // D2. OVERRIDE HARGA
+    // =========================================================================
+
+    #[Test]
+    public function update_price_overrides_session_amount(): void
+    {
+        $session = Session::factory()->create(['amount_idr' => 35000]);
+
+        $response = $this->patchJson("/api/admin/sessions/{$session->_id}/price", [
+            'amount_idr' => 50000,
+        ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'data' => ['amount_idr' => 50000],
+                'message' => 'Harga sesi berhasil diubah.',
+            ]);
+
+        $this->assertEquals(50000, Session::find($session->_id)->amount_idr);
+    }
+
+    #[Test]
+    public function update_price_rejects_terminal_session(): void
+    {
+        $session = Session::factory()->done()->create();
+
+        $response = $this->patchJson("/api/admin/sessions/{$session->_id}/price", [
+            'amount_idr' => 50000,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJson(['error' => ['code' => 'ALREADY_TERMINAL']]);
+    }
+
+    #[Test]
+    public function update_price_rejects_session_with_payment(): void
+    {
+        $session = Session::factory()->create();
+        Payment::factory()->create(['session_id' => (string) $session->_id]);
+
+        $response = $this->patchJson("/api/admin/sessions/{$session->_id}/price", [
+            'amount_idr' => 50000,
+        ]);
+
+        $response->assertStatus(409)
+            ->assertJson(['error' => ['code' => 'PAYMENT_EXISTS']]);
+    }
+
+    #[Test]
+    public function update_price_returns_404_when_not_found(): void
+    {
+        $response = $this->patchJson('/api/admin/sessions/non-existent-id/price', [
+            'amount_idr' => 50000,
+        ]);
+
+        $response->assertNotFound()
+            ->assertJson(['error' => ['code' => 'SESSION_NOT_FOUND']]);
+    }
+
+    #[Test]
+    public function update_price_validates_amount(): void
+    {
+        $session = Session::factory()->create();
+
+        $this->patchJson("/api/admin/sessions/{$session->_id}/price", [
+            'amount_idr' => -1,
+        ])->assertUnprocessable();
+    }
+
+    // =========================================================================
     // E. CANCEL SESI (DELETE)
     // =========================================================================
 
@@ -664,6 +737,7 @@ class SessionManagementTest extends TestCase
             ['GET', '/api/admin/sessions'],
             ['GET', '/api/admin/sessions/some-id'],
             ['PATCH', '/api/admin/sessions/some-id/status'],
+            ['PATCH', '/api/admin/sessions/some-id/price'],
             ['DELETE', '/api/admin/sessions/some-id'],
         ];
 

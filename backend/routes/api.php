@@ -138,6 +138,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
     Route::get('sessions', [SessionController::class, 'index']);
     Route::get('sessions/{id}', [SessionController::class, 'show']);
     Route::patch('sessions/{id}/status', [SessionController::class, 'updateStatus']);
+    Route::patch('sessions/{id}/price', [SessionController::class, 'updatePrice']);
     Route::delete('sessions/{id}', [SessionController::class, 'destroy']);
     // Assets management (AB-12 / FR-004)
     Route::post('assets', [AssetController::class, 'store'])->middleware('idempotency');

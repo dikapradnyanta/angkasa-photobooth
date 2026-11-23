@@ -55,3 +55,7 @@ export function appUrl(name) {
 export function stripTrailingSlash(value) {
   return value.replace(/\/$/, '')
 }
+
+export function shareUrl(token) {
+  return `${stripTrailingSlash(appUrl('decoration'))}/share/${token}`
+}

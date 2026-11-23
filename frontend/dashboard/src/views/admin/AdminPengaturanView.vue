@@ -1,5 +1,5 @@
 <template>
-  <AdminLayout title="Pengaturan Kiosk & Sistem" subtitle="Konfigurasi identitas bilik booth, integrasi hardware kamera & printer, serta payment gateway">
+  <AdminLayout title="Pengaturan Kiosk & Sistem" subtitle="Identitas bilik booth dan status hardware kamera & printer">
     <div class="flex items-center gap-1.5 p-1 bg-surface-container-low rounded-full border border-surface-container-high/60 max-w-md mb-8">
       <button
         @click="activeTab = 'booth'"
@@ -7,13 +7,6 @@
         :class="activeTab === 'booth' ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
       >
         Konfigurasi Booth
-      </button>
-      <button
-        @click="activeTab = 'pembayaran'"
-        class="flex-1 py-2 rounded-full text-xs font-semibold transition-all"
-        :class="activeTab === 'pembayaran' ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
-      >
-        Payment Gateway
       </button>
       <button
         @click="activeTab = 'akun'"
@@ -129,40 +122,6 @@
         </div>
       </div>
 
-      <div v-if="activeTab === 'pembayaran'" class="max-w-4xl space-y-6">
-        <div class="p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm space-y-6">
-          <h3 class="text-base font-bold text-primary border-b border-surface-container-high/60 pb-3">Integrasi QRIS & E-Wallet</h3>
-
-          <div>
-            <label class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">Penyedia Gateway</label>
-            <input
-              :value="kioskStatus.payment.gateway"
-              readonly
-              class="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container-high text-xs text-on-surface"
-            />
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="p-4 rounded-2xl bg-surface-container-low border border-surface-container-high/60">
-              <span class="text-[10px] uppercase font-bold text-on-surface-variant block mb-1">Status Koneksi</span>
-              <span class="text-xs font-bold text-primary">{{ kioskStatus.payment.status }}</span>
-            </div>
-            <div class="p-4 rounded-2xl bg-surface-container-low border border-surface-container-high/60">
-              <span class="text-[10px] uppercase font-bold text-on-surface-variant block mb-1">Latensi & QRIS</span>
-              <span class="text-xs font-bold text-primary">{{ kioskStatus.payment.pingMs }} ms · {{ kioskStatus.payment.qrisActive ? 'Aktif' : 'Nonaktif' }}</span>
-            </div>
-          </div>
-
-          <button
-            @click="testPaymentPing"
-            class="px-5 py-2.5 rounded-full bg-secondary text-on-secondary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-all flex items-center gap-2"
-          >
-            <span class="material-symbols-outlined text-[18px]">wifi</span>
-            <span>Uji Latensi Gateway</span>
-          </button>
-        </div>
-      </div>
-
       <div v-if="activeTab === 'akun'" class="max-w-4xl space-y-6">
         <div class="p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm space-y-6">
           <h3 class="text-base font-bold text-primary border-b border-surface-container-high/60 pb-3">Profil Pengelola</h3>
@@ -205,28 +164,9 @@
               />
             </div>
           </div>
-
-          <div class="border-t border-surface-container-high/60 pt-6">
-            <h4 class="text-xs font-bold text-primary uppercase tracking-wider mb-4">Ganti Kata Sandi</h4>
-            <button
-              @click="showFeatureUnavailable"
-              class="px-5 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-primary"
-            >
-              Ubah Kata Sandi
-            </button>
-          </div>
         </div>
       </div>
     </template>
-
-    <div class="mt-8 pt-6 border-t border-surface-container-high/60 flex items-center justify-end gap-3 max-w-4xl">
-      <button
-        @click="showFeatureUnavailable"
-        class="px-8 py-3 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:shadow-soft-lg hover:scale-[1.02] transition-all"
-      >
-        Simpan Pengaturan
-      </button>
-    </div>
   </AdminLayout>
 </template>
 
@@ -239,8 +179,7 @@ import {
   boothError,
   loadBoothStatus,
   adminAuth,
-  showToast,
-  showFeatureUnavailable
+  showToast
 } from '@/composables/usePhotobooth'
 
 const activeTab = ref('booth')
@@ -255,9 +194,5 @@ function testCamera() {
 
 function testPrinter() {
   showToast(`Status printer ${kioskStatus.value.printer.name}: ${kioskStatus.value.printer.status}`)
-}
-
-function testPaymentPing() {
-  showToast(`${kioskStatus.value.payment.gateway}: ${kioskStatus.value.payment.status} (${kioskStatus.value.payment.pingMs} ms)`)
 }
 </script>

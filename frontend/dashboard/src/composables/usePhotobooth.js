@@ -16,10 +16,6 @@ export function showToast(message, type = 'success', duration = 3000) {
   }, duration)
 }
 
-export function showFeatureUnavailable() {
-  showToast('fitur ini belum tersedia', 'info')
-}
-
 export const adminAuth = ref({
   isAuthenticated: Boolean(localStorage.getItem('angkasa_admin_token')),
   profileLoaded: false,
@@ -100,8 +96,9 @@ export const assetError = ref('')
 export function mapAsset(item) {
   const meta = item.meta || {}
   return {
-    id: item.id,
+    id: item.id || item._id,
     name: item.name || '-',
+    type: String(item.type || '').toUpperCase(),
     category: item.tags?.[0] || meta.category || '-',
     uses: Number(meta.uses_count ?? 0),
     file: item.url || '',
@@ -115,12 +112,10 @@ export async function loadAssets() {
   assetState.value = 'loading'
   assetError.value = ''
   try {
-    const res = await dashboardApi.getAssets()
-    const data = res?.data || {}
-    const frames = Array.isArray(data.frames) ? data.frames : []
-    const stickers = Array.isArray(data.stickers) ? data.stickers : []
-    assetFrames.value = frames.map(mapAsset)
-    assetStickers.value = stickers.map(mapAsset)
+    const res = await dashboardApi.getAdminAssets()
+    const items = Array.isArray(res?.data) ? res.data : []
+    assetFrames.value = items.filter(item => String(item.type).toUpperCase() === 'FRAME').map(mapAsset)
+    assetStickers.value = items.filter(item => String(item.type).toUpperCase() === 'STICKER').map(mapAsset)
     assetState.value = frames.length || stickers.length ? 'normal' : 'empty'
   } catch (err) {
     assetFrames.value = []
@@ -146,7 +141,6 @@ export async function loadBoothStatus() {
     const hardware = d.hardware || {}
     const camera = hardware.camera || {}
     const printer = hardware.printer || {}
-    const payment = hardware.payment || {}
     kioskStatus.value = {
       boothId: d.booth_id || '-',
       boothName: d.booth_name || '-',
@@ -168,12 +162,6 @@ export async function loadBoothStatus() {
         totalCapacity: printer.total_capacity ?? 0,
         paperPercentage: printer.paper_percentage ?? 0,
         ribbonStatus: printer.ribbon_status || '-'
-      },
-      payment: {
-        status: payment.status || '-',
-        gateway: payment.gateway || '-',
-        pingMs: payment.ping_ms ?? 0,
-        qrisActive: Boolean(payment.qris_active)
       }
     }
     boothState.value = 'normal'
