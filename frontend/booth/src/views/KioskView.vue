@@ -182,12 +182,13 @@
             </span>
           </div>
 
-          <img
-            v-if="frameGeometry?.url"
-            :src="frameGeometry.url"
-            alt="Pratinjau frame aktif"
-            class="mt-4 h-40 w-full rounded-2xl object-contain"
-          />
+          <div class="mt-4 rounded-2xl border border-surface-container-high bg-primary p-3">
+            <FramePreview
+              v-if="frameGeometry?.url"
+              :image-url="frameGeometry.url"
+              :geometry="frameGeometry"
+            />
+          </div>
         </div>
 
         <div class="flex items-center justify-between">
@@ -630,6 +631,7 @@ import { presets, kioskStatus, fetchPresets, fetchBoothStatus, formatRupiah, sho
 import { boothApi } from '@/api/boothApi'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
+import FramePreview from '@shared/components/FramePreview.vue'
 import {
   migrateDecorationElements,
   photoFitStyle,

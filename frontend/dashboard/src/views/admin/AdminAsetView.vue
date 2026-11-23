@@ -144,32 +144,11 @@
               />
               <p v-if="uploadWarning" class="mt-2 text-[10px] font-semibold text-amber-700">{{ uploadWarning }}</p>
               <div v-if="uploadPreview" class="mt-3 rounded-2xl border border-surface-container-high bg-surface p-3">
-                  <div
+                  <FramePreview
                     v-if="uploadForm.type === 'FRAME'"
-                    class="relative mx-auto w-40 overflow-hidden rounded-xl border border-white/20 bg-primary"
-                    :style="{ aspectRatio: previewAspect }"
-                  >
-                    <img
-                      :src="uploadPreview"
-                      alt=""
-                      class="absolute inset-0 h-full w-full object-fill opacity-60"
-                    />
-                    <div
-                      class="absolute inset-y-0 left-1/2 w-px border-l border-dashed border-white/60"
-                    ></div>
-                    <div
-                      v-for="rect in previewRects"
-                      :key="'slot-' + rect.stripIndex + '-' + rect.slotIndex"
-                      class="absolute border border-dashed border-white/80"
-                      :style="[rectStyle(rect), { backgroundColor: slotBackground(rect.slot) }]"
-                    >
-                      <span class="absolute left-0.5 top-0.5 text-[7px] font-bold text-white">P{{ rect.photoIndex + 1 }}</span>
-                      <span
-                        class="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300 ring-1 ring-black/40"
-                        :style="focalStyle(rect.slot)"
-                      ></span>
-                    </div>
-                  </div>
+                    :image-url="uploadPreview"
+                    :geometry="frameGeometry"
+                  />
                 <img v-else :src="uploadPreview" alt="Pratinjau berkas terpilih" class="mx-auto h-40 rounded-xl object-contain" />
                 <p class="mt-2 text-center text-[9px] text-on-surface-variant">
                   {{ uploadForm.type === 'FRAME' ? `Pratinjau ${canvasLabel(canvasLayout, imageOrientation)} • 2 kolom • ${uploadForm.photoCount} foto • frame ${uploadForm.frameLayer}` : 'Pratinjau berkas terpilih' }}
@@ -203,6 +182,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
+import FramePreview from '@shared/components/FramePreview.vue'
 import {
   assetFrames,
   assetStickers,
@@ -216,9 +196,6 @@ import {
   expectedRatio,
   legacyLayoutToCanvas,
   minimumSize,
-  photoFitStyle,
-  resolveGeometrySlots,
-  shapeStyle,
   templateSlots
 } from '@/composables/useFrameSlots'
 
@@ -265,33 +242,9 @@ const frameGeometry = computed(() => ({
   canvas: canvasSpec.value,
   slots: frameSlots.value
 }))
-const previewRects = computed(() => resolveGeometrySlots(frameGeometry.value, 160, 240))
-const previewAspect = computed(() => canvasSpec.value.orientation === 'landscape' ? '3 / 2' : '2 / 3')
 
 function onLayoutChange() {
   checkRatioWarning()
-}
-
-function rectStyle(rect) {
-  return {
-    left: `${rect.left}px`,
-    top: `${rect.top}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-    transform: `rotate(${rect.rotation}deg)`,
-    ...shapeStyle(rect.slot)
-  }
-}
-
-function slotBackground(slot) {
-  return photoFitStyle(slot, '#8E8AE0').backgroundColor
-}
-
-function focalStyle(slot) {
-  return {
-    left: `${Math.min(1, Math.max(0, Number(slot.focal_point?.x ?? 0.5))) * 100}%`,
-    top: `${Math.min(1, Math.max(0, Number(slot.focal_point?.y ?? 0.5))) * 100}%`
-  }
 }
 
 function checkRatioWarning() {
