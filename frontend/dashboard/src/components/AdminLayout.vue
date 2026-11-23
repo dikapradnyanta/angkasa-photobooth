@@ -306,6 +306,9 @@ async function handleLogout() {
     showToast(err.message || 'Gagal mengakhiri sesi di server.', 'error')
   }
   clearAdminProfile()
+  localStorage.removeItem('angkasa_token')
+  localStorage.removeItem('angkasa_user')
+  sessionStorage.removeItem('angkasa_token')
   showToast('Anda telah keluar dari Panel Admin', 'info')
   router.push('/admin/login')
 }

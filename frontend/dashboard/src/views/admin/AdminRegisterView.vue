@@ -130,7 +130,7 @@
 
       <!-- Back Link -->
       <div class="text-center mt-6 pt-5 border-t border-surface-container-high/60">
-        <router-link to="/" class="inline-flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary transition-colors">
+        <router-link to="/beranda" class="inline-flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary transition-colors">
           <span class="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Kembali ke Beranda Publik</span>
         </router-link>

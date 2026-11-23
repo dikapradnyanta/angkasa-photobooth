@@ -4,6 +4,12 @@ const API_BASE_URL = stripTrailingSlash(import.meta.env.VITE_API_URL || apiUrl()
 const API_ROOT_URL = API_BASE_URL.replace(/\/v1\/?$/, '')
 const TOKEN_KEY = 'angkasa_admin_token'
 
+function apiError(message, status) {
+  const err = new Error(message)
+  err.status = status
+  return err
+}
+
 function getAuthHeader() {
   const token = localStorage.getItem(TOKEN_KEY)
   if (!token) {
@@ -24,7 +30,7 @@ async function request(path, options = {}, baseUrl = API_BASE_URL) {
 
   if (res.status === 401) {
     localStorage.removeItem(TOKEN_KEY)
-    throw new Error('Sesi admin berakhir. Silakan login ulang.')
+    throw apiError('Sesi admin berakhir. Silakan login ulang.', 401)
   }
 
   if (!res.ok) {
@@ -34,7 +40,7 @@ async function request(path, options = {}, baseUrl = API_BASE_URL) {
     } catch {
       body = null
     }
-    throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
+    throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
   }
 
   return await res.json()
@@ -63,7 +69,7 @@ export const dashboardApi = {
     }
 
     if (!res.ok) {
-      throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
+      throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
     }
 
     const token = body?.data?.token
@@ -93,7 +99,7 @@ export const dashboardApi = {
     }
 
     if (!res.ok) {
-      throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
+      throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
     }
 
     const token = body?.data?.token
@@ -120,7 +126,7 @@ export const dashboardApi = {
       }
     })
     if (!res.ok && res.status !== 401) {
-      throw new Error(`HTTP error! status: ${res.status}`)
+      throw apiError(`HTTP error! status: ${res.status}`, res.status)
     }
   },
 
@@ -182,7 +188,7 @@ export const dashboardApi = {
     }
 
     if (!res.ok) {
-      throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
+      throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
     }
 
     const token = body?.data?.token

@@ -12,13 +12,17 @@ import AdminPresetView from '@/views/admin/AdminPresetView.vue'
 import AdminAsetView from '@/views/admin/AdminAsetView.vue'
 import AdminRiwayatView from '@/views/admin/AdminRiwayatView.vue'
 import AdminPengaturanView from '@/views/admin/AdminPengaturanView.vue'
-import NotFoundView from '@/views/NotFoundView.vue'
+import AuthErrorView from '@/views/AuthErrorView.vue'
+
+const LANDING_SEEN_KEY = 'angkasa_landing_seen'
 
 const routes = [
   { path: '/', name: 'landing', component: LandingView },
+  { path: '/beranda', name: 'landing-home', component: LandingView },
   { path: '/kebijakan-privasi', name: 'privacy', component: PrivacyView },
   { path: '/syarat-ketentuan', name: 'terms', component: TermsView },
   { path: '/login', redirect: '/admin/login' },
+  { path: '/auth/error', name: 'auth-error', component: AuthErrorView },
   { path: '/admin', redirect: '/admin/ringkasan' },
   { path: '/admin/login', name: 'admin-login', component: AdminLoginView },
   { path: '/admin/daftar', name: 'admin-register', component: AdminRegisterView },
@@ -28,7 +32,7 @@ const routes = [
   { path: '/admin/aset', name: 'admin-aset', component: AdminAsetView },
   { path: '/admin/riwayat', name: 'admin-riwayat', component: AdminRiwayatView },
   { path: '/admin/pengaturan', name: 'admin-pengaturan', component: AdminPengaturanView },
-  { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView }
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: AuthErrorView, props: { code: '404' } }
 ]
 
 const router = createRouter({
@@ -45,14 +49,31 @@ const router = createRouter({
   }
 })
 
-const publicRouteNames = new Set(['landing', 'privacy', 'terms', 'admin-login', 'admin-register', 'auth-callback'])
+const publicRouteNames = new Set([
+  'landing',
+  'landing-home',
+  'privacy',
+  'terms',
+  'admin-login',
+  'admin-register',
+  'auth-callback',
+  'auth-error'
+])
 
 router.beforeEach(async (to, from, next) => {
-  const isPublic = Boolean(to.name && publicRouteNames.has(to.name))
-
-  if (to.name === 'not-found') {
+  if (to.name === 'landing') {
+    if (localStorage.getItem(LANDING_SEEN_KEY)) {
+      return next({ name: 'admin-dashboard' })
+    }
+    localStorage.setItem(LANDING_SEEN_KEY, '1')
     return next()
   }
+
+  if (to.name === 'not-found' || to.name === 'auth-error') {
+    return next()
+  }
+
+  const isPublic = Boolean(to.name && publicRouteNames.has(to.name))
 
   if (to.name === 'admin-login') {
     if (adminAuth.value.isAuthenticated) {
