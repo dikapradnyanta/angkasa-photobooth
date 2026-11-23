@@ -19,6 +19,7 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property string $cloudinary_id Public ID di Cloudinary
  * @property string $url URL CDN Cloudinary (secure_url)
  * @property string|null $thumbnail_url Thumbnail (untuk stiker/frame)
+ * @property string $admin_user_id Admin pemilik asset
  * @property array $tags Array tag untuk kategorisasi
  * @property array $meta Embedded: {width, height, format, size_bytes}
  * @property string $layout single (1 strip 2x6in) | sheet (1 lembar 4x6in)
@@ -38,6 +39,7 @@ class Asset extends MongoModel
 
     protected $fillable = [
         'name',
+        'admin_user_id',
         'type',
         'cloudinary_id',
         'url',

@@ -16,6 +16,7 @@ class AssetFactory extends Factory
 
         return [
             'name' => ucfirst($this->faker->word()).' '.$type,
+            'admin_user_id' => $this->faker->uuid(),
             'type' => $type,
             'cloudinary_id' => 'angkasabooth/'.strtolower($type).'/'.$this->faker->unique()->uuid(),
             'url' => 'https://res.cloudinary.com/demo/image/upload/sample.jpg',

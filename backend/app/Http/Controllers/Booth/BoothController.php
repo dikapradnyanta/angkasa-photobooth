@@ -21,9 +21,10 @@ use Illuminate\Support\Str;
  */
 class BoothController extends Controller
 {
-    public function presets(): JsonResponse
+    public function presets(Request $request): JsonResponse
     {
         $frames = Asset::query()
+            ->where('admin_user_id', (string) $request->user()->_id)
             ->where('type', 'FRAME')
             ->where('is_active', true)
             ->get()

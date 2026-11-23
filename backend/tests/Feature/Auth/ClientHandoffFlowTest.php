@@ -95,7 +95,10 @@ class ClientHandoffFlowTest extends TestCase
                 'audience' => 'booth',
             ])->assertOk();
 
-        $frame = Asset::factory()->ofType('FRAME')->create(['layout' => 'sheet']);
+        $frame = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $admin->_id,
+            'layout' => 'sheet',
+        ]);
 
         Preset::factory()->create([
             'is_active' => true,
