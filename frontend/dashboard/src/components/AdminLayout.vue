@@ -84,6 +84,9 @@
         <div>
           <h1 class="text-lg font-bold text-primary tracking-tight">{{ title }}</h1>
           <p class="text-xs text-on-surface-variant">{{ subtitle }}</p>
+          <p class="text-[10px] font-semibold text-secondary mt-0.5">
+            Booth: {{ kioskStatus?.boothName || kioskStatus?.boothId || 'Booth 01' }}
+          </p>
         </div>
 
         <div class="flex items-center gap-3">

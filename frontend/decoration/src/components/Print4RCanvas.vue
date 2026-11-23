@@ -136,7 +136,7 @@ const props = defineProps({
   },
   frameColor: {
     type: String,
-    default: '#15102f'
+    default: '#f9f9fb'
   },
   filterCss: {
     type: String,

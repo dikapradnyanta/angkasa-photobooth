@@ -112,8 +112,8 @@
       <div v-else-if="stage === 'select-preset'" class="w-full max-w-5xl">
         <div class="text-center mb-6">
           <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 1 dari 4</span>
-          <h2 class="text-3xl font-light text-primary">Pilih Bentuk, Paket & Warna Frame</h2>
-          <p class="text-xs text-on-surface-variant mt-1">Tentukan format strip, bentuk layout, dan warna tema sebelum kamera dimulai</p>
+          <h2 class="text-3xl font-light text-primary">Pilih Bentuk & Paket Foto</h2>
+          <p class="text-xs text-on-surface-variant mt-1">Tentukan paket foto dan jumlah cetakan sebelum kamera dimulai</p>
         </div>
 
         <!-- 1. Pilihan Bentuk & Paket Format Foto -->
@@ -167,77 +167,27 @@
           </div>
         </div>
 
-        <!-- 2. Pilihan Desain & Karakter Frame (Template Khusus Booth) -->
+        <!-- 2. Frame aktif dari dashboard -->
         <div class="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center justify-between gap-4">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-secondary text-[20px]">auto_fix_high</span>
               <div>
-                <h3 class="text-xs uppercase font-bold tracking-wider text-primary">2. Pilihan Desain Frame & Karakter</h3>
-                <p class="text-[11px] text-on-surface-variant">Pilih tema karakter lucu, Y2K glitter, atau warna solid favoritmu</p>
+                <h3 class="text-xs uppercase font-bold tracking-wider text-primary">2. Frame Aktif dari Dashboard</h3>
+                <p class="text-[11px] text-on-surface-variant">Frame preset dipakai otomatis dan tidak bisa diganti di booth.</p>
               </div>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold bg-secondary-fixed text-primary">
-              {{ selectedThemeTemplate.name }}
+              {{ activeFrameName }}
             </span>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            <div
-              v-for="tpl in themeTemplates"
-              :key="tpl.id"
-              @click="selectTheme(tpl)"
-              class="p-2.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between group"
-              :class="selectedThemeTemplate.id === tpl.id ? 'border-secondary ring-2 ring-secondary bg-secondary-fixed/20 shadow-soft-md scale-102' : 'border-surface-container-high hover:border-secondary/50 bg-surface-container-lowest'"
-            >
-              <!-- Mini Strip Preview with Character Ornaments -->
-              <div
-                class="w-full aspect-[9/14] rounded-xl p-1.5 pb-2.5 flex flex-col justify-between relative overflow-hidden shadow-inner mb-2"
-                :style="{ backgroundColor: tpl.bg, borderColor: tpl.borderColor || 'transparent' }"
-              >
-                <!-- Ornaments Top -->
-                <div class="flex justify-between items-center text-xs px-0.5 z-10">
-                  <span>{{ tpl.stickers[0] || '✨' }}</span>
-                  <span>{{ tpl.stickers[1] || '🎀' }}</span>
-                </div>
-
-                <!-- Simulated Mini Photo Boxes -->
-                <div class="space-y-1 my-auto">
-                  <div class="w-full h-7 rounded bg-black/60 border border-white/20 flex items-center justify-center text-[8px] text-white/70">
-                    Foto 1
-                  </div>
-                  <div class="w-full h-7 rounded bg-black/60 border border-white/20 flex items-center justify-center text-[8px] text-white/70">
-                    Foto 2
-                  </div>
-                  <div class="w-full h-7 rounded bg-black/60 border border-white/20 flex items-center justify-center text-[8px] text-white/70">
-                    Foto 3
-                  </div>
-                </div>
-
-                <!-- Ornaments Bottom & Character Tag -->
-                <div class="z-10 mt-1">
-                  <div class="flex justify-between items-center text-xs px-0.5">
-                    <span>{{ tpl.stickers[2] || '🐾' }}</span>
-                    <span>{{ tpl.stickers[3] || '💖' }}</span>
-                  </div>
-                  <div
-                    class="text-center text-[8px] font-bold tracking-tight mt-0.5 truncate font-mono"
-                    :style="{ color: tpl.dark ? '#ffffff' : '#1e1040' }"
-                  >
-                    {{ tpl.tag }}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex items-center justify-between mb-0.5">
-                  <span class="text-xs font-bold text-primary truncate">{{ tpl.name }}</span>
-                  <span v-if="selectedThemeTemplate.id === tpl.id" class="material-symbols-outlined text-secondary text-[16px]">check_circle</span>
-                </div>
-                <span class="text-[9px] text-on-surface-variant block">{{ tpl.category }}</span>
-              </div>
-            </div>
-          </div>
+          <img
+            v-if="frameGeometry?.url"
+            :src="frameGeometry.url"
+            alt="Pratinjau frame aktif"
+            class="mt-4 h-40 w-full rounded-2xl object-contain"
+          />
         </div>
 
         <div class="flex items-center justify-between">
@@ -428,7 +378,7 @@
         <div class="text-center mb-6">
           <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 3 dari 4</span>
           <h2 class="text-2xl font-light text-primary">Pratinjau Hasil Jepretan Nyata</h2>
-          <p class="text-xs text-on-surface-variant mt-1">Pilih frame warna dan dekorasi stiker favoritmu</p>
+          <p class="text-xs text-on-surface-variant mt-1">Frame preset dipakai otomatis. Stiker bisa ditambahkan lewat editor di ponsel.</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center mb-8">
@@ -436,43 +386,28 @@
           <div class="md:col-span-1 flex justify-center">
             <div
               class="w-56 p-3.5 pb-6 rounded-3xl shadow-soft-xl border border-secondary/40 relative transition-all duration-300"
-              :style="{ backgroundColor: selectedThemeTemplate.bg, borderColor: selectedThemeTemplate.borderColor }"
+              :style="{ backgroundColor: frameBg }"
             >
-              <!-- Top Ornaments -->
-              <div class="flex justify-between items-center px-1 mb-1.5 text-base z-10 relative">
-                <span>{{ selectedThemeTemplate.stickers[0] }}</span>
-                <span>{{ selectedThemeTemplate.stickers[1] }}</span>
-              </div>
-
-              <div v-if="displayPhotos.length" class="space-y-2">
-                <div
-                  v-for="(photo, pIdx) in displayPhotos"
-                  :key="pIdx"
-                  class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
-                >
-                  <img :src="photo" class="w-full h-full object-cover" />
-                  <div v-if="appliedStickers.includes(pIdx)" class="absolute top-2 right-2 text-xl drop-shadow-md animate-pulse">
-                    {{ selectedStickerEmoji }}
+              <img
+                v-if="printHasGeometry && frameGeometry?.url"
+                :src="frameGeometry.url"
+                alt=""
+                class="pointer-events-none absolute inset-0 h-full w-full object-fill"
+                :style="{ zIndex: printFrameLayer === 'background' ? 0 : 20 }"
+              />
+              <div class="relative z-10">
+                <div v-if="displayPhotos.length" class="space-y-2">
+                  <div
+                    v-for="(photo, pIdx) in displayPhotos"
+                    :key="pIdx"
+                    class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+                  >
+                    <img :src="photo" class="w-full h-full object-cover" />
                   </div>
                 </div>
-              </div>
-              <div v-else class="aspect-[9/14] flex flex-col items-center justify-center gap-2 text-center px-2">
-                <span class="material-symbols-outlined text-on-surface-variant/50 text-3xl">photo_camera</span>
-                <p class="text-[10px] text-on-surface-variant">Belum ada hasil jepretan.</p>
-              </div>
-
-              <!-- Bottom Ornaments & Character Brand Tag -->
-              <div class="mt-3 px-1">
-                <div class="flex justify-between items-center text-base mb-1">
-                  <span>{{ selectedThemeTemplate.stickers[2] }}</span>
-                  <span>{{ selectedThemeTemplate.stickers[3] }}</span>
-                </div>
-                <div
-                  class="flex items-center justify-between text-[10px] font-mono tracking-wider font-bold"
-                  :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
-                >
-                  <span>{{ selectedThemeTemplate.tag }}</span>
-                  <span>2026</span>
+                <div v-else class="aspect-[9/14] flex flex-col items-center justify-center gap-2 text-center px-2">
+                  <span class="material-symbols-outlined text-on-surface-variant/50 text-3xl">photo_camera</span>
+                  <p class="text-[10px] text-on-surface-variant">Belum ada hasil jepretan.</p>
                 </div>
               </div>
             </div>
@@ -480,38 +415,18 @@
 
           <!-- Decoration Controls -->
           <div class="md:col-span-2 space-y-6">
-            <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm space-y-5">
-              <div>
-                <h4 class="text-xs font-bold text-primary uppercase tracking-wider mb-2">Ganti Tema Frame & Karakter</h4>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  <button
-                    v-for="tpl in themeTemplates"
-                    :key="tpl.id"
-                    @click="selectTheme(tpl)"
-                    class="px-3 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-                    :class="selectedThemeTemplate.id === tpl.id ? 'border-secondary bg-secondary-fixed text-primary ring-2 ring-secondary/30 scale-102' : 'border-surface-container-high bg-surface-container-lowest text-on-surface-variant'"
-                  >
-                    <span class="w-2.5 h-2.5 rounded-full border border-black/20" :style="{ backgroundColor: tpl.bg }"></span>
-                    <span>{{ tpl.name }}</span>
-                  </button>
+            <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+              <div class="flex items-start gap-3">
+                <span class="material-symbols-outlined text-secondary text-[22px]">layers</span>
+                <div>
+                  <h4 class="text-xs font-bold text-primary uppercase tracking-wider mb-1">Frame & Stiker</h4>
+                  <p class="text-[11px] text-on-surface-variant">
+                    Frame mengikuti preset aktif dari dashboard. Stiker tersedia di editor ponsel setelah QR dibuka.
+                  </p>
+                  <p class="text-[11px] text-on-surface-variant mt-1">
+                    {{ sessionStickerCount }} stiker siap dipakai.
+                  </p>
                 </div>
-              </div>
-
-              <div>
-                <h4 class="text-xs font-bold text-primary uppercase tracking-wider mb-2">Pilih Stiker Dekorasi</h4>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  <button
-                    v-for="stk in stickerOptions"
-                    :key="stk.emoji"
-                    @click="applySticker(stk.emoji)"
-                    class="px-3.5 py-2 rounded-2xl bg-surface-container-low hover:bg-secondary-fixed text-lg flex items-center gap-1.5 transition-colors cursor-pointer"
-                    :class="selectedStickerEmoji === stk.emoji ? 'bg-secondary-fixed ring-2 ring-secondary' : ''"
-                  >
-                    <span>{{ stk.emoji }}</span>
-                    <span class="text-[11px] font-semibold text-primary">{{ stk.label }}</span>
-                  </button>
-                </div>
-                <p class="text-[11px] text-on-surface-variant mt-2">Sentuh stiker untuk menempelkan ke photostrip.</p>
               </div>
             </div>
 
@@ -579,7 +494,7 @@
             id="printable-photostrip"
             class="w-48 overflow-hidden rounded-2xl shadow-soft-lg border relative transition-all print:fixed print:left-0 print:top-0 print:w-[4in] print:m-0 print:p-0 print:border-none print:shadow-none print:rounded-none"
             :class="printAspectClass"
-            :style="{ backgroundColor: selectedThemeTemplate.bg, borderColor: selectedThemeTemplate.borderColor }"
+            :style="{ backgroundColor: frameBg }"
           >
             <img
               v-if="frameGeometry?.url && printFrameLayer === 'background'"
@@ -600,11 +515,6 @@
                 class="flex h-full min-h-0 flex-col justify-between overflow-hidden"
                 :class="strip > 0 ? 'border-l border-dashed border-white/30' : ''"
               >
-                <div class="flex justify-between items-center px-1 mb-1 text-sm z-10 relative">
-                  <span>{{ selectedThemeTemplate.stickers[0] }}</span>
-                  <span>{{ selectedThemeTemplate.stickers[1] }}</span>
-                </div>
-
                 <div class="space-y-1.5">
                   <div
                     v-for="(photo, pIdx) in displayPhotos"
@@ -612,23 +522,6 @@
                     class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
                   >
                     <img :src="photo" class="w-full h-full object-cover" />
-                    <div v-if="appliedStickers.includes(pIdx)" class="absolute top-1.5 right-1.5 text-base drop-shadow-md">
-                      {{ selectedStickerEmoji }}
-                    </div>
-                  </div>
-                </div>
-
-                <div class="mt-2 px-1">
-                  <div class="flex justify-between items-center text-sm mb-0.5">
-                    <span>{{ selectedThemeTemplate.stickers[2] }}</span>
-                    <span>{{ selectedThemeTemplate.stickers[3] }}</span>
-                  </div>
-                  <div
-                    class="flex items-center justify-between text-[8px] font-mono tracking-wider font-bold"
-                    :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
-                  >
-                    <span>{{ selectedThemeTemplate.tag }}</span>
-                    <span>ANGKASA 2026</span>
                   </div>
                 </div>
               </div>
@@ -641,7 +534,7 @@
                 class="absolute overflow-hidden border border-white/20 shadow-xs"
                 :style="[
                   printSlotStyle(rect),
-                  { backgroundColor: photoFitStyle(rect.slot, selectedThemeTemplate.bg).backgroundColor }
+                  { backgroundColor: photoFitStyle(rect.slot, frameBg).backgroundColor }
                 ]"
               >
                 <img
@@ -649,23 +542,6 @@
                   class="w-full h-full"
                   :style="printPhotoStyle(rect.slot)"
                 />
-                <div v-if="appliedStickers.includes(rect.photoIndex)" class="absolute top-1.5 right-1.5 text-base drop-shadow-md">
-                  {{ selectedStickerEmoji }}
-                </div>
-              </div>
-
-              <div class="absolute bottom-1 left-1 right-1">
-                <div class="flex justify-between items-center text-xs">
-                  <span>{{ selectedThemeTemplate.stickers[2] }}</span>
-                  <span>{{ selectedThemeTemplate.stickers[3] }}</span>
-                </div>
-                <div
-                  class="flex items-center justify-between text-[7px] font-mono tracking-wider font-bold"
-                  :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
-                >
-                  <span>{{ selectedThemeTemplate.tag }}</span>
-                  <span>{{ printDuplicate ? '4R CUT' : (printOrientation === 'landscape' ? '4R LANDSCAPE' : '4R SHEET') }}</span>
-                </div>
               </div>
             </div>
 
@@ -794,7 +670,7 @@ const networkHost = computed(() => {
 })
 const mobileEditorUrl = computed(() => {
   if (!sessionToken.value) return ''
-  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&themeId=${encodeURIComponent(selectedThemeTemplate.value?.id || 'T01')}&frameColor=${encodeURIComponent(selectedFrameColor.value)}&frameLayout=${encodeURIComponent(frameLayout.value)}`
+  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&frameLayout=${encodeURIComponent(frameLayout.value)}`
 })
 const decorationOrigin = computed(() => {
   const configured = import.meta.env.VITE_DECORATION_URL
@@ -835,99 +711,11 @@ const mediaStream = ref(null)
 const isWebcamActive = ref(false)
 
 // Decoration State
-const selectedFrameColor = ref('#ffffff')
-const selectedStickerEmoji = ref('✨')
-const appliedStickers = ref([0, 1])
+const frameBg = '#f9f9fb'
 const decorElements = ref([])
 
-// Karakter & Desain Frame Templates (Seperti Hachiware, Y2K, Sanrio, Minimalis)
-const themeTemplates = [
-  {
-    id: 'T01',
-    name: 'Hachiware Cat',
-    category: 'Cute Character',
-    bg: '#6ba3be',
-    dark: false,
-    borderColor: '#4d839e',
-    tag: 'hachiware 🐾',
-    stickers: ['🐱', '🎀', '✨', '🐾', '⭐', '🤍'],
-    caption: 'Hachiware Blue Dream'
-  },
-  {
-    id: 'T02',
-    name: 'Sweet Ribbon Pink',
-    category: 'Coquette Floral',
-    bg: '#fce7f3',
-    dark: false,
-    borderColor: '#f472b6',
-    tag: 'sweet ribbon 🎀',
-    stickers: ['🎀', '🌸', '💖', '🩰', '🍰', '✨'],
-    caption: 'Lovely Memories'
-  },
-  {
-    id: 'T03',
-    name: 'Y2K Cyber Chrome',
-    category: 'Trendy Y2K',
-    bg: '#1a102f',
-    dark: true,
-    borderColor: '#aba7ff',
-    tag: 'CYBER★STAR',
-    stickers: ['⭐', '💫', '🔥', '💿', '🛸', '✨'],
-    caption: 'ANGKASA Y2K CLUB'
-  },
-  {
-    id: 'T04',
-    name: 'Daisy Meadow Mint',
-    category: 'Pastel Garden',
-    bg: '#d1fae5',
-    dark: false,
-    borderColor: '#34d399',
-    tag: 'daisy spring 🌼',
-    stickers: ['🌼', '🍀', '🌈', '🦋', '🌷', '✨'],
-    caption: 'Sunny Sunshine'
-  },
-  {
-    id: 'T05',
-    name: 'Midnight Ethereal',
-    category: 'Modern Dark',
-    bg: '#0a0714',
-    dark: true,
-    borderColor: '#7c3aed',
-    tag: 'ANGKASA STUDIO',
-    stickers: ['✨', '🌙', '🌌', '💫', '💎', '🤍'],
-    caption: 'Midnight Classic'
-  },
-  {
-    id: 'T06',
-    name: 'Classic White Clean',
-    category: 'Minimal Clean',
-    bg: '#ffffff',
-    dark: false,
-    borderColor: '#e2e2e4',
-    tag: 'ANGKASA 2026',
-    stickers: ['✨', '📸', '🎞️', '🖤', '⭐', '🤍'],
-    caption: 'Timeless Monocle'
-  }
-]
-
-const selectedThemeTemplate = ref(themeTemplates[0])
-
-function selectTheme(tpl) {
-  selectedThemeTemplate.value = tpl
-  selectedFrameColor.value = tpl.bg
-}
-
-const currentFrameName = computed(() => {
-  return frameColors.find(f => f.hex === selectedFrameColor.value)?.name || 'Custom'
-})
-
-const stickerOptions = [
-  { emoji: '✨', label: 'Glitter' },
-  { emoji: '💖', label: 'Heart' },
-  { emoji: '⭐', label: 'Bintang' },
-  { emoji: '🔥', label: 'Flame' },
-  { emoji: '🐱', label: 'Kitty' }
-]
+const activeFrameName = computed(() => selectedPreset.value?.frameName || 'Frame bawaan preset')
+const sessionStickerCount = computed(() => selectedPreset.value?.stickers?.length || 0)
 
 const displayPhotos = computed(() => {
   if (!selectedPreset.value) return []
@@ -962,7 +750,7 @@ function printSlotStyle(rect) {
 }
 
 function printPhotoStyle(slot) {
-  const { objectFit, objectPosition } = photoFitStyle(slot, selectedThemeTemplate.value.bg)
+  const { objectFit, objectPosition } = photoFitStyle(slot, frameBg)
   return { objectFit, objectPosition }
 }
 
@@ -1103,8 +891,6 @@ function triggerShutterFlash() {
           if (sessionToken.value) {
             await clientApi.savePhotos(sessionToken.value, {
               preset: selectedPreset.value?.name,
-              themeId: selectedThemeTemplate.value?.id,
-              frameColor: selectedFrameColor.value,
               photos: capturedPhotos.value
             })
           }
@@ -1124,12 +910,6 @@ function takeManualPhoto() {
   triggerShutterFlash()
 }
 
-function applySticker(emoji) {
-  selectedStickerEmoji.value = emoji
-  appliedStickers.value = [0, 1, 2]
-  showToast(`Stiker ${emoji} ditempelkan ke strip foto!`)
-}
-
 const printRequestedAt = ref(null)
 
 async function startPayment() {
@@ -1144,9 +924,6 @@ async function startPayment() {
 
     await clientApi.saveDecoration(sessionToken.value, {
       ...currentData,
-      themeId: selectedThemeTemplate.value?.id,
-      frameColor: selectedFrameColor.value,
-      stickers: appliedStickers.value,
       photos: capturedPhotos.value
     })
 

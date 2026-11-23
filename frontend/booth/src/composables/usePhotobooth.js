@@ -60,7 +60,11 @@ function mapPreset(item) {
     active: item.active !== false,
     accentColor: item.accent_color || '#8E8AE0',
     frameLayout: item.frame_layout || layout.frame_layout || 'single',
+    frameName: item.frame_name || '',
     frameGeometry: item.frame_geometry || null,
+    stickers: Array.isArray(item.stickers)
+      ? item.stickers.map((sticker) => ({ id: sticker.id, name: sticker.name, src: sticker.src }))
+      : [],
     previewImage: item.preview_image_url || item.thumbnail_url || ''
   }
 }

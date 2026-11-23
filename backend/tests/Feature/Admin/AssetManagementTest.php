@@ -113,6 +113,38 @@ class AssetManagementTest extends TestCase
     }
 
     #[Test]
+    public function booth_presets_resolve_exclusive_stickers_with_preset_ids_first(): void
+    {
+        $presetSticker = $this->makeAsset($this->admin, [
+            'type' => 'STICKER',
+            'name' => 'Stiker Preset',
+            'sort_order' => 10,
+        ]);
+        $accountSticker = $this->makeAsset($this->admin, [
+            'type' => 'STICKER',
+            'name' => 'Stiker Akun',
+            'sort_order' => 1,
+        ]);
+        $this->makeAsset($this->other, [
+            'type' => 'STICKER',
+            'name' => 'Stiker Admin Lain',
+        ]);
+        Preset::factory()->create([
+            'is_active' => true,
+            'layout' => ['active_sticker_ids' => [(string) $presetSticker->_id]],
+        ]);
+
+        Sanctum::actingAs($this->admin, ['booth']);
+        $this->getJson('/api/booth/presets')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.0.stickers')
+            ->assertJsonPath('data.0.stickers.0.id', (string) $presetSticker->_id)
+            ->assertJsonPath('data.0.stickers.0.name', 'Stiker Preset')
+            ->assertJsonPath('data.0.stickers.1.id', (string) $accountSticker->_id)
+            ->assertJsonMissing(['name' => 'Stiker Admin Lain']);
+    }
+
+    #[Test]
     public function store_validates_and_persists_normalized_frame_slots(): void
     {
         $storage = Mockery::mock(StorageInterface::class);
