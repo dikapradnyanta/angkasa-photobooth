@@ -75,6 +75,21 @@ class Asset extends MongoModel
     /** Layout cetak frame yang valid */
     const FRAME_LAYOUTS = ['single', 'sheet'];
 
+    private const FRAME_TEMPLATES = [
+        3 => [
+            'columns' => [0.0436, 0.5419],
+            'rows' => [0.0905, 0.3245, 0.5585],
+            'w' => 0.4136,
+            'h' => 0.2145,
+        ],
+        4 => [
+            'columns' => [0.0434, 0.5434],
+            'rows' => [0.0265, 0.2354, 0.4443, 0.6532],
+            'w' => 0.4133,
+            'h' => 0.1839,
+        ],
+    ];
+
     /**
      * @return array<string, mixed>
      */
@@ -93,15 +108,17 @@ class Asset extends MongoModel
                 'orientation' => $layout === 'full_4r' && $width > $height ? 'landscape' : 'portrait',
                 'width' => $width,
                 'height' => $height,
-                'duplicate' => $layout === 'strip_2x6',
+                'duplicate' => true,
                 'mirror' => false,
+                'frame_layer' => 'background',
             ];
         }
 
-        $slots = $meta['slots'] ?? [];
-        if (! is_array($slots) || $slots === []) {
-            $slots = self::defaultFrameSlots($photoCount, (string) ($canvas['layout'] ?? 'strip_2x6'));
-        }
+        $canvas['duplicate'] = true;
+        $frameLayer = $canvas['frame_layer'] ?? 'background';
+        $canvas['frame_layer'] = in_array($frameLayer, ['background', 'foreground'], true) ? $frameLayer : 'background';
+
+        $slots = self::defaultFrameSlots($photoCount, (string) ($canvas['layout'] ?? 'strip_2x6'));
 
         return [
             'asset_id' => (string) $this->_id,
@@ -117,28 +134,25 @@ class Asset extends MongoModel
      */
     public static function defaultFrameSlots(int $photoCount, string $layout): array
     {
-        $count = max(1, min(20, $photoCount));
-        $columns = $layout === 'full_4r' ? (int) ceil(sqrt($count)) : 1;
-        $rows = (int) ceil($count / $columns);
-        $gap = 0.02;
-        $padding = ['top' => 0.06, 'right' => 0.08, 'bottom' => 0.10, 'left' => 0.08];
-        $width = (1 - $padding['left'] - $padding['right'] - ($columns - 1) * $gap) / $columns;
-        $height = (1 - $padding['top'] - $padding['bottom'] - ($rows - 1) * $gap) / $rows;
-
+        $photos = $photoCount === 3 ? 3 : 4;
+        $template = self::FRAME_TEMPLATES[$photos];
         $slots = [];
-        for ($index = 0; $index < $count; $index++) {
-            $slots[] = [
-                'x' => round($padding['left'] + ($index % $columns) * ($width + $gap), 4),
-                'y' => round($padding['top'] + floor($index / $columns) * ($height + $gap), 4),
-                'w' => round($width, 4),
-                'h' => round($height, 4),
-                'anchor' => 'top-left',
-                'rotation' => 0,
-                'shape' => 'rect',
-                'fit' => 'cover',
-                'focal_point' => ['x' => 0.5, 'y' => 0.35],
-                'background' => 'transparent',
-            ];
+
+        foreach ($template['rows'] as $y) {
+            foreach ($template['columns'] as $x) {
+                $slots[] = [
+                    'x' => $x,
+                    'y' => $y,
+                    'w' => $template['w'],
+                    'h' => $template['h'],
+                    'anchor' => 'top',
+                    'rotation' => 0,
+                    'shape' => 'rect',
+                    'fit' => 'cover',
+                    'focal_point' => ['x' => 0.5, 'y' => 0.5],
+                    'background' => 'transparent',
+                ];
+            }
         }
 
         return $slots;

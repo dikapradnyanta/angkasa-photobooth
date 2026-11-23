@@ -150,6 +150,7 @@ class SessionManagementTest extends TestCase
                     'height' => 1800,
                     'duplicate' => true,
                     'mirror' => false,
+                    'frame_layer' => 'foreground',
                 ],
                 'slots' => [[
                     'x' => 0.1,
@@ -180,7 +181,11 @@ class SessionManagementTest extends TestCase
             ->assertJsonPath('data.preset_snapshot.duration_sec', 45)
             ->assertJsonPath('data.preset_snapshot.layout.active_frame_ids.0', (string) $frame->_id)
             ->assertJsonPath('data.preset_snapshot.frame_geometry.canvas.layout', 'strip_2x6')
-            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.anchor', 'top-left');
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.canvas.frame_layer', 'foreground')
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.anchor', 'top')
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.x', 0.0436);
+
+        $this->assertCount(6, $response->json('data.preset_snapshot.frame_geometry.slots'));
 
         $token = $response->json('data.share_token');
         $session = Session::where('share_token', $token)->first();
@@ -192,7 +197,9 @@ class SessionManagementTest extends TestCase
         $snapshot = $session->fresh()->preset_snapshot;
         $this->assertSame(3, $snapshot['photo_count']);
         $this->assertSame('strip_2x6', $snapshot['frame_geometry']['canvas']['layout']);
-        $this->assertSame('top-left', $snapshot['frame_geometry']['slots'][0]['anchor']);
+        $this->assertSame('foreground', $snapshot['frame_geometry']['canvas']['frame_layer']);
+        $this->assertSame('top', $snapshot['frame_geometry']['slots'][0]['anchor']);
+        $this->assertCount(6, $snapshot['frame_geometry']['slots']);
     }
 
     #[Test]

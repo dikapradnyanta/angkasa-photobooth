@@ -1,14 +1,64 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0))
 
 export const FRAME_CANVAS = {
-  strip_2x6: { ratio: 1 / 3, width: 600, height: 1800, label: 'Strip 2x6in (rasio 1:3)', duplicate: true },
-  full_4r: { ratio: 2 / 3, width: 1200, height: 1800, label: 'Full 4R (rasio 2:3)', duplicate: false }
+  strip_2x6: { ratio: 1 / 3, width: 600, height: 1800, label: 'Strip 2x6in (rasio 1:3)' },
+  full_4r: { ratio: 2 / 3, width: 1200, height: 1800, label: 'Full 4R (rasio 2:3)' }
 }
 
-export const ANCHORS = ['top-left', 'top-center', 'center']
+export const FRAME_TEMPLATES = {
+  3: {
+    canvas: { width: 1204, height: 1795 },
+    columns: [0.0436, 0.5419],
+    rows: [0.0905, 0.3245, 0.5585],
+    width: 0.4136,
+    height: 0.2145
+  },
+  4: {
+    canvas: { width: 1204, height: 1795 },
+    columns: [0.0434, 0.5434],
+    rows: [0.0265, 0.2354, 0.4443, 0.6532],
+    width: 0.4133,
+    height: 0.1839
+  }
+}
+
+export const SESSION_PHOTO_OPTIONS = [3, 4]
+export const ANCHORS = ['top', 'bottom']
 export const SHAPES = ['rect', 'rounded', 'circle', 'oval']
 export const FIT_MODES = ['cover', 'contain']
 export const BACKGROUNDS = ['transparent', 'white', 'black', 'sample_edge']
+
+export function normalizePhotoCount(count) {
+  return Number(count) === 3 ? 3 : 4
+}
+
+export function templateSlots(count = 4) {
+  const template = FRAME_TEMPLATES[normalizePhotoCount(count)]
+  const slots = []
+
+  for (const y of template.rows) {
+    for (const x of template.columns) {
+      slots.push({
+        x,
+        y,
+        w: template.width,
+        h: template.height,
+        anchor: 'top',
+        rotation: 0,
+        shape: 'rect',
+        fit: 'cover',
+        focal_point: { x: 0.5, y: 0.5 },
+        background: 'transparent'
+      })
+    }
+  }
+
+  return slots
+}
+
+export function buildSlots(count = 4) {
+  return templateSlots(count)
+}
 
 export function legacyLayoutToCanvas(layout) {
   return layout === 'sheet' ? 'full_4r' : 'strip_2x6'
@@ -30,36 +80,6 @@ export function minimumSize(canvas, orientation = 'portrait') {
   return { width: spec.width, height: spec.height }
 }
 
-export function buildSlots(count, canvas = 'strip_2x6', padding = {}) {
-  const total = Math.max(1, Math.min(20, Number(count) || 1))
-  const columns = canvas === 'full_4r' ? Math.ceil(Math.sqrt(total)) : 1
-  const rows = Math.ceil(total / columns)
-  const gap = 0.02
-  const pad = {
-    top: clamp(padding.top ?? 0.06, 0, 0.4),
-    right: clamp(padding.right ?? 0.08, 0, 0.4),
-    bottom: clamp(padding.bottom ?? 0.1, 0, 0.4),
-    left: clamp(padding.left ?? 0.08, 0, 0.4)
-  }
-  const usableW = Math.max(0.1, 1 - pad.left - pad.right)
-  const usableH = Math.max(0.1, 1 - pad.top - pad.bottom)
-  const width = (usableW - (columns - 1) * gap) / columns
-  const height = (usableH - (rows - 1) * gap) / rows
-
-  return Array.from({ length: total }, (_, index) => ({
-    x: Number((pad.left + (index % columns) * (width + gap)).toFixed(4)),
-    y: Number((pad.top + Math.floor(index / columns) * (height + gap)).toFixed(4)),
-    w: Number(width.toFixed(4)),
-    h: Number(height.toFixed(4)),
-    anchor: 'top-left',
-    rotation: 0,
-    shape: 'rect',
-    fit: 'cover',
-    focal_point: { x: 0.5, y: 0.35 },
-    background: 'transparent'
-  }))
-}
-
 export function resolveSlotRect(slot, width, height, stripIndex = 0, mirror = false) {
   const w = clamp(slot.w, 0, 1) * width
   const h = clamp(slot.h, 0, 1) * height
@@ -69,11 +89,8 @@ export function resolveSlotRect(slot, width, height, stripIndex = 0, mirror = fa
   let left = x
   let top = y
 
-  if (slot.anchor === 'top-center') {
-    left = x - w / 2
-  } else if (slot.anchor === 'center') {
-    left = x - w / 2
-    top = y - h / 2
+  if (slot.anchor === 'bottom') {
+    top = y - h
   }
 
   left = clamp(left, 0, Math.max(0, width - w))
@@ -93,30 +110,45 @@ export function resolveSlotRect(slot, width, height, stripIndex = 0, mirror = fa
 }
 
 export function resolveGeometrySlots(geometry, containerWidth, containerHeight) {
-  const slots = Array.isArray(geometry?.slots) ? geometry.slots : []
-  if (!slots.length || !containerWidth || !containerHeight) return []
+  if (!containerWidth || !containerHeight) return []
 
-  const canvas = geometry?.canvas?.layout || geometry?.layout
-  const duplicate = Boolean(geometry?.canvas?.duplicate ?? legacyLayoutToCanvas(canvas) === 'strip_2x6')
-  const stripCount = duplicate ? 2 : 1
-  const stripWidth = containerWidth / stripCount
+  const photos = normalizePhotoCount((Array.isArray(geometry?.slots) ? geometry.slots.length : 8) / 2)
+  const slots = templateSlots(photos)
+  const columnWidth = containerWidth / 2
   const mirror = Boolean(geometry?.canvas?.mirror)
 
-  return slots.flatMap((slot, slotIndex) => Array.from({ length: stripCount }, (_, stripIndex) => ({
+  return slots.flatMap((slot, slotIndex) => Array.from({ length: 2 }, (_, stripIndex) => ({
     slot,
     slotIndex,
     stripIndex,
-    ...resolveSlotRect(slot, stripWidth, containerHeight, stripIndex, mirror)
+    ...resolveSlotRect(slot, columnWidth, containerHeight, stripIndex, mirror)
   })))
 }
 
+export function migrateDecorationElements(elements = [], count = 4) {
+  const slots = templateSlots(count)
+
+  return elements.map((element) => {
+    if (!element || typeof element !== 'object') return element
+    const { photoIdx, ...rest } = element
+    const slot = slots[Number(photoIdx)]
+
+    if (!slot) return rest
+
+    return {
+      ...rest,
+      x: clamp((slot.x + (Number(element.x) || 0) / 100 * slot.w) * 100, 0, 100),
+      y: clamp((slot.y + (Number(element.y) || 0) / 100 * slot.h) * 100, 0, 100)
+    }
+  })
+}
+
 export function photoFitStyle(slot, frameColor = 'transparent') {
-  const focal = slot?.focal_point || {}
   const background = slot?.background || 'transparent'
 
   return {
     objectFit: FIT_MODES.includes(slot?.fit) ? slot.fit : 'cover',
-    objectPosition: `${clamp(focal.x ?? 0.5, 0, 1) * 100}% ${clamp(focal.y ?? 0.35, 0, 1) * 100}%`,
+    objectPosition: `50% ${clamp(slot?.focal_point?.y ?? 0.5, 0, 1) * 100}%`,
     backgroundColor: background === 'white'
       ? '#ffffff'
       : background === 'black'

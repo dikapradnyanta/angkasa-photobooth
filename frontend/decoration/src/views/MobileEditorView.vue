@@ -109,12 +109,13 @@
           <div class="flex-1 overflow-y-auto p-3">
 
             <!-- Banner Notifikasi Saat Mode Tempel Stiker Aktif -->
-            <div v-if="selectedStickerToPlace" class="mb-2 bg-secondary text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center justify-between shadow-xs animate-fade">
+            <div v-if="pendingDecoration" class="mb-2 bg-secondary text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center justify-between shadow-xs animate-fade">
               <div class="flex items-center gap-2">
-                <img :src="selectedStickerToPlace.src" class="w-6 h-6 object-contain bg-white/20 rounded p-0.5" />
-                <span>Ketuk area foto di bawah untuk menempel!</span>
+                <img v-if="selectedStickerToPlace" :src="selectedStickerToPlace.src" class="w-6 h-6 object-contain bg-white/20 rounded p-0.5" />
+                <span v-else class="material-symbols-outlined text-[16px]">title</span>
+                <span>Ketuk area kanvas di bawah untuk menempel!</span>
               </div>
-              <button @click="selectedStickerToPlace = null" class="underline text-[10px] opacity-80 hover:opacity-100">Batal</button>
+              <button @click="clearPendingDecoration" class="underline text-[10px] opacity-80 hover:opacity-100">Batal</button>
             </div>
 
             <!-- Single Source of Truth 4R Canvas: mengikuti layout frame aktif -->
@@ -130,15 +131,15 @@
               :show-crop-guide="showCropGuide"
               :is-interactive="true"
               :is-place-mode="Boolean(selectedStickerToPlace)"
-              @photo-click="handlePhotoClick"
+              @canvas-click="handleCanvasClick"
               @drag-start="handleDragStart"
-              @drag-move="handleDragMove"
+              @decor-move="handleDecorMove"
               @drag-end="handleDragEnd"
               @remove-sticker="removeDecorElement"
             />
 
             <p class="text-[9px] text-on-surface-variant text-center my-2">
-              👆 Ketuk stiker di foto untuk geser / double-tap untuk hapus. Hasil mengikuti layout frame aktif.
+              👆 Ketuk kanvas untuk menempel, geser ornamen untuk memindahkan, double-tap untuk hapus.
             </p>
 
             <!-- ====== TAB 1: STIKER (MAKSIMAL 3 KATEGORI CUSTOM NON-EMOJI) ====== -->
@@ -266,21 +267,6 @@
                   </div>
                 </div>
 
-                <!-- Target Photo Selection -->
-                <div class="flex items-center justify-between pt-2 border-t border-surface-container-high/50 text-xs">
-                  <span class="text-on-surface-variant text-[11px]">Tempel pada Foto ke:</span>
-                  <div class="flex gap-1.5">
-                    <button
-                      v-for="n in photos.length"
-                      :key="n"
-                      @click="textTargetPhoto = n - 1"
-                      class="w-7 h-7 rounded-full text-xs font-bold transition-all"
-                      :class="textTargetPhoto === n - 1 ? 'bg-secondary text-white' : 'bg-surface-container text-on-surface-variant'"
-                    >
-                      {{ n }}
-                    </button>
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -380,7 +366,7 @@
           </div>
         </div>
 
-        <button @click="screen = 'success'" class="btn-primary w-full">
+        <button @click="sendToKiosk" class="btn-primary w-full">
           <span class="material-symbols-outlined text-[18px]">print</span>
           <span>Kirim ke Mesin Cetak Kiosk</span>
         </button>
@@ -409,6 +395,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
+import { migrateDecorationElements } from '@/composables/useFrameSlots'
+import clientApi from '@/api/clientApi'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import InvalidSessionState from '@/components/InvalidSessionState.vue'
 import SessionExpiryTimer from '@/components/SessionExpiryTimer.vue'
@@ -476,32 +464,61 @@ const placedStickersList = computed(() =>
 )
 
 const selectedStickerToPlace = ref(null)
+const selectedTextToPlace = ref(null)
 const draggedElementId = ref(null)
+const pendingDecoration = computed(() => selectedStickerToPlace.value || selectedTextToPlace.value)
 
 function selectStickerToPlace(sticker) {
   selectedStickerToPlace.value = sticker
+  selectedTextToPlace.value = null
 }
 
-function handlePhotoClick({ photoIdx, event }) {
-  if (!selectedStickerToPlace.value) return
+function clearPendingDecoration() {
+  selectedStickerToPlace.value = null
+  selectedTextToPlace.value = null
+}
+
+function canvasPoint(event) {
   const rect = event.currentTarget.getBoundingClientRect()
-  const x = Math.max(10, Math.min(90, ((event.clientX - rect.left) / rect.width) * 100))
-  const y = Math.max(10, Math.min(90, ((event.clientY - rect.top) / rect.height) * 100))
+  const clientX = event.touches ? event.touches[0].clientX : event.clientX
+  const clientY = event.touches ? event.touches[0].clientY : event.clientY
 
-  decorElements.value.push({
-    id: 'stk_' + Date.now() + Math.random().toString(36).substr(2, 4),
-    type: 'sticker',
-    src: selectedStickerToPlace.value.src,
-    name: selectedStickerToPlace.value.name,
-    photoIdx,
-    x,
-    y,
-    scale: 1,
-    rotation: 0,
-    zIndex: 10 + decorElements.value.length
-  })
+  return {
+    x: Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100)),
+    y: Math.max(5, Math.min(95, ((clientY - rect.top) / rect.height) * 100))
+  }
+}
 
-  // Tetap simpan seleksi untuk menempel berikutnya atau batalkan
+function handleCanvasClick({ event }) {
+  const point = canvasPoint(event)
+
+  if (selectedStickerToPlace.value) {
+    decorElements.value.push({
+      id: 'stk_' + Date.now() + Math.random().toString(36).substr(2, 4),
+      type: 'sticker',
+      src: selectedStickerToPlace.value.src,
+      name: selectedStickerToPlace.value.name,
+      ...point,
+      scale: 1,
+      rotation: 0,
+      zIndex: 10 + decorElements.value.length
+    })
+    return
+  }
+
+  if (selectedTextToPlace.value) {
+    decorElements.value.push({
+      id: 'txt_' + Date.now(),
+      type: 'text',
+      content: selectedTextToPlace.value.content,
+      ...point,
+      rotation: 0,
+      fontSize: 13,
+      style: { ...selectedTextToPlace.value.style },
+      zIndex: 20 + decorElements.value.length
+    })
+    clearPendingDecoration()
+  }
 }
 
 function handleDragStart({ id, event }) {
@@ -509,18 +526,20 @@ function handleDragStart({ id, event }) {
   draggedElementId.value = id
 }
 
-function handleDragMove({ photoIdx, event }) {
-  if (!draggedElementId.value) return
-  const rect = event.currentTarget.getBoundingClientRect()
+function handleDecorMove({ id, event }) {
+  if (draggedElementId.value !== id) return
+
+  const parent = event.currentTarget.parentElement
+  if (!parent) return
+
+  const rect = parent.getBoundingClientRect()
   const clientX = event.touches ? event.touches[0].clientX : event.clientX
   const clientY = event.touches ? event.touches[0].clientY : event.clientY
-  const x = Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100))
-  const y = Math.max(5, Math.min(95, ((clientY - rect.top) / rect.height) * 100))
-
   const targetEl = decorElements.value.find(el => el.id === draggedElementId.value)
-  if (targetEl && targetEl.photoIdx === photoIdx) {
-    targetEl.x = x
-    targetEl.y = y
+
+  if (targetEl) {
+    targetEl.x = Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100))
+    targetEl.y = Math.max(5, Math.min(95, ((clientY - rect.top) / rect.height) * 100))
   }
 }
 
@@ -540,26 +559,17 @@ function clearAllStickers() {
 // 6. Teks & CapCut Presets
 const stripText = ref('')
 const customTextInput = ref('')
-const textTargetPhoto = ref(0)
 const selectedTextPresetId = ref('bold_outline')
 
 function addCapCutText() {
   if (!customTextInput.value.trim()) return
   const preset = TEXT_PRESETS.find(p => p.id === selectedTextPresetId.value) || TEXT_PRESETS[0]
 
-  decorElements.value.push({
-    id: 'txt_' + Date.now(),
-    type: 'text',
+  selectedTextToPlace.value = {
     content: customTextInput.value.trim(),
-    photoIdx: textTargetPhoto.value,
-    x: 50,
-    y: 82,
-    rotation: 0,
-    fontSize: 13,
-    style: { ...preset.style },
-    zIndex: 20
-  })
-
+    style: { ...preset.style }
+  }
+  selectedStickerToPlace.value = null
   customTextInput.value = ''
 }
 
@@ -585,6 +595,23 @@ const filters = [
   { name: 'Moody', value: 'brightness(0.85) contrast(1.3) saturate(0.8)' },
 ]
 const selectedFilter = ref('none')
+
+async function sendToKiosk() {
+  if (shareToken.value) {
+    try {
+      await clientApi.saveDecoration(shareToken.value, {
+        decor_elements: decorElements.value,
+        strip_text: stripText.value,
+        frame_color: selectedFrame.value,
+        filter: selectedFilter.value
+      })
+    } catch (e) {
+      console.warn('Could not sync decoration:', e)
+    }
+  }
+
+  screen.value = 'success'
+}
 
 // Anti zoom & mobile gesture prevention
 let lastTouchEnd = 0
@@ -636,6 +663,15 @@ onMounted(async () => {
       }
     } catch (e) {
       console.warn('Could not fetch client session:', e)
+    }
+
+    try {
+      const decorRes = await clientApi.getDecoration(shareToken.value)
+      const elements = decorRes?.data?.decoration_data?.decor_elements || []
+      decorElements.value = migrateDecorationElements(elements, photos.value.length)
+      stripText.value = decorRes?.data?.decoration_data?.strip_text || ''
+    } catch (e) {
+      console.warn('Could not fetch decoration:', e)
     }
   }
 
