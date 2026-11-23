@@ -47,8 +47,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: backend/vendor
-          key: ${{ runner.os }}-composer-${{ hashFiles('backend/composer.lock') }}
-          restore-keys: ${{ runner.os }}-composer-
+          key: ${{ runner.os }}-php-8.4-composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php-8.4-composer-
+            ${{ runner.os }}-composer-
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
@@ -58,6 +60,9 @@ jobs:
 
       - name: Generate app key
         run: php artisan key:generate
+
+      - name: Check PHP syntax
+        run: find app config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Run Laravel Pint (linter)
         run: ./vendor/bin/pint --test
