@@ -59,6 +59,25 @@ class PaymentStateService
         return true;
     }
 
+    /**
+     * Tandai payment sebagai REFUNDED.
+     */
+    public function refund(Payment $payment): bool
+    {
+        $updated = Payment::query()
+            ->where('_id', $payment->getKey())
+            ->where('status', 'PAID')
+            ->update(['status' => 'REFUNDED']);
+
+        if ($updated === 0) {
+            return false;
+        }
+
+        $payment->refresh();
+
+        return true;
+    }
+
     private function syncSession(Payment $payment): void
     {
         $session = Session::find($payment->session_id);

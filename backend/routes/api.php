@@ -140,6 +140,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
     Route::get('sessions/{id}', [SessionController::class, 'show']);
     Route::patch('sessions/{id}/status', [SessionController::class, 'updateStatus']);
     Route::patch('sessions/{id}/price', [SessionController::class, 'updatePrice']);
+    Route::post('sessions/{id}/print-retry', [SessionController::class, 'printRetry'])->middleware('idempotency');
     Route::delete('sessions/{id}', [SessionController::class, 'destroy']);
     // Assets management (AB-12 / FR-004)
     Route::post('assets', [AssetController::class, 'store'])->middleware('idempotency');
@@ -178,6 +179,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
     Route::get('invoices', [InvoiceController::class, 'index']);
     Route::get('invoices/{id}', [InvoiceController::class, 'show']);
     Route::post('invoices/{id}/mark-paid', [InvoiceController::class, 'markPaid'])->middleware('idempotency');
+    Route::post('invoices/{id}/refund', [InvoiceController::class, 'refund'])->middleware('idempotency');
     Route::post('invoices/{id}/cancel', [InvoiceController::class, 'cancel'])->middleware('idempotency');
 });
 

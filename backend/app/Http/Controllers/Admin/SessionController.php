@@ -376,6 +376,55 @@ class SessionController extends Controller
     }
 
     // =========================================================================
+    // CETAK ULANG
+    // =========================================================================
+
+    /**
+     * POST /api/admin/sessions/{id}/print-retry
+     * Catat cetak ulang setelah printer error/kertas habis.
+     */
+    public function printRetry(string $id, Request $request): JsonResponse
+    {
+        $session = Session::find($id);
+
+        if (! $session) {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_NOT_FOUND',
+                    'message' => 'Sesi tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        if ($session->status !== 'DONE') {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_NOT_PRINTABLE',
+                    'message' => 'Hanya sesi DONE yang bisa dicetak ulang.',
+                ],
+            ], 422);
+        }
+
+        $before = (int) $session->print_retry_count;
+        $session->print_retry_count = $before + 1;
+        $session->save();
+
+        AuditLogger::record(
+            $request,
+            'session.print_retry',
+            'Session',
+            (string) $session->_id,
+            ['print_retry_count' => $before],
+            ['print_retry_count' => $session->print_retry_count],
+        );
+
+        return response()->json([
+            'data' => ['print_retry_count' => $session->print_retry_count],
+            'message' => 'Cetak ulang tercatat.',
+        ]);
+    }
+
+    // =========================================================================
     // OVERRIDE HARGA
     // =========================================================================
 

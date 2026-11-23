@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\AdminUser;
+use App\Models\AuditLog;
 use App\Models\Kiosk;
 use App\Models\Payment;
 use App\Models\Preset;
@@ -510,6 +511,58 @@ class SessionManagementTest extends TestCase
     }
 
     // =========================================================================
+    // D1. CETAK ULANG
+    // =========================================================================
+
+    #[Test]
+    public function print_retry_returns_404_when_session_not_found(): void
+    {
+        $response = $this->postJson('/api/admin/sessions/non-existent-id/print-retry');
+
+        $response->assertNotFound()
+            ->assertJson([
+                'error' => ['code' => 'SESSION_NOT_FOUND'],
+            ]);
+    }
+
+    #[Test]
+    public function print_retry_returns_422_when_status_not_done(): void
+    {
+        $session = Session::factory()->create(['status' => 'ACTIVE']);
+
+        $response = $this->postJson("/api/admin/sessions/{$session->_id}/print-retry");
+
+        $response->assertUnprocessable()
+            ->assertJson([
+                'error' => ['code' => 'SESSION_NOT_PRINTABLE'],
+            ]);
+    }
+
+    #[Test]
+    public function print_retry_increments_count_for_done_session_and_writes_audit_log(): void
+    {
+        $session = Session::factory()->done()->create();
+
+        $response = $this->postJson("/api/admin/sessions/{$session->_id}/print-retry");
+
+        $response->assertOk()
+            ->assertJson([
+                'data' => ['print_retry_count' => 1],
+                'message' => 'Cetak ulang tercatat.',
+            ]);
+
+        $this->assertEquals(1, $session->fresh()->print_retry_count);
+
+        $auditLog = AuditLog::forAction('session.print_retry')->first();
+
+        $this->assertNotNull($auditLog);
+        $this->assertSame('Session', $auditLog->resource_type);
+        $this->assertSame((string) $session->_id, $auditLog->resource_id);
+        $this->assertSame(['print_retry_count' => 0], $auditLog->changes['before']);
+        $this->assertSame(['print_retry_count' => 1], $auditLog->changes['after']);
+    }
+
+    // =========================================================================
     // D2. OVERRIDE HARGA
     // =========================================================================
 
@@ -738,6 +791,7 @@ class SessionManagementTest extends TestCase
             ['GET', '/api/admin/sessions/some-id'],
             ['PATCH', '/api/admin/sessions/some-id/status'],
             ['PATCH', '/api/admin/sessions/some-id/price'],
+            ['POST', '/api/admin/sessions/some-id/print-retry'],
             ['DELETE', '/api/admin/sessions/some-id'],
         ];
 
