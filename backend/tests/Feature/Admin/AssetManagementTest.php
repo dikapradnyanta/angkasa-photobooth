@@ -116,7 +116,7 @@ class AssetManagementTest extends TestCase
     public function store_validates_and_persists_normalized_frame_slots(): void
     {
         $storage = Mockery::mock(StorageInterface::class);
-        $storage->shouldReceive('upload')->twice()->andReturn([
+        $storage->shouldReceive('upload')->once()->andReturn([
             'public_id' => 'angkasabooth/frame/test',
             'url' => 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
             'secure_url' => 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
