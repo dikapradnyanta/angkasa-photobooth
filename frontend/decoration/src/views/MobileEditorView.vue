@@ -125,6 +125,7 @@
               :decor-elements="decorElements"
               :strip-text="stripText"
               :layout="frameLayout"
+              :frame-geometry="frameGeometry"
               :display-width="310"
               :show-crop-guide="showCropGuide"
               :is-interactive="true"
@@ -359,6 +360,7 @@
           :decor-elements="decorElements"
           :strip-text="stripText"
           :layout="frameLayout"
+          :frame-geometry="frameGeometry"
           :display-width="320"
           :show-crop-guide="true"
         />
@@ -415,10 +417,17 @@ const route = useRoute()
 
 // 1. Session verification & Token handling
 const rawSessionQuery = computed(() => route.query.session || '')
-const hasValidSession = ref(Boolean(route.query.session || route.query.token))
+const shareToken = computed(() => route.query.share_token || rawSessionQuery.value || '')
+const hasValidSession = ref(Boolean(shareToken.value || route.query.token))
 const sessionId = ref(route.query.session || 'ANGKASA-SESSION')
 const sessionPackage = computed(() => route.query.package || 'Single Wide Polaroid Frame')
-const frameLayout = computed(() => route.query.frameLayout === 'sheet' ? 'sheet' : 'single')
+const frameGeometry = ref(null)
+const frameLayout = computed(() => {
+  const geometryLayout = frameGeometry.value?.canvas?.layout || frameGeometry.value?.layout
+  if (geometryLayout === 'full_4r' || geometryLayout === 'sheet') return 'sheet'
+  if (geometryLayout === 'strip_2x6' || geometryLayout === 'single') return 'single'
+  return route.query.frameLayout === 'sheet' ? 'sheet' : 'single'
+})
 const sessionExpiresAt = ref(null)
 
 function handleStartDemo(demoCode) {
@@ -602,8 +611,35 @@ onMounted(async () => {
   window.addEventListener('gesturechange', preventGesture, { passive: false })
   window.addEventListener('gestureend', preventGesture, { passive: false })
 
-  // Fetch real captured camera photos from Kiosk for this session
-  if (sessionId.value) {
+  let loadedClientPhotos = false
+
+  if (shareToken.value) {
+    try {
+      const res = await fetch('/api/client/session', {
+        headers: { 'X-Client-Token': shareToken.value, Accept: 'application/json' }
+      })
+      if (res.ok) {
+        const data = (await res.json()).data || {}
+        if (data.preset_snapshot?.frame_geometry) {
+          frameGeometry.value = data.preset_snapshot.frame_geometry
+        }
+        const clientPhotos = (data.photos || [])
+          .map((photo) => typeof photo === 'string' ? photo : (photo.url || photo.thumbnail_url || ''))
+          .filter(Boolean)
+        if (clientPhotos.length) {
+          photos.value = clientPhotos
+          loadedClientPhotos = true
+        }
+        if (data.share_link_expires_at || data.expires_at) {
+          sessionExpiresAt.value = data.share_link_expires_at || data.expires_at
+        }
+      }
+    } catch (e) {
+      console.warn('Could not fetch client session:', e)
+    }
+  }
+
+  if (sessionId.value && !loadedClientPhotos) {
     try {
       const res = await fetch(`/api/session/${sessionId.value}`)
       if (res.ok) {

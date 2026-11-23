@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\AdminUser;
+use App\Models\Asset;
 use App\Models\AuditLog;
 use App\Models\Kiosk;
 use App\Models\Payment;
@@ -138,10 +139,36 @@ class SessionManagementTest extends TestCase
     #[Test]
     public function store_snapshots_preset_configuration(): void
     {
+        $frame = Asset::factory()->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'type' => 'FRAME',
+            'meta' => [
+                'canvas' => [
+                    'layout' => 'strip_2x6',
+                    'orientation' => 'portrait',
+                    'width' => 600,
+                    'height' => 1800,
+                    'duplicate' => true,
+                    'mirror' => false,
+                ],
+                'slots' => [[
+                    'x' => 0.1,
+                    'y' => 0.1,
+                    'w' => 0.8,
+                    'h' => 0.7,
+                    'anchor' => 'top-left',
+                    'rotation' => 0,
+                    'shape' => 'rect',
+                    'fit' => 'cover',
+                    'focal_point' => ['x' => 0.5, 'y' => 0.35],
+                    'background' => 'transparent',
+                ]],
+            ],
+        ]);
         $preset = Preset::factory()->create([
             'photo_count' => 3,
             'duration_sec' => 45,
-            'layout' => ['columns' => 2, 'frame_asset_id' => 'frame-a'],
+            'layout' => ['columns' => 2, 'active_frame_ids' => [(string) $frame->_id]],
         ]);
 
         $response = $this->postJson('/api/admin/sessions', [
@@ -151,7 +178,9 @@ class SessionManagementTest extends TestCase
 
         $response->assertJsonPath('data.preset_snapshot.photo_count', 3)
             ->assertJsonPath('data.preset_snapshot.duration_sec', 45)
-            ->assertJsonPath('data.preset_snapshot.layout.frame_asset_id', 'frame-a');
+            ->assertJsonPath('data.preset_snapshot.layout.active_frame_ids.0', (string) $frame->_id)
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.canvas.layout', 'strip_2x6')
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.anchor', 'top-left');
 
         $token = $response->json('data.share_token');
         $session = Session::where('share_token', $token)->first();
@@ -162,7 +191,8 @@ class SessionManagementTest extends TestCase
 
         $snapshot = $session->fresh()->preset_snapshot;
         $this->assertSame(3, $snapshot['photo_count']);
-        $this->assertSame('frame-a', $snapshot['layout']['frame_asset_id']);
+        $this->assertSame('strip_2x6', $snapshot['frame_geometry']['canvas']['layout']);
+        $this->assertSame('top-left', $snapshot['frame_geometry']['slots'][0]['anchor']);
     }
 
     #[Test]

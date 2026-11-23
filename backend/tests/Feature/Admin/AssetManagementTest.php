@@ -111,4 +111,61 @@ class AssetManagementTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.frame_layout', 'sheet');
     }
+
+    #[Test]
+    public function store_validates_and_persists_normalized_frame_slots(): void
+    {
+        $storage = Mockery::mock(StorageInterface::class);
+        $storage->shouldReceive('upload')->twice()->andReturn([
+            'public_id' => 'angkasabooth/frame/test',
+            'url' => 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+            'secure_url' => 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+            'thumbnail_url' => 'https://res.cloudinary.com/demo/image/upload/w_200/sample.jpg',
+        ]);
+        $this->app->instance(StorageInterface::class, $storage);
+
+        $meta = [
+            'canvas' => [
+                'layout' => 'strip_2x6',
+                'orientation' => 'portrait',
+                'width' => 600,
+                'height' => 1800,
+                'duplicate' => true,
+                'mirror' => false,
+            ],
+            'slots' => [[
+                'x' => 0.08,
+                'y' => 0.06,
+                'w' => 0.84,
+                'h' => 0.88,
+                'anchor' => 'top-left',
+                'rotation' => 0,
+                'shape' => 'rect',
+                'fit' => 'contain',
+                'focal_point' => ['x' => 0.5, 'y' => 0.35],
+                'background' => 'sample_edge',
+            ]],
+        ];
+
+        $this->postJson('/api/admin/assets', [
+            'name' => 'Frame Valid',
+            'type' => 'FRAME',
+            'file' => UploadedFile::fake()->image('frame.png'),
+            'meta' => $meta,
+        ])->assertCreated()
+            ->assertJsonPath('data.meta.canvas.layout', 'strip_2x6')
+            ->assertJsonPath('data.meta.slots.0.anchor', 'top-left')
+            ->assertJsonPath('data.meta.slots.0.fit', 'contain');
+
+        $meta['slots'][0]['x'] = 1.5;
+        $meta['slots'][0]['y'] = 0.95;
+        $meta['slots'][0]['anchor'] = 'bogus';
+        $this->postJson('/api/admin/assets', [
+            'name' => 'Frame Invalid',
+            'type' => 'FRAME',
+            'file' => UploadedFile::fake()->image('frame.png'),
+            'meta' => $meta,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['meta.slots.0', 'meta.slots.0.x', 'meta.slots.0.anchor']);
+    }
 }
