@@ -246,7 +246,9 @@ class DashboardController extends Controller
 
     public function assets(Request $request): JsonResponse
     {
-        $query = Asset::query()->where('is_active', true);
+        $query = Asset::query()
+            ->where('admin_user_id', (string) $request->user()->_id)
+            ->where('is_active', true);
         $type = $request->input('type');
         if (is_string($type) && $type !== '') {
             $query->where('type', strtoupper($type));

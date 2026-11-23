@@ -117,7 +117,7 @@ export async function loadAssets() {
     const items = Array.isArray(res?.data) ? res.data : []
     assetFrames.value = items.filter(item => String(item.type).toUpperCase() === 'FRAME').map(mapAsset)
     assetStickers.value = items.filter(item => String(item.type).toUpperCase() === 'STICKER').map(mapAsset)
-    assetState.value = frames.length || stickers.length ? 'normal' : 'empty'
+    assetState.value = assetFrames.value.length || assetStickers.value.length ? 'normal' : 'empty'
   } catch (err) {
     assetFrames.value = []
     assetStickers.value = []

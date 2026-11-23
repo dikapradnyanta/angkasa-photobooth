@@ -33,7 +33,7 @@
           class="bg-surface-container-lowest rounded-2xl overflow-hidden border border-surface-container-high/60 shadow-soft-sm group"
         >
           <div class="aspect-square bg-surface-container-low overflow-hidden relative">
-            <img :src="item.preview" :alt="item.name" class="w-full h-full object-cover" />
+            <img :src="item.thumbnail" :alt="item.name" class="w-full h-full object-cover" />
             <span
               class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold"
               :class="item.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'"
