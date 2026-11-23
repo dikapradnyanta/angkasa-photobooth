@@ -23,9 +23,14 @@ function getAuthHeader() {
 }
 
 async function request(path, options = {}, baseUrl = API_BASE_URL) {
+  const headers = { ...getAuthHeader(), ...(options.headers || {}) }
+  if (options.body instanceof FormData) {
+    delete headers['Content-Type']
+  }
+
   const res = await fetch(`${baseUrl}${path}`, {
     ...options,
-    headers: { ...getAuthHeader(), ...(options.headers || {}) }
+    headers
   })
 
   if (res.status === 401) {
@@ -41,6 +46,10 @@ async function request(path, options = {}, baseUrl = API_BASE_URL) {
       body = null
     }
     throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
+  }
+
+  if (res.status === 204) {
+    return null
   }
 
   return await res.json()
@@ -157,6 +166,58 @@ export const dashboardApi = {
 
   getBoothStatus() {
     return request('/booths/me')
+  },
+
+  getAdminPreset(id) {
+    return request(`/admin/presets/${id}`, {}, API_ROOT_URL)
+  },
+
+  createPreset(payload) {
+    return request('/admin/presets', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }, API_ROOT_URL)
+  },
+
+  updatePreset(id, payload) {
+    return request(`/admin/presets/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    }, API_ROOT_URL)
+  },
+
+  duplicatePreset(id) {
+    return request(`/admin/presets/${id}/duplicate`, { method: 'POST' }, API_ROOT_URL)
+  },
+
+  deletePreset(id) {
+    return request(`/admin/presets/${id}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
+  getAdminAssets() {
+    return request('/admin/assets?per_page=100', {}, API_ROOT_URL)
+  },
+
+  uploadAsset(formData) {
+    return request('/admin/assets', { method: 'POST', body: formData }, API_ROOT_URL)
+  },
+
+  updateAsset(id, payload) {
+    return request(`/admin/assets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    }, API_ROOT_URL)
+  },
+
+  deleteAsset(id) {
+    return request(`/admin/assets/${id}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
+  updateSessionPrice(id, amountIdr) {
+    return request(`/admin/sessions/${id}/price`, {
+      method: 'PATCH',
+      body: JSON.stringify({ amount_idr: Number(amountIdr) })
+    }, API_ROOT_URL)
   },
 
   getAdminMe() {

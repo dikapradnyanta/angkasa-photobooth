@@ -9,6 +9,7 @@ use App\Models\Kiosk;
 use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -29,6 +30,7 @@ use Illuminate\Support\Str;
  *   GET    /api/admin/sessions                    — list sesi (paginated, filter)
  *   GET    /api/admin/sessions/{id}               — detail sesi
  *   PATCH  /api/admin/sessions/{id}/status        — ubah status (validasi state machine)
+ *   PATCH  /api/admin/sessions/{id}/price         — override harga sesi
  *   DELETE /api/admin/sessions/{id}               — cancel sesi (PENDING/ACTIVE only)
  */
 class SessionController extends Controller
@@ -368,6 +370,74 @@ class SessionController extends Controller
         return response()->json([
             'data' => $this->formatSession($session),
             'message' => "Status sesi berhasil diubah ke '{$newStatus}'.",
+        ]);
+    }
+
+    // =========================================================================
+    // OVERRIDE HARGA
+    // =========================================================================
+
+    /**
+     * PATCH /api/admin/sessions/{id}/price
+     * Ubah snapshot harga sesi sebelum pembayaran dibuat.
+     *
+     * Body: { "amount_idr": 50000 }
+     */
+    public function updatePrice(string $id, Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'amount_idr' => ['required', 'integer', 'min:0', 'max:99999999'],
+        ]);
+
+        $session = Session::find($id);
+
+        if (! $session) {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_NOT_FOUND',
+                    'message' => 'Sesi tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        if ($session->isTerminal()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'ALREADY_TERMINAL',
+                    'message' => "Sesi sudah dalam status terminal '{$session->status}' dan harganya tidak bisa diubah.",
+                ],
+            ], 422);
+        }
+
+        if (Payment::forSession((string) $session->_id)->exists()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_EXISTS',
+                    'message' => 'Pembayaran sudah dibuat untuk sesi ini. Harga tidak bisa diubah.',
+                ],
+            ], 409);
+        }
+
+        $before = ['amount_idr' => $session->amount_idr];
+        $session->amount_idr = $validated['amount_idr'];
+        $session->save();
+
+        AuditLogger::record(
+            $request,
+            'session.price_override',
+            'Session',
+            (string) $session->_id,
+            $before,
+            ['amount_idr' => $session->amount_idr]
+        );
+
+        return response()->json([
+            'data' => $this->formatSession(
+                $session,
+                Preset::find($session->preset_id),
+                Kiosk::find($session->kiosk_id)
+            ),
+            'message' => 'Harga sesi berhasil diubah.',
         ]);
     }
 

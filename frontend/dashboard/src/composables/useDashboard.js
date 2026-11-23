@@ -34,6 +34,7 @@ let _pollingTimer = null
 function _mapApiSessionsToLocal(apiSessions) {
   return apiSessions.map(s => ({
     id:            s.id,
+    rawId:         s._id,
     booth:         s.booth_id,
     customer:      s.customer_name,
     preset:        s.preset?.name || '-',
@@ -139,7 +140,7 @@ export function useDashboard() {
   const todayRevenueFmt = computed(() => _summary.value?.today?.revenue_formatted ?? formatRupiah(0))
   const todaySessions = computed(() => _summary.value?.today?.sessions ?? 0)
   const yesterdayDeltaPct = computed(() => _summary.value?.today?.comparison_yesterday_pct ?? 0)
-  const paymentSuccessRate = computed(() => {
+  const completionRate = computed(() => {
     const total = _summary.value?.today?.sessions || 0
     const done = _summary.value?.today?.prints || 0
     if (!total) return 0
@@ -176,7 +177,7 @@ export function useDashboard() {
     todayRevenueFmt,
     todaySessions,
     yesterdayDeltaPct,
-    paymentSuccessRate,
+    completionRate,
     chartData,
     maxChartValue,
     peakHour,

@@ -191,7 +191,7 @@
 
           <!-- Print & Cloud Logs -->
           <div class="space-y-3">
-            <h4 class="text-xs font-bold text-primary uppercase tracking-wider">Log Hardware & Cloud</h4>
+            <h4 class="text-xs font-bold text-primary uppercase tracking-wider">Log Cetak & Unduhan</h4>
             <div class="p-4 rounded-2xl bg-surface-container-low border border-surface-container-high/60 space-y-2 text-xs">
               <div class="flex justify-between">
                 <span class="text-on-surface-variant">Printer:</span>
@@ -211,28 +211,22 @@
 
         <!-- Drawer Footer Actions -->
         <div class="p-6 border-t border-surface-container-high/60 space-y-2 bg-surface-container-lowest">
-          <button
-            @click="handleReprint"
-            class="w-full py-3 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-all flex items-center justify-center gap-2"
-          >
-            <span class="material-symbols-outlined text-[18px]">print</span>
-            <span>Cetak Ulang Lembar Fisik</span>
-          </button>
-
-          <router-link
-            :to="'/share/' + selectedSession.id"
+          <a
+            v-if="shareLink"
+            :href="shareLink"
             target="_blank"
+            rel="noopener"
             class="w-full py-2.5 rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-xs font-semibold text-primary transition-colors flex items-center justify-center gap-1.5"
           >
             <span class="material-symbols-outlined text-[16px]">open_in_new</span>
-            <span>Buka Halaman Unduh (/share/{{ selectedSession.id }})</span>
-          </router-link>
+            <span>Buka Halaman Unduh Foto</span>
+          </a>
 
           <button
-            @click="handleResend"
+            @click="copyShareLink"
             class="w-full py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-primary transition-colors"
           >
-            Salin Tautan Cloud Foto
+            Salin Tautan Unduh Foto
           </button>
         </div>
       </div>
@@ -246,6 +240,7 @@ import AdminLayout from '@/components/AdminLayout.vue'
 import { useRiwayat } from '@/composables/useRiwayat'
 import { formatRupiah, showToast } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
+import { shareUrl } from '@/config/urls'
 
 const {
   sessions,
@@ -261,17 +256,32 @@ const {
 } = useRiwayat()
 
 const selectedSession = ref(null)
+const shareLink = ref('')
 
-function openDetail(item) {
+async function openDetail(item) {
   selectedSession.value = item
+  shareLink.value = ''
+  try {
+    const res = await dashboardApi.getSessionDetail(item.rawId || item.id)
+    const token = res?.data?.tokens?.share_token
+    shareLink.value = token ? shareUrl(token) : ''
+  } catch (err) {
+    showToast(err.message || 'Gagal memuat tautan unduh.', 'error')
+  }
 }
 
-function handleReprint() {
-  showToast(`Perintah cetak ulang untuk ${selectedSession.value.id} dikirim ke printer DNP!`)
-}
+async function copyShareLink() {
+  if (!shareLink.value) {
+    showToast('Tautan unduh belum tersedia.', 'error')
+    return
+  }
 
-function handleResend() {
-  showToast('Tautan unduh cloud disalin ke papan klip!')
+  try {
+    await navigator.clipboard.writeText(shareLink.value)
+    showToast('Tautan unduh disalin ke papan klip!')
+  } catch {
+    showToast('Gagal menyalin tautan unduh.', 'error')
+  }
 }
 
 function csvCell(value) {
