@@ -27,6 +27,7 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property string|null $final_image_url URL foto final setelah merge dengan dekorasi
  * @property string|null $payment_id Referensi ke payments._id
  * @property Carbon|null $started_at Waktu sesi mulai aktif (UTC)
+ * @property Carbon|null $phase_started_at Waktu masuk status saat ini (UTC)
  * @property Carbon|null $completed_at Waktu sesi selesai (UTC)
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -52,6 +53,7 @@ class Session extends MongoModel
         'final_image_url',
         'payment_id',
         'started_at',
+        'phase_started_at',
         'completed_at',
         'share_link_expires_at',  // TTL tautan unduh foto (default 24 jam dari completed_at)
     ];
@@ -70,6 +72,7 @@ class Session extends MongoModel
             'photos' => 'array',
             'decoration_data' => 'array',
             'started_at' => 'datetime',
+            'phase_started_at' => 'datetime',
             'completed_at' => 'datetime',
             'share_link_expires_at' => 'datetime',
         ];
@@ -151,6 +154,7 @@ class Session extends MongoModel
         }
 
         $this->status = $newStatus;
+        $this->phase_started_at = now();
 
         // Set timestamp otomatis berdasarkan status baru
         match ($newStatus) {

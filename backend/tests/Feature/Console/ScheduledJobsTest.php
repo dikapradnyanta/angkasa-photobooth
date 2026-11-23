@@ -85,7 +85,7 @@ class ScheduledJobsTest extends TestCase
     #[Test]
     public function expire_pending_session_yang_sudah_timeout(): void
     {
-        // Session PENDING dibuat 40 menit lalu (> default 30 menit)
+        // Session PENDING dibuat 40 menit lalu (> default 15 menit)
         $session = $this->makeSession([
             'status' => 'PENDING',
             'created_at' => now()->subMinutes(40),
@@ -115,7 +115,7 @@ class ScheduledJobsTest extends TestCase
     #[Test]
     public function expire_active_session_yang_sudah_timeout(): void
     {
-        // Session ACTIVE, started_at 90 menit lalu (> default 60 menit)
+        // Session ACTIVE, started_at 90 menit lalu (> default 15 menit)
         $session = $this->makeSession([
             'status' => 'ACTIVE',
             'started_at' => now()->subMinutes(90),
@@ -131,11 +131,11 @@ class ScheduledJobsTest extends TestCase
     #[Test]
     public function tidak_expire_active_yang_belum_timeout(): void
     {
-        // Session ACTIVE, started_at 20 menit lalu (< 60 menit)
+        // Session ACTIVE, started_at 10 menit lalu (< 15 menit)
         $session = $this->makeSession([
             'status' => 'ACTIVE',
-            'started_at' => now()->subMinutes(20),
-            'created_at' => now()->subMinutes(25),
+            'started_at' => now()->subMinutes(10),
+            'created_at' => now()->subMinutes(12),
         ]);
 
         $this->artisan('sessions:expire-stale')->assertExitCode(0);
@@ -200,6 +200,60 @@ class ScheduledJobsTest extends TestCase
 
         $session->refresh();
         $this->assertEquals('PENDING', $session->status);  // tidak berubah
+    }
+
+    #[Test]
+    public function expire_capturing_session_yang_sudah_timeout(): void
+    {
+        $session = $this->makeSession([
+            'status' => 'CAPTURING',
+            'phase_started_at' => now()->subMinutes(12),
+            'created_at' => now()->subMinutes(20),
+        ]);
+
+        $this->artisan('sessions:expire-stale')->assertExitCode(0);
+
+        $this->assertEquals('EXPIRED', $session->fresh()->status);
+    }
+
+    #[Test]
+    public function expire_decorating_session_yang_sudah_timeout(): void
+    {
+        $session = $this->makeSession([
+            'status' => 'DECORATING',
+            'phase_started_at' => now()->subMinutes(20),
+            'created_at' => now()->subMinutes(30),
+        ]);
+
+        $this->artisan('sessions:expire-stale')->assertExitCode(0);
+
+        $this->assertEquals('EXPIRED', $session->fresh()->status);
+    }
+
+    #[Test]
+    public function expire_payment_pending_yang_sudah_lewat_expired_at(): void
+    {
+        $payment = Payment::factory()->create([
+            'status' => 'PENDING',
+            'expired_at' => now()->subMinute(),
+        ]);
+
+        $this->artisan('sessions:expire-stale')->assertExitCode(0);
+
+        $this->assertEquals('EXPIRED', $payment->fresh()->status);
+    }
+
+    #[Test]
+    public function tidak_expire_payment_yang_masih_aktif(): void
+    {
+        $payment = Payment::factory()->create([
+            'status' => 'PENDING',
+            'expired_at' => now()->addMinutes(10),
+        ]);
+
+        $this->artisan('sessions:expire-stale')->assertExitCode(0);
+
+        $this->assertEquals('PENDING', $payment->fresh()->status);
     }
 
     #[Test]
