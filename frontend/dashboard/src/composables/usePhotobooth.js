@@ -103,6 +103,7 @@ export function mapAsset(item) {
     uses: Number(meta.uses_count ?? 0),
     file: item.url || '',
     thumbnail: item.thumbnail_url || item.url || '',
+    layout: item.layout || 'single',
     active: item.is_active ?? true,
     icon: meta.icon || 'auto_awesome'
   }

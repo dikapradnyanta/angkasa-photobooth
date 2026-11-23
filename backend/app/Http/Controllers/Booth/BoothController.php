@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Booth;
 
 use App\Http\Controllers\Contract\DashboardController;
 use App\Http\Controllers\Controller;
+use App\Models\Asset;
 use App\Models\Counter;
 use App\Models\Kiosk;
 use App\Models\Preset;
@@ -22,26 +23,46 @@ class BoothController extends Controller
 {
     public function presets(): JsonResponse
     {
+        $frames = Asset::query()
+            ->where('type', 'FRAME')
+            ->where('is_active', true)
+            ->get()
+            ->keyBy(fn (Asset $asset): string => (string) $asset->_id);
+
         $data = Preset::query()
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->get()
-            ->map(fn (Preset $preset): array => [
-                'id' => (string) $preset->_id,
-                'code' => $preset->slug,
-                'name' => $preset->name,
-                'category' => $preset->layout['category'] ?? 'Photostrip',
-                'description' => $preset->description,
-                'active' => true,
-                'badge' => $preset->layout['badge'] ?? null,
-                'accent_color' => $preset->layout['accent_color'] ?? '#8E8AE0',
-                'layout_config' => $preset->layout ?? [],
-                'pricing_config' => [
-                    'session_price' => (int) $preset->price_idr,
-                    'free_prints_included' => (int) ($preset->layout['free_prints_included'] ?? 0),
-                ],
-                'poses' => (int) ($preset->photo_count ?? 1),
-            ])->values()->all();
+            ->map(function (Preset $preset) use ($frames): array {
+                $frameIds = array_map('strval', (array) ($preset->layout['active_frame_ids'] ?? []));
+                $frameLayout = 'single';
+
+                foreach ($frameIds as $frameId) {
+                    if (isset($frames[$frameId])) {
+                        $frameLayout = $frames[$frameId]->layout ?? 'single';
+
+                        break;
+                    }
+                }
+
+                return [
+                    'id' => (string) $preset->_id,
+                    'code' => $preset->slug,
+                    'name' => $preset->name,
+                    'category' => $preset->layout['category'] ?? 'Photostrip',
+                    'description' => $preset->description,
+                    'active' => true,
+                    'badge' => $preset->layout['badge'] ?? null,
+                    'accent_color' => $preset->layout['accent_color'] ?? '#8E8AE0',
+                    'layout_config' => $preset->layout ?? [],
+                    'frame_layout' => $frameLayout,
+                    'pricing_config' => [
+                        'session_price' => (int) $preset->price_idr,
+                        'free_prints_included' => (int) ($preset->layout['free_prints_included'] ?? 0),
+                    ],
+                    'poses' => (int) ($preset->photo_count ?? 1),
+                ];
+            })->values()->all();
 
         return response()->json(['status' => 'success', 'data' => $data]);
     }

@@ -117,13 +117,14 @@
               <button @click="selectedStickerToPlace = null" class="underline text-[10px] opacity-80 hover:opacity-100">Batal</button>
             </div>
 
-            <!-- Single Source of Truth 4R Canvas: Memuat 2 Strip Identik Simetris -->
+            <!-- Single Source of Truth 4R Canvas: mengikuti layout frame aktif -->
             <Print4RCanvas
               :photos="photos"
               :frame-color="selectedFrame"
               :filter-css="selectedFilter"
               :decor-elements="decorElements"
               :strip-text="stripText"
+              :layout="frameLayout"
               :display-width="310"
               :show-crop-guide="showCropGuide"
               :is-interactive="true"
@@ -136,7 +137,7 @@
             />
 
             <p class="text-[9px] text-on-surface-variant text-center my-2">
-              👆 Ketuk stiker di foto untuk geser / double-tap untuk hapus. Hasil strip kiri & kanan otomatis identik!
+              👆 Ketuk stiker di foto untuk geser / double-tap untuk hapus. Hasil mengikuti layout frame aktif.
             </p>
 
             <!-- ====== TAB 1: STIKER (MAKSIMAL 3 KATEGORI CUSTOM NON-EMOJI) ====== -->
@@ -357,6 +358,7 @@
           :filter-css="selectedFilter"
           :decor-elements="decorElements"
           :strip-text="stripText"
+          :layout="frameLayout"
           :display-width="320"
           :show-crop-guide="true"
         />
@@ -416,6 +418,7 @@ const rawSessionQuery = computed(() => route.query.session || '')
 const hasValidSession = ref(Boolean(route.query.session || route.query.token))
 const sessionId = ref(route.query.session || 'ANGKASA-SESSION')
 const sessionPackage = computed(() => route.query.package || 'Single Wide Polaroid Frame')
+const frameLayout = computed(() => route.query.frameLayout === 'sheet' ? 'sheet' : 'single')
 const sessionExpiresAt = ref(null)
 
 function handleStartDemo(demoCode) {

@@ -59,6 +59,7 @@ function mapPreset(item) {
     badge: item.badge || '',
     active: item.active !== false,
     accentColor: item.accent_color || '#8E8AE0',
+    frameLayout: item.frame_layout || layout.frame_layout || 'single',
     previewImage: item.preview_image_url || item.thumbnail_url || ''
   }
 }

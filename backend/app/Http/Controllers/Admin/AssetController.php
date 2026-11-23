@@ -95,6 +95,7 @@ class AssetController extends Controller
             'thumbnail_url' => $thumbnailUrl,
             'tags' => $validated['tags'] ?? [],
             'meta' => $meta,
+            'layout' => strtoupper($validated['type']) === 'FRAME' ? ($validated['layout'] ?? 'single') : 'single',
             'is_active' => $validated['is_active'] ?? true,
             'sort_order' => $validated['sort_order'] ?? 0,
         ]);

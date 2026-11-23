@@ -21,6 +21,7 @@ class UpdateAssetRequest extends FormRequest
         return [
             'name' => ['sometimes', 'string', 'max:120'],
             'type' => ['sometimes', 'string', Rule::in(Asset::TYPES)],
+            'layout' => ['sometimes', 'string', Rule::in(Asset::FRAME_LAYOUTS)],
             'file' => ['sometimes', 'file', 'max:10240', 'mimetypes:image/png,image/jpeg,image/webp,image/gif,image/svg+xml'],
             'thumbnail' => ['nullable', 'file', 'max:5120', 'mimetypes:image/png,image/jpeg,image/webp'],
             'tags' => ['nullable', 'array'],

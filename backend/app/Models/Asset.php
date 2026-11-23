@@ -21,6 +21,7 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property string|null $thumbnail_url Thumbnail (untuk stiker/frame)
  * @property array $tags Array tag untuk kategorisasi
  * @property array $meta Embedded: {width, height, format, size_bytes}
+ * @property string $layout single (1 strip 2x6in) | sheet (1 lembar 4x6in)
  * @property bool $is_active
  * @property int $sort_order
  * @property Carbon $created_at
@@ -43,6 +44,7 @@ class Asset extends MongoModel
         'thumbnail_url',
         'tags',
         'meta',
+        'layout',
         'is_active',
         'sort_order',
     ];
@@ -52,6 +54,7 @@ class Asset extends MongoModel
         'sort_order' => 0,
         'tags' => [],
         'meta' => [],
+        'layout' => 'single',
     ];
 
     protected function casts(): array
@@ -66,6 +69,9 @@ class Asset extends MongoModel
 
     /** Tipe asset yang valid */
     const TYPES = ['FRAME', 'STICKER', 'FILTER', 'MUSIC', 'BACKGROUND'];
+
+    /** Layout cetak frame yang valid */
+    const FRAME_LAYOUTS = ['single', 'sheet'];
 
     /** Scope: asset aktif berdasarkan tipe */
     public function scopeOfType($query, string $type)
