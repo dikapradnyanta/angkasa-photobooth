@@ -168,6 +168,10 @@ export const dashboardApi = {
     return request('/booths/me')
   },
 
+  getAdminPresets() {
+    return request('/admin/presets?per_page=100', {}, API_ROOT_URL)
+  },
+
   getAdminPreset(id) {
     return request(`/admin/presets/${id}`, {}, API_ROOT_URL)
   },
