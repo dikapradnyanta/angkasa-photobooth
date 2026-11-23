@@ -28,6 +28,7 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property Carbon|null $handoff_used_at Waktu handoff token ditukar
  * @property string $status PENDING|ACTIVE|CAPTURING|DECORATING|DONE|EXPIRED|CANCELLED
  * @property int $amount_idr Harga sesi dalam rupiah (Int64, dari preset)
+ * @property int $print_retry_count Jumlah cetak ulang yang tercatat
  * @property array $photos Embedded: [{cloudinary_id, url, thumbnail_url, taken_at}]
  * @property array $decoration_data Embedded: [{type, asset_id, x, y, scale, rotation, ...}]
  * @property string|null $final_image_url URL foto final setelah merge dengan dekorasi
@@ -58,6 +59,7 @@ class Session extends MongoModel
         'handoff_used_at',
         'status',
         'amount_idr',
+        'print_retry_count',
         'photos',
         'decoration_data',
         'final_image_url',
@@ -70,6 +72,7 @@ class Session extends MongoModel
 
     protected $attributes = [
         'status' => 'PENDING',
+        'print_retry_count' => 0,
         'photos' => [],
         'decoration_data' => [],
     ];
@@ -79,6 +82,7 @@ class Session extends MongoModel
         return [
             'session_number' => 'integer',
             'amount_idr' => 'integer',   // Int64 rupiah
+            'print_retry_count' => 'integer',
             'photos' => 'array',
             'decoration_data' => 'array',
             'preset_snapshot' => 'array',

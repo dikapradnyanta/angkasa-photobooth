@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddLogContext;
 use App\Http\Middleware\CacheDashboardResponse;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureClientToken;
@@ -49,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // AB-89: tolak operator injection & bersihkan XSS di semua route /api
         $middleware->api(append: [
             SanitizeApiInput::class,
+            AddLogContext::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

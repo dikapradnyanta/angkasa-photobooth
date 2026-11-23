@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\AdminUser;
+use App\Models\AuditLog;
 use App\Models\Payment;
 use App\Models\Session;
 use Laravel\Sanctum\Sanctum;
@@ -468,6 +469,81 @@ class InvoiceManagementTest extends TestCase
     }
 
     #[Test]
+    public function refund_marks_paid_invoice_as_refunded_and_writes_audit_log(): void
+    {
+        $payment = Payment::factory()->create([
+            'invoice_number' => 1,
+            'invoice_ref' => 'INV-20261104-00001',
+            'status' => 'PAID',
+            'paid_at' => now(),
+        ]);
+
+        $response = $this->postJson("/api/admin/invoices/{$payment->_id}/refund");
+
+        $response->assertOk()
+            ->assertJson([
+                'data' => ['status' => 'REFUNDED'],
+                'message' => 'Invoice berhasil di-refund.',
+            ]);
+
+        $this->assertEquals('REFUNDED', $payment->fresh()->status);
+
+        $auditLog = AuditLog::forAction('invoice.refund')->first();
+
+        $this->assertNotNull($auditLog);
+        $this->assertSame((string) $this->admin->_id, $auditLog->admin_user_id);
+        $this->assertSame('Invoice', $auditLog->resource_type);
+        $this->assertSame((string) $payment->_id, $auditLog->resource_id);
+        $this->assertSame(['status' => 'PAID'], $auditLog->changes['before']);
+        $this->assertSame(['status' => 'REFUNDED'], $auditLog->changes['after']);
+    }
+
+    #[Test]
+    public function refund_returns_409_when_invoice_already_refunded(): void
+    {
+        $payment = Payment::factory()->create([
+            'invoice_number' => 1,
+            'invoice_ref' => 'INV-20261104-00001',
+            'status' => 'REFUNDED',
+        ]);
+
+        $response = $this->postJson("/api/admin/invoices/{$payment->_id}/refund");
+
+        $response->assertStatus(409)
+            ->assertJson([
+                'error' => ['code' => 'ALREADY_REFUNDED'],
+            ]);
+    }
+
+    #[Test]
+    public function refund_returns_422_for_unpaid_invoice(): void
+    {
+        $payment = Payment::factory()->create([
+            'invoice_number' => 1,
+            'invoice_ref' => 'INV-20261104-00001',
+            'status' => 'PENDING',
+        ]);
+
+        $response = $this->postJson("/api/admin/invoices/{$payment->_id}/refund");
+
+        $response->assertUnprocessable()
+            ->assertJson([
+                'error' => ['code' => 'CANNOT_REFUND'],
+            ]);
+    }
+
+    #[Test]
+    public function refund_returns_404_when_not_found(): void
+    {
+        $response = $this->postJson('/api/admin/invoices/non-existent-id/refund');
+
+        $response->assertNotFound()
+            ->assertJson([
+                'error' => ['code' => 'INVOICE_NOT_FOUND'],
+            ]);
+    }
+
+    #[Test]
     public function mark_paid_updates_session_status_to_active(): void
     {
         $session = Session::factory()->create(['status' => 'PENDING']);
@@ -665,6 +741,7 @@ class InvoiceManagementTest extends TestCase
             ['GET', '/api/admin/invoices/some-id'],
             ['GET', '/api/admin/invoices/by-session/some-session'],
             ['POST', '/api/admin/invoices/some-id/mark-paid'],
+            ['POST', '/api/admin/invoices/some-id/refund'],
             ['POST', '/api/admin/invoices/some-id/cancel'],
         ];
 
