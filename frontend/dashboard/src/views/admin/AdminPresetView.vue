@@ -191,10 +191,27 @@
 import { ref } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
 import { showToast, formatRupiah } from '@/composables/usePhotobooth'
-import { useRiwayat } from '@/composables/useRiwayat'
 import { dashboardApi } from '@/api/dashboardApi'
 
-const { presets, loadPresets } = useRiwayat()
+const presets = ref([])
+
+async function loadPresets() {
+  try {
+    const res = await dashboardApi.getAdminPresets()
+    presets.value = (res.data || []).map(item => ({
+      id: item.id || item._id,
+      name: item.name || '-',
+      description: item.description || '',
+      active: Boolean(item.is_active),
+      price: Number(item.price_idr || 0),
+      poses: Number(item.photo_count || 0),
+      prints: Number(item.layout?.free_prints_included || 0)
+    }))
+  } catch (err) {
+    showToast(err.message || 'Gagal memuat preset.', 'error')
+  }
+}
+
 loadPresets()
 
 const showModal = ref(false)
