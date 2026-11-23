@@ -185,4 +185,40 @@ class ClientHandoffFlowTest extends TestCase
         $this->assertCount(1, $session->photos);
         $this->assertSame(['stickers' => ['✨']], $session->decoration_data);
     }
+
+    #[Test]
+    public function qr_handoff_token_can_be_exchanged_once_for_client_token(): void
+    {
+        $session = Session::factory()->active()->create([
+            'handoff_token' => 'handoff-token-1234567890abcdef',
+            'handoff_expires_at' => now()->addMinutes(5),
+        ]);
+
+        $this->postJson('/api/client/handoff/exchange', [
+            'handoff_token' => 'handoff-token-1234567890abcdef',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.client_token', $session->share_token);
+
+        $this->postJson('/api/client/handoff/exchange', [
+            'handoff_token' => 'handoff-token-1234567890abcdef',
+        ])
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'HANDOFF_INVALID');
+    }
+
+    #[Test]
+    public function expired_handoff_token_is_rejected(): void
+    {
+        Session::factory()->active()->create([
+            'handoff_token' => 'handoff-expired-1234567890',
+            'handoff_expires_at' => now()->subMinute(),
+        ]);
+
+        $this->postJson('/api/client/handoff/exchange', [
+            'handoff_token' => 'handoff-expired-1234567890',
+        ])
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'HANDOFF_INVALID');
+    }
 }

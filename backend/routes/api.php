@@ -16,6 +16,7 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\HandoffController;
 use App\Http\Controllers\Booth\BoothController;
 use App\Http\Controllers\Client\ClientDecorationController;
+use App\Http\Controllers\Client\ClientHandoffController;
 use App\Http\Controllers\Client\ClientInvoiceController;
 use App\Http\Controllers\Client\ClientPaymentController;
 use App\Http\Controllers\Client\ClientSessionController;
@@ -88,11 +89,11 @@ Route::prefix('auth')->middleware('throttle:login')->group(function () {
 Route::prefix('v1')->group(function () {
     Route::post('auth/register', [AdminLoginController::class, 'register'])->middleware('throttle:login');
     Route::post('auth/login', [AdminLoginController::class, 'login'])->middleware('throttle:login');
-    Route::post('session/{id}', [ContractDashboardController::class, 'syncPhotos'])->middleware('throttle:60,1');
-    Route::get('session/{id}', [ContractDashboardController::class, 'sessionPhotos'])->middleware('throttle:60,1');
 });
 
 Route::prefix('v1')->middleware(['auth:sanctum', 'role.admin'])->group(function () {
+    Route::post('session/{id}', [ContractDashboardController::class, 'syncPhotos'])->middleware('throttle:60,1');
+    Route::get('session/{id}', [ContractDashboardController::class, 'sessionPhotos'])->middleware('throttle:60,1');
     Route::middleware('dashboard.cache')->get('dashboard', [ContractDashboardController::class, 'summary']);
     Route::get('sessions', [ContractDashboardController::class, 'sessions']);
     Route::get('sessions/{id}', [ContractDashboardController::class, 'sessionDetail']);
@@ -190,6 +191,8 @@ Route::prefix('booth')->middleware(['auth:sanctum', 'role.admin', 'token.ability
 // ─── Client Routes (share_token — tanpa login) ────────────────────────────────
 // Diakses pengunjung via QR code. Hanya bisa mengakses sesi miliknya sendiri.
 // 401 jika token tidak ada, 403 jika token tidak valid, 410 jika sesi expired.
+Route::middleware('throttle:client')->post('/client/handoff/exchange', [ClientHandoffController::class, 'exchange']);
+
 Route::middleware(['throttle:client', 'client.token'])->prefix('client')->group(function () {
 
     // GET /api/client/session — info sesi dari share_token

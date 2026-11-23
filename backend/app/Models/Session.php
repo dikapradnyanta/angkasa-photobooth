@@ -19,7 +19,10 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property int $session_number Nomor urut sesi (dari Counter, Int64)
  * @property string $kiosk_id Referensi ke kiosks._id
  * @property string $preset_id Referensi ke presets._id
- * @property string $share_token Token unik 32 char untuk akses client
+ * @property string $share_token Token unik 32 char untuk akses client/unduh
+ * @property string|null $handoff_token Token QR sekali pakai untuk ponsel (TTL 5 menit)
+ * @property Carbon|null $handoff_expires_at Masa berlaku handoff token
+ * @property Carbon|null $handoff_used_at Waktu handoff token ditukar
  * @property string $status PENDING|ACTIVE|CAPTURING|DECORATING|DONE|EXPIRED|CANCELLED
  * @property int $amount_idr Harga sesi dalam rupiah (Int64, dari preset)
  * @property array $photos Embedded: [{cloudinary_id, url, thumbnail_url, taken_at}]
@@ -45,6 +48,9 @@ class Session extends MongoModel
         'kiosk_id',
         'preset_id',
         'share_token',
+        'handoff_token',
+        'handoff_expires_at',
+        'handoff_used_at',
         'status',
         'amount_idr',
         'photos',
@@ -72,6 +78,8 @@ class Session extends MongoModel
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
             'share_link_expires_at' => 'datetime',
+            'handoff_expires_at' => 'datetime',
+            'handoff_used_at' => 'datetime',
         ];
     }
 
@@ -101,6 +109,12 @@ class Session extends MongoModel
     public function scopeByShareToken($query, string $token)
     {
         return $query->where('share_token', $token);
+    }
+
+    /** Scope: cari sesi berdasarkan handoff token QR. */
+    public function scopeByHandoffToken($query, string $token)
+    {
+        return $query->where('handoff_token', $token);
     }
 
     /** Scope: sesi yang sedang aktif di kiosk tertentu */
