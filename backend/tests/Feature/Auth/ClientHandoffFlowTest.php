@@ -222,6 +222,9 @@ class ClientHandoffFlowTest extends TestCase
             ])
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'DUPLICATE_PHOTO');
+    }
+
+    #[Test]
     public function qr_handoff_token_can_be_exchanged_once_for_client_token(): void
     {
         $session = Session::factory()->active()->create([
