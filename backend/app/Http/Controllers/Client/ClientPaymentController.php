@@ -7,6 +7,7 @@ use App\Models\Counter;
 use App\Models\Payment;
 use App\Services\MidtransApiException;
 use App\Services\MidtransService;
+use App\Services\PaymentStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -117,7 +118,7 @@ class ClientPaymentController extends Controller
         ]);
     }
 
-    public function confirm(Request $request, MidtransService $midtrans): JsonResponse
+    public function confirm(Request $request, MidtransService $midtrans, PaymentStateService $payments): JsonResponse
     {
         $session = $request->attributes->get('client_session') ?? $request->input('client_session');
         $payment = Payment::forSession((string) $session->_id)->where('status', 'PENDING')->first();
@@ -149,19 +150,9 @@ class ClientPaymentController extends Controller
             }
         }
 
-        $payment->status = 'PAID';
-        $payment->paid_at = $payment->paid_at ?? now();
-        $payment->midtrans_payload = $midtransStatus ?: ($payment->midtrans_payload ?? []);
-        $payment->save();
-
-        if (! $session->isTerminal()) {
-            $session->payment_id = (string) $payment->_id;
-            if ($session->status === 'PENDING') {
-                $session->transitionTo('ACTIVE');
-            }
-            $session->advanceTo('DONE');
-            $session->save();
-        }
+        $payments->markPaid($payment, [
+            'midtrans_payload' => $midtransStatus ?: ($payment->midtrans_payload ?? []),
+        ]);
 
         return response()->json([
             'data' => $this->paymentPayload($payment->fresh(), true, $midtransStatus),

@@ -334,6 +334,38 @@ class MidtransWebhookTest extends TestCase
     }
 
     #[Test]
+    public function settlement_with_invalid_status_code_does_not_mark_payment_as_paid(): void
+    {
+        $payment = Payment::factory()->create(['amount_idr' => 35000]);
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'transaction_status' => 'settlement',
+            'status_code' => '500',
+        ]));
+
+        $payment->refresh();
+        $this->assertEquals('PENDING', $payment->status);
+    }
+
+    #[Test]
+    public function late_expire_does_not_downgrade_paid_payment(): void
+    {
+        $payment = Payment::factory()->create(['amount_idr' => 35000]);
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'transaction_status' => 'settlement',
+        ]))->assertOk();
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'transaction_status' => 'expire',
+            'status_code' => '202',
+        ]))->assertOk();
+
+        $payment->refresh();
+        $this->assertEquals('PAID', $payment->status);
+    }
+
+    #[Test]
     public function settlement_updates_related_session_status(): void
     {
         $session = Session::factory()->decorating()->create();
@@ -348,8 +380,8 @@ class MidtransWebhookTest extends TestCase
         ]));
 
         $session->refresh();
-        // Session kembali ke ACTIVE setelah pembayaran berhasil
-        $this->assertEquals('ACTIVE', $session->status);
+        // Pembayaran setelah dekorasi menyelesaikan sesi
+        $this->assertEquals('DONE', $session->status);
     }
 
     #[Test]
@@ -387,6 +419,7 @@ class MidtransWebhookTest extends TestCase
 
         $session->refresh();
         $this->assertEquals((string) $payment->_id, (string) $session->payment_id);
+        $this->assertEquals('ACTIVE', $session->status);
     }
 
     // =========================================================================

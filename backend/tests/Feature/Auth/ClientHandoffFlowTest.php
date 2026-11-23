@@ -125,7 +125,7 @@ class ClientHandoffFlowTest extends TestCase
     {
         config(['services.midtrans.simulate' => true]);
 
-        $session = Session::factory()->active()->create([
+        $session = Session::factory()->decorating()->create([
             'amount_idr' => 50000,
             'share_token' => 'client-token-1234567890abcdef',
         ]);

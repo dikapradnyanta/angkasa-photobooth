@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\Session;
+use App\Services\PaymentStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -152,7 +153,7 @@ class InvoiceController extends Controller
      * POST /api/admin/invoices/{id}/mark-paid
      * Tandai pembayaran sebagai PAID secara manual (untuk metode CASH).
      */
-    public function markPaid(string $id, Request $request): JsonResponse
+    public function markPaid(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
         $payment = Payment::find($id);
 
@@ -183,18 +184,9 @@ class InvoiceController extends Controller
             ], 422);
         }
 
-        $payment->status = 'PAID';
-        $payment->paid_at = now();
-        $payment->method = $payment->method === 'PENDING' ? 'CASH' : $payment->method;
-        $payment->save();
-
-        // Update sesi terkait
-        $session = Session::find($payment->session_id);
-        if ($session && ! $session->isTerminal()) {
-            $session->status = 'ACTIVE';
-            $session->payment_id = $payment->_id;
-            $session->save();
-        }
+        $payments->markPaid($payment, [
+            'method' => $payment->method === 'PENDING' ? 'CASH' : $payment->method,
+        ]);
 
         return response()->json([
             'data' => $this->formatInvoice($payment),
