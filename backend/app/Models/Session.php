@@ -125,6 +125,20 @@ class Session extends MongoModel
         return $query->where('handoff_token', $token);
     }
 
+    /** @return array<string, mixed> */
+    public static function presetSnapshot(Preset $preset): array
+    {
+        return [
+            'preset_id' => (string) $preset->getKey(),
+            'name' => $preset->name,
+            'price_idr' => (int) $preset->price_idr,
+            'photo_count' => (int) $preset->photo_count,
+            'duration_sec' => (int) $preset->duration_sec,
+            'layout' => $preset->layout ?? [],
+            'allowed_filters' => $preset->allowed_filters ?? [],
+        ];
+    }
+
     /** Scope: sesi yang sedang aktif di kiosk tertentu */
     public function scopeActiveForKiosk($query, string $kioskId)
     {
