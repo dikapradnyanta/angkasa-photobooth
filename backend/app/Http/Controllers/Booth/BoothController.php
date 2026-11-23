@@ -111,6 +111,8 @@ class BoothController extends Controller
             'kiosk_id' => (string) $kiosk->_id,
             'preset_id' => (string) $preset->_id,
             'share_token' => Str::random(32),
+            'handoff_token' => Str::random(32),
+            'handoff_expires_at' => now()->addMinutes(5),
             'status' => 'PENDING',
             'amount_idr' => $preset->price_idr,
             'photos' => [],
@@ -125,9 +127,11 @@ class BoothController extends Controller
                 'id' => (string) $session->_id,
                 'session_number' => $session->session_number,
                 'share_token' => $session->share_token,
+                'handoff_token' => $session->handoff_token,
                 'amount_idr' => (int) $session->amount_idr,
                 'preset' => ['id' => (string) $preset->_id, 'name' => $preset->name],
                 'editor_url' => '/editor?share_token='.$session->share_token,
+                'handoff_url' => '/editor?handoff_token='.$session->handoff_token,
             ],
         ], 201);
     }
