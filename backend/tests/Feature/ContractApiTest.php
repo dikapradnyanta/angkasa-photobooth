@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\AdminUser;
+use App\Models\Session;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
@@ -67,6 +69,23 @@ class ContractApiTest extends TestCase
                     'recent_sessions' => ['*' => ['id', 'customer_name', 'status', 'status_label', 'amount']],
                 ],
             ]);
+    }
+
+    #[Test]
+    public function dashboard_top_presets_accepts_hydrated_session_rows(): void
+    {
+        Sanctum::actingAs(AdminUser::factory()->create());
+        $this->clearMongoCollections(['photo_sessions', 'presets']);
+
+        Session::factory()->create([
+            'preset_id' => 'preset-top-presets',
+            'created_at' => Carbon::now('Asia/Jakarta')->utc(),
+        ]);
+
+        $this->getJson('/api/v1/dashboard?range=Harian')
+            ->assertOk()
+            ->assertJsonPath('data.top_presets.0.id', 'preset-top-presets')
+            ->assertJsonPath('data.top_presets.0.count', 1);
     }
 
     #[Test]
