@@ -3,6 +3,8 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\AdminUser;
+use App\Models\Asset;
+use App\Models\Preset;
 use App\Models\Session;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Group;
@@ -65,6 +67,53 @@ class ClientHandoffFlowTest extends TestCase
             ->postJson('/api/auth/handoff/exchange', $payload)
             ->assertStatus(403)
             ->assertJsonPath('error.code', 'HANDOFF_INVALID');
+    }
+
+    #[Test]
+    public function booth_presets_resolve_frame_layout_from_active_frame(): void
+    {
+        $admin = AdminUser::factory()->create([
+            'password' => Hash::make('password'),
+        ]);
+
+        $login = $this->postJson('/api/auth/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertOk();
+
+        $handoff = $this->withToken($login->json('data.token'))
+            ->postJson('/api/admin/auth/handoff', [
+                'audience' => 'booth',
+                'state' => 'state-frame-layout',
+            ])->assertCreated();
+
+        $exchange = $this->withHeaders(['Origin' => config('app.booth_url')])
+            ->postJson('/api/auth/handoff/exchange', [
+                'code' => $handoff->json('data.code'),
+                'state' => 'state-frame-layout',
+                'audience' => 'booth',
+            ])->assertOk();
+
+        $frame = Asset::factory()->ofType('FRAME')->create(['layout' => 'sheet']);
+
+        Preset::factory()->create([
+            'is_active' => true,
+            'layout' => ['active_frame_ids' => [(string) $frame->_id]],
+        ]);
+
+        Preset::factory()->create([
+            'is_active' => true,
+            'layout' => [],
+        ]);
+
+        $response = $this->withToken($exchange->json('data.token'))
+            ->getJson('/api/booth/presets')
+            ->assertOk();
+
+        $layouts = array_column($response->json('data'), 'frame_layout');
+
+        $this->assertContains('sheet', $layouts);
+        $this->assertContains('single', $layouts);
     }
 
     #[Test]

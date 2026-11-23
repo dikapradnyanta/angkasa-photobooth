@@ -256,6 +256,7 @@ class DashboardController extends Controller
                 'thumbnail_url' => $asset->thumbnail_url,
                 'tags' => $asset->tags ?? [],
                 'meta' => $asset->meta ?? [],
+                'layout' => $asset->layout ?? 'single',
             ];
         };
 

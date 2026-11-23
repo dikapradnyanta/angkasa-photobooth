@@ -43,7 +43,7 @@
           </div>
           <div class="p-3.5">
             <h4 class="text-xs font-bold text-primary truncate">{{ item.name }}</h4>
-            <p class="text-[10px] text-on-surface-variant truncate mt-0.5">{{ item.category }} • {{ formatDate(item.created) }}</p>
+            <p class="text-[10px] text-on-surface-variant truncate mt-0.5">{{ item.category }} • {{ item.type === 'FRAME' ? (item.layout === 'sheet' ? 'Sheet 4R' : 'Strip 2x6') : 'Stiker' }} • {{ formatDate(item.created) }}</p>
             <div class="flex gap-2 mt-3">
               <button
                 @click="toggleAsset(item)"
@@ -102,14 +102,64 @@
                 <option value="STICKER">Stiker</option>
               </select>
             </div>
+            <div v-if="uploadForm.type === 'FRAME'">
+              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Layout Frame</label>
+              <select
+                v-model="uploadForm.layout"
+                class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                @change="checkRatioWarning"
+              >
+                <option value="single">Strip 2x6in — 2 strip di 1 lembar 4R</option>
+                <option value="sheet">Lembar penuh 4x6in — tanpa duplikasi</option>
+              </select>
+            </div>
+            <div v-if="uploadForm.type === 'FRAME'">
+              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Jumlah Pose Pratinjau</label>
+              <input
+                v-model.number="previewPoses"
+                type="number"
+                min="1"
+                max="20"
+                class="w-24 p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+              />
+            </div>
             <div>
               <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Berkas Gambar</label>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
                 class="w-full text-xs text-on-surface-variant file:mr-3 file:px-3 file:py-2 file:rounded-xl file:border-0 file:bg-surface-container file:text-primary file:font-bold"
-                @change="uploadForm.file = $event.target.files?.[0] || null"
+                @change="onFileChange"
               />
+              <p v-if="uploadWarning" class="mt-2 text-[10px] font-semibold text-amber-700">{{ uploadWarning }}</p>
+              <div v-if="uploadPreview" class="mt-3 rounded-2xl border border-surface-container-high bg-surface p-3">
+                <div
+                  v-if="uploadForm.type === 'FRAME'"
+                  class="relative mx-auto w-40 aspect-[2/3] overflow-hidden rounded-xl border border-white/20 bg-primary"
+                >
+                  <div class="grid h-full gap-1" :class="uploadForm.layout === 'single' ? 'grid-cols-2' : 'grid-cols-1'">
+                    <div
+                      v-for="strip in previewStrips"
+                      :key="'preview-strip-' + strip"
+                      class="relative h-full overflow-hidden"
+                      :class="strip > 0 ? 'border-l border-dashed border-white/60' : ''"
+                    >
+                      <img :src="uploadPreview" alt="" class="absolute inset-0 h-full w-full object-fill opacity-60" />
+                      <div class="relative flex h-full flex-col gap-1 p-1.5">
+                        <div
+                          v-for="pose in previewPoses"
+                          :key="'pose-' + strip + '-' + pose"
+                          class="min-h-0 flex-1 rounded border border-dashed border-white/70 bg-white/10"
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <img v-else :src="uploadPreview" alt="Pratinjau berkas terpilih" class="mx-auto h-40 rounded-xl object-contain" />
+                <p class="mt-2 text-center text-[9px] text-on-surface-variant">
+                  {{ uploadForm.type === 'FRAME' ? `Pratinjau ${uploadForm.layout === 'single' ? '2 strip / lembar 4R' : '1 lembar penuh 4R'} • ${previewPoses} pose` : 'Pratinjau berkas terpilih' }}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -158,21 +208,90 @@ const tabs = computed(() => [
 ])
 const assetList = computed(() => activeTab.value === 'frame' ? assetFrames.value : assetStickers.value)
 
+const layoutSpecs = {
+  single: { ratio: 1 / 3, minWidth: 600, minHeight: 1800, label: 'single 2x6in (rasio 1:3)' },
+  sheet: { ratio: 2 / 3, minWidth: 1200, minHeight: 1800, label: 'sheet 4x6in (rasio 2:3)' }
+}
+
 const showUploadModal = ref(false)
 const isSaving = ref(false)
-const uploadForm = ref({ name: '', type: 'FRAME', file: null })
+const uploadForm = ref({ name: '', type: 'FRAME', layout: 'single', file: null })
+const uploadPreview = ref('')
+const uploadWarning = ref('')
+const uploadImageSize = ref(null)
+const previewPoses = ref(4)
+
+const previewStrips = computed(() => uploadForm.value.layout === 'single' ? [0, 1] : [0])
+
+function checkRatioWarning() {
+  const size = uploadImageSize.value
+  if (!size?.width || !size.height || uploadForm.value.type !== 'FRAME') {
+    uploadWarning.value = ''
+    return
+  }
+
+  const spec = layoutSpecs[uploadForm.value.layout] || layoutSpecs.single
+  const issues = []
+
+  if (Math.abs(size.width / size.height - spec.ratio) > 0.02) {
+    issues.push(`rasio gambar ${size.width}x${size.height} tidak cocok dengan ${spec.label}`)
+  }
+
+  if (size.width < spec.minWidth || size.height < spec.minHeight) {
+    issues.push(`resolusi di bawah ${spec.minWidth}x${spec.minHeight}px untuk ±300 DPI`)
+  }
+
+  uploadWarning.value = issues.length ? `Peringatan: ${issues.join('; ')}.` : ''
+  if (uploadWarning.value) {
+    showToast(uploadWarning.value, 'warning', 6000)
+  }
+}
+
+function onFileChange(event) {
+  const file = event.target.files?.[0] || null
+  uploadForm.value.file = file
+  uploadPreview.value = ''
+  uploadWarning.value = ''
+  uploadImageSize.value = null
+
+  if (!file || !file.type.startsWith('image/')) return
+
+  const reader = new FileReader()
+  reader.onload = () => {
+    uploadPreview.value = reader.result
+    const image = new Image()
+    image.onload = () => {
+      uploadImageSize.value = { width: image.naturalWidth, height: image.naturalHeight }
+      checkRatioWarning()
+    }
+    image.onerror = () => {
+      uploadImageSize.value = null
+      uploadWarning.value = ''
+    }
+    image.src = reader.result
+  }
+  reader.readAsDataURL(file)
+}
 
 function openUpload() {
   uploadForm.value = {
     name: '',
     type: activeTab.value === 'sticker' ? 'STICKER' : 'FRAME',
+    layout: 'single',
     file: null
   }
+  uploadPreview.value = ''
+  uploadWarning.value = ''
+  uploadImageSize.value = null
+  previewPoses.value = 4
   showUploadModal.value = true
 }
 
 function closeUpload() {
   showUploadModal.value = false
+  uploadPreview.value = ''
+  uploadWarning.value = ''
+  uploadImageSize.value = null
 }
 
 async function submitUpload() {
@@ -184,6 +303,7 @@ async function submitUpload() {
   const formData = new FormData()
   formData.append('name', uploadForm.value.name.trim())
   formData.append('type', uploadForm.value.type)
+  formData.append('layout', uploadForm.value.type === 'FRAME' ? uploadForm.value.layout : 'single')
   formData.append('file', uploadForm.value.file)
 
   isSaving.value = true

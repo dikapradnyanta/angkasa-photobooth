@@ -21,6 +21,7 @@ class StoreAssetRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:120'],
             'type' => ['required', 'string', Rule::in(Asset::TYPES)],
+            'layout' => ['nullable', 'string', Rule::in(Asset::FRAME_LAYOUTS)],
             'file' => ['required', 'file', 'max:10240', 'mimetypes:image/png,image/jpeg,image/webp,image/gif,image/svg+xml'],
             'thumbnail' => ['nullable', 'file', 'max:5120', 'mimetypes:image/png,image/jpeg,image/webp'],
             'tags' => ['nullable', 'array'],

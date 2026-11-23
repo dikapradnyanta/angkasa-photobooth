@@ -577,40 +577,50 @@
         <div class="flex justify-center mb-6">
           <div
             id="printable-photostrip"
-            class="w-48 p-3 pb-5 rounded-2xl shadow-soft-lg border relative transition-all print:fixed print:left-0 print:top-0 print:w-[2in] print:h-[6in] print:m-0 print:p-2 print:border-none print:shadow-none print:rounded-none"
+            class="aspect-[2/3] w-48 overflow-hidden rounded-2xl shadow-soft-lg border relative transition-all print:fixed print:left-0 print:top-0 print:w-[4in] print:h-[6in] print:m-0 print:p-0 print:border-none print:shadow-none print:rounded-none"
             :style="{ backgroundColor: selectedThemeTemplate.bg, borderColor: selectedThemeTemplate.borderColor }"
           >
-            <!-- Top Ornaments -->
-            <div class="flex justify-between items-center px-1 mb-1 text-sm z-10 relative">
-              <span>{{ selectedThemeTemplate.stickers[0] }}</span>
-              <span>{{ selectedThemeTemplate.stickers[1] }}</span>
-            </div>
-
-            <div class="space-y-1.5">
+            <div
+              class="grid h-full gap-1 p-3 pb-5 print:gap-[0.06in] print:p-[0.08in]"
+              :class="frameLayout === 'single' ? 'grid-cols-2' : 'grid-cols-1'"
+            >
               <div
-                v-for="(photo, pIdx) in displayPhotos"
-                :key="pIdx"
-                class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+                v-for="strip in printStrips"
+                :key="'print-strip-' + strip"
+                class="flex h-full min-h-0 flex-col justify-between overflow-hidden"
+                :class="strip > 0 ? 'border-l border-dashed border-white/30' : ''"
               >
-                <img :src="photo" class="w-full h-full object-cover" />
-                <div v-if="appliedStickers.includes(pIdx)" class="absolute top-1.5 right-1.5 text-base drop-shadow-md">
-                  {{ selectedStickerEmoji }}
+                <div class="flex justify-between items-center px-1 mb-1 text-sm z-10 relative">
+                  <span>{{ selectedThemeTemplate.stickers[0] }}</span>
+                  <span>{{ selectedThemeTemplate.stickers[1] }}</span>
                 </div>
-              </div>
-            </div>
 
-            <!-- Bottom Ornaments & Character Brand Tag -->
-            <div class="mt-2 px-1">
-              <div class="flex justify-between items-center text-sm mb-0.5">
-                <span>{{ selectedThemeTemplate.stickers[2] }}</span>
-                <span>{{ selectedThemeTemplate.stickers[3] }}</span>
-              </div>
-              <div
-                class="flex items-center justify-between text-[8px] font-mono tracking-wider font-bold"
-                :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
-              >
-                <span>{{ selectedThemeTemplate.tag }}</span>
-                <span>ANGKASA 2026</span>
+                <div class="space-y-1.5">
+                  <div
+                    v-for="(photo, pIdx) in displayPhotos"
+                    :key="pIdx"
+                    class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+                  >
+                    <img :src="photo" class="w-full h-full object-cover" />
+                    <div v-if="appliedStickers.includes(pIdx)" class="absolute top-1.5 right-1.5 text-base drop-shadow-md">
+                      {{ selectedStickerEmoji }}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-2 px-1">
+                  <div class="flex justify-between items-center text-sm mb-0.5">
+                    <span>{{ selectedThemeTemplate.stickers[2] }}</span>
+                    <span>{{ selectedThemeTemplate.stickers[3] }}</span>
+                  </div>
+                  <div
+                    class="flex items-center justify-between text-[8px] font-mono tracking-wider font-bold"
+                    :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
+                  >
+                    <span>{{ selectedThemeTemplate.tag }}</span>
+                    <span>ANGKASA 2026</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -715,7 +725,7 @@ const networkHost = computed(() => {
 })
 const mobileEditorUrl = computed(() => {
   if (!sessionToken.value) return ''
-  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&themeId=${encodeURIComponent(selectedThemeTemplate.value?.id || 'T01')}&frameColor=${encodeURIComponent(selectedFrameColor.value)}`
+  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&themeId=${encodeURIComponent(selectedThemeTemplate.value?.id || 'T01')}&frameColor=${encodeURIComponent(selectedFrameColor.value)}&frameLayout=${encodeURIComponent(frameLayout.value)}`
 })
 const decorationOrigin = computed(() => {
   const configured = import.meta.env.VITE_DECORATION_URL
@@ -853,6 +863,9 @@ const displayPhotos = computed(() => {
   if (!selectedPreset.value) return []
   return capturedPhotos.value.slice(0, selectedPreset.value.poses)
 })
+
+const frameLayout = computed(() => selectedPreset.value?.frameLayout || 'single')
+const printStrips = computed(() => frameLayout.value === 'single' ? [0, 1] : [0])
 
 async function startWebcam() {
   try {
@@ -1159,14 +1172,21 @@ onUnmounted(() => {
 <style>
 @media print {
   @page {
-    size: 2in 6in;
+    size: 4in 6in;
     margin: 0;
   }
 
+  html,
   body {
-    background: transparent !important;
+    width: 4in !important;
+    height: 6in !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+  }
+
+  body {
     visibility: hidden !important;
   }
 
@@ -1179,19 +1199,21 @@ onUnmounted(() => {
     position: fixed !important;
     left: 0 !important;
     top: 0 !important;
-    width: 2in !important;
+    width: 4in !important;
     height: 6in !important;
     margin: 0 !important;
-    padding: 0.15in !important;
+    padding: 0 !important;
+    overflow: hidden !important;
     box-sizing: border-box !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
   }
 }
 </style>
