@@ -37,14 +37,18 @@ class BoothController extends Controller
             ->map(function (Preset $preset) use ($frames): array {
                 $frameIds = array_map('strval', (array) ($preset->layout['active_frame_ids'] ?? []));
                 $frameLayout = 'single';
+                $frame = null;
 
                 foreach ($frameIds as $frameId) {
                     if (isset($frames[$frameId])) {
-                        $frameLayout = $frames[$frameId]->layout ?? 'single';
+                        $frame = $frames[$frameId];
+                        $frameLayout = $frame->layout ?? 'single';
 
                         break;
                     }
                 }
+
+                $photoCount = (int) ($preset->photo_count ?? 1);
 
                 return [
                     'id' => (string) $preset->_id,
@@ -57,11 +61,12 @@ class BoothController extends Controller
                     'accent_color' => $preset->layout['accent_color'] ?? '#8E8AE0',
                     'layout_config' => $preset->layout ?? [],
                     'frame_layout' => $frameLayout,
+                    'frame_geometry' => $frame?->frameGeometry($photoCount),
                     'pricing_config' => [
                         'session_price' => (int) $preset->price_idr,
                         'free_prints_included' => (int) ($preset->layout['free_prints_included'] ?? 0),
                     ],
-                    'poses' => (int) ($preset->photo_count ?? 1),
+                    'poses' => $photoCount,
                 ];
             })->values()->all();
 

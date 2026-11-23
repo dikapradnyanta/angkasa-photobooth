@@ -577,11 +577,20 @@
         <div class="flex justify-center mb-6">
           <div
             id="printable-photostrip"
-            class="aspect-[2/3] w-48 overflow-hidden rounded-2xl shadow-soft-lg border relative transition-all print:fixed print:left-0 print:top-0 print:w-[4in] print:h-[6in] print:m-0 print:p-0 print:border-none print:shadow-none print:rounded-none"
+            class="w-48 overflow-hidden rounded-2xl shadow-soft-lg border relative transition-all print:fixed print:left-0 print:top-0 print:w-[4in] print:m-0 print:p-0 print:border-none print:shadow-none print:rounded-none"
+            :class="printAspectClass"
             :style="{ backgroundColor: selectedThemeTemplate.bg, borderColor: selectedThemeTemplate.borderColor }"
           >
+            <img
+              v-if="frameGeometry?.url"
+              :src="frameGeometry.url"
+              alt=""
+              class="absolute inset-0 h-full w-full object-fill pointer-events-none"
+            />
+
             <div
-              class="grid h-full gap-1 p-3 pb-5 print:gap-[0.06in] print:p-[0.08in]"
+              v-if="!printHasGeometry"
+              class="grid h-full gap-1 p-3 pb-5 print:gap-[0.06in] print:p-[0.08in] relative z-10"
               :class="frameLayout === 'single' ? 'grid-cols-2' : 'grid-cols-1'"
             >
               <div
@@ -620,6 +629,41 @@
                     <span>{{ selectedThemeTemplate.tag }}</span>
                     <span>ANGKASA 2026</span>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <div v-else class="absolute inset-0 z-10">
+              <div
+                v-for="rect in printGeometrySlots"
+                :key="'print-slot-' + rect.stripIndex + '-' + rect.slotIndex"
+                class="absolute overflow-hidden border border-white/20 shadow-xs"
+                :style="[
+                  printSlotStyle(rect),
+                  { backgroundColor: photoFitStyle(rect.slot, selectedThemeTemplate.bg).backgroundColor }
+                ]"
+              >
+                <img
+                  :src="displayPhotos[rect.slotIndex] || ''"
+                  class="w-full h-full"
+                  :style="printPhotoStyle(rect.slot)"
+                />
+                <div v-if="appliedStickers.includes(rect.slotIndex)" class="absolute top-1.5 right-1.5 text-base drop-shadow-md">
+                  {{ selectedStickerEmoji }}
+                </div>
+              </div>
+
+              <div class="absolute bottom-1 left-1 right-1">
+                <div class="flex justify-between items-center text-xs">
+                  <span>{{ selectedThemeTemplate.stickers[2] }}</span>
+                  <span>{{ selectedThemeTemplate.stickers[3] }}</span>
+                </div>
+                <div
+                  class="flex items-center justify-between text-[7px] font-mono tracking-wider font-bold"
+                  :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
+                >
+                  <span>{{ selectedThemeTemplate.tag }}</span>
+                  <span>{{ printDuplicate ? '4R CUT' : (printOrientation === 'landscape' ? '4R LANDSCAPE' : '4R SHEET') }}</span>
                 </div>
               </div>
             </div>
@@ -691,6 +735,11 @@ import { presets, kioskStatus, fetchPresets, fetchBoothStatus, formatRupiah, sho
 import { boothApi } from '@/api/boothApi'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
+import {
+  photoFitStyle,
+  resolveGeometrySlots,
+  shapeStyle
+} from '@/composables/useFrameSlots'
 
 const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor, payment, print-success
 
@@ -866,6 +915,34 @@ const displayPhotos = computed(() => {
 
 const frameLayout = computed(() => selectedPreset.value?.frameLayout || 'single')
 const printStrips = computed(() => frameLayout.value === 'single' ? [0, 1] : [0])
+
+const frameGeometry = computed(() => selectedPreset.value?.frameGeometry || null)
+const printHasGeometry = computed(() => Array.isArray(frameGeometry.value?.slots) && frameGeometry.value.slots.length > 0)
+const printOrientation = computed(() => frameGeometry.value?.canvas?.orientation || 'portrait')
+const printDuplicate = computed(() => Boolean(frameGeometry.value?.canvas?.duplicate ?? frameLayout.value === 'single'))
+const printBaseHeight = computed(() => printOrientation.value === 'landscape' ? 66.6667 : 150)
+const printAspectClass = computed(() => printOrientation.value === 'landscape'
+  ? 'aspect-[3/2] print:h-[2.667in]'
+  : 'aspect-[2/3] print:h-[6in]')
+const printGeometrySlots = computed(() => printHasGeometry.value
+  ? resolveGeometrySlots(frameGeometry.value, 100, printBaseHeight.value)
+  : [])
+
+function printSlotStyle(rect) {
+  return {
+    left: `${rect.left}%`,
+    top: `${(rect.top / printBaseHeight.value) * 100}%`,
+    width: `${rect.width}%`,
+    height: `${(rect.height / printBaseHeight.value) * 100}%`,
+    transform: `rotate(${rect.rotation}deg)`,
+    ...shapeStyle(rect.slot)
+  }
+}
+
+function printPhotoStyle(slot) {
+  const { objectFit, objectPosition } = photoFitStyle(slot, selectedThemeTemplate.value.bg)
+  return { objectFit, objectPosition }
+}
 
 async function startWebcam() {
   try {

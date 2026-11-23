@@ -132,14 +132,20 @@ class Session extends MongoModel
     /** @return array<string, mixed> */
     public static function presetSnapshot(Preset $preset): array
     {
+        $layout = $preset->layout ?? [];
+        $frameId = $layout['active_frame_ids'][0] ?? $layout['frame_asset_id'] ?? null;
+        $frame = $frameId ? Asset::find($frameId) : null;
+        $photoCount = (int) $preset->photo_count;
+
         return [
             'preset_id' => (string) $preset->getKey(),
             'name' => $preset->name,
             'price_idr' => (int) $preset->price_idr,
-            'photo_count' => (int) $preset->photo_count,
+            'photo_count' => $photoCount,
             'duration_sec' => (int) $preset->duration_sec,
-            'layout' => $preset->layout ?? [],
+            'layout' => $layout,
             'allowed_filters' => $preset->allowed_filters ?? [],
+            'frame_geometry' => $frame instanceof Asset ? $frame->frameGeometry($photoCount) : null,
         ];
     }
 

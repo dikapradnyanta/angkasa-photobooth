@@ -60,6 +60,7 @@ function mapPreset(item) {
     active: item.active !== false,
     accentColor: item.accent_color || '#8E8AE0',
     frameLayout: item.frame_layout || layout.frame_layout || 'single',
+    frameGeometry: item.frame_geometry || null,
     previewImage: item.preview_image_url || item.thumbnail_url || ''
   }
 }
