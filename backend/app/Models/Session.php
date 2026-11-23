@@ -21,6 +21,7 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property string $kiosk_id Referensi ke kiosks._id
  * @property string $preset_id Referensi ke presets._id
  * @property array $preset_snapshot Salinan preset saat sesi dibuat
+ * @property string $share_token Token unik 32 char untuk akses client
  * @property string $share_token Token unik 32 char untuk akses client/unduh
  * @property string|null $handoff_token Token QR sekali pakai untuk ponsel (TTL 5 menit)
  * @property Carbon|null $handoff_expires_at Masa berlaku handoff token

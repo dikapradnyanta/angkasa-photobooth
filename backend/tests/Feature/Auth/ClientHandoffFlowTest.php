@@ -190,6 +190,38 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function client_session_rejects_photos_exceeding_preset_snapshot(): void
+    {
+        $session = Session::factory()->active()->create([
+            'preset_snapshot' => ['photo_count' => 1, 'layout' => []],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [
+                    ['cloudinary_id' => 'photo-1', 'url' => 'https://example.com/1.jpg'],
+                    ['cloudinary_id' => 'photo-2', 'url' => 'https://example.com/2.jpg'],
+                ],
+            ])
+            ->assertStatus(422);
+    }
+
+    #[Test]
+    public function client_session_rejects_duplicate_cloudinary_ids(): void
+    {
+        $session = Session::factory()->active()->create([
+            'preset_snapshot' => ['photo_count' => 4, 'layout' => []],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [
+                    ['cloudinary_id' => 'photo-same', 'url' => 'https://example.com/1.jpg'],
+                    ['cloudinary_id' => 'photo-same', 'url' => 'https://example.com/2.jpg'],
+                ],
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'DUPLICATE_PHOTO');
     public function qr_handoff_token_can_be_exchanged_once_for_client_token(): void
     {
         $session = Session::factory()->active()->create([
