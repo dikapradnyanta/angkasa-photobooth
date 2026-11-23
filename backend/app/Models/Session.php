@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Database\Factories\SessionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Log;
 use MongoDB\Laravel\Eloquent\Model as MongoModel;
 
 /**
@@ -19,6 +20,7 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property int $session_number Nomor urut sesi (dari Counter, Int64)
  * @property string $kiosk_id Referensi ke kiosks._id
  * @property string $preset_id Referensi ke presets._id
+ * @property array $preset_snapshot Salinan preset saat sesi dibuat
  * @property string $share_token Token unik 32 char untuk akses client/unduh
  * @property string|null $handoff_token Token QR sekali pakai untuk ponsel (TTL 5 menit)
  * @property Carbon|null $handoff_expires_at Masa berlaku handoff token
@@ -49,6 +51,7 @@ class Session extends MongoModel
         'session_number',
         'kiosk_id',
         'preset_id',
+        'preset_snapshot',
         'share_token',
         'handoff_token',
         'handoff_expires_at',
@@ -81,6 +84,7 @@ class Session extends MongoModel
             'print_retry_count' => 'integer',
             'photos' => 'array',
             'decoration_data' => 'array',
+            'preset_snapshot' => 'array',
             'started_at' => 'datetime',
             'phase_started_at' => 'datetime',
             'completed_at' => 'datetime',
@@ -122,6 +126,20 @@ class Session extends MongoModel
     public function scopeByHandoffToken($query, string $token)
     {
         return $query->where('handoff_token', $token);
+    }
+
+    /** @return array<string, mixed> */
+    public static function presetSnapshot(Preset $preset): array
+    {
+        return [
+            'preset_id' => (string) $preset->getKey(),
+            'name' => $preset->name,
+            'price_idr' => (int) $preset->price_idr,
+            'photo_count' => (int) $preset->photo_count,
+            'duration_sec' => (int) $preset->duration_sec,
+            'layout' => $preset->layout ?? [],
+            'allowed_filters' => $preset->allowed_filters ?? [],
+        ];
     }
 
     /** Scope: sesi yang sedang aktif di kiosk tertentu */
@@ -196,6 +214,12 @@ class Session extends MongoModel
         $targetIndex = array_search($target, $flow, true);
 
         if ($currentIndex === false || $targetIndex === false || $targetIndex <= $currentIndex) {
+            Log::warning('Session advanceTo skipped', [
+                'session_id' => (string) $this->getKey(),
+                'from' => $this->status,
+                'target' => $target,
+            ]);
+
             return;
         }
 
@@ -204,6 +228,12 @@ class Session extends MongoModel
 
             if ($this->canTransitionTo($nextStatus)) {
                 $this->transitionTo($nextStatus);
+            } else {
+                Log::warning('Session advanceTo illegal transition', [
+                    'session_id' => (string) $this->getKey(),
+                    'from' => $this->status,
+                    'to' => $nextStatus,
+                ]);
             }
         }
     }

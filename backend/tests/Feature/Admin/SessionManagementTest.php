@@ -136,6 +136,36 @@ class SessionManagementTest extends TestCase
     }
 
     #[Test]
+    public function store_snapshots_preset_configuration(): void
+    {
+        $preset = Preset::factory()->create([
+            'photo_count' => 3,
+            'duration_sec' => 45,
+            'layout' => ['columns' => 2, 'frame_asset_id' => 'frame-a'],
+        ]);
+
+        $response = $this->postJson('/api/admin/sessions', [
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'preset_id' => (string) $preset->_id,
+        ])->assertCreated();
+
+        $response->assertJsonPath('data.preset_snapshot.photo_count', 3)
+            ->assertJsonPath('data.preset_snapshot.duration_sec', 45)
+            ->assertJsonPath('data.preset_snapshot.layout.frame_asset_id', 'frame-a');
+
+        $token = $response->json('data.share_token');
+        $session = Session::where('share_token', $token)->first();
+
+        $preset->photo_count = 9;
+        $preset->layout = ['columns' => 1];
+        $preset->save();
+
+        $snapshot = $session->fresh()->preset_snapshot;
+        $this->assertSame(3, $snapshot['photo_count']);
+        $this->assertSame('frame-a', $snapshot['layout']['frame_asset_id']);
+    }
+
+    #[Test]
     public function store_returns_404_when_kiosk_not_found(): void
     {
         $response = $this->postJson('/api/admin/sessions', [

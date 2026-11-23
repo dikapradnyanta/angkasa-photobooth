@@ -21,6 +21,7 @@ class SessionFactory extends Factory
             'session_number' => $this->faker->unique()->numberBetween(1, 999999),
             'kiosk_id' => (string) Str::uuid(),
             'preset_id' => (string) Str::uuid(),
+            'preset_snapshot' => ['photo_count' => 4, 'layout' => []],
             'share_token' => Str::random(32),
             'handoff_token' => Str::random(32),
             'handoff_expires_at' => now()->addMinutes(5),

@@ -24,8 +24,14 @@ class DashboardController extends Controller
 
     public function syncPhotos(Request $request, string $id): JsonResponse
     {
+        $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
+        $maxPhotos = (int) ($session->preset_snapshot['photo_count'] ?? 20);
+
         $data = $request->validate([
-            'photos' => ['required', 'array'],
+            'photos' => ['required', 'array', 'min:1', "max:{$maxPhotos}"],
+            'photos.*.cloudinary_id' => ['required', 'string', 'max:255'],
+            'photos.*.url' => ['required', 'url'],
+            'photos.*.thumbnail_url' => ['sometimes', 'nullable', 'url'],
             'preset' => ['sometimes', 'nullable', 'string'],
             'themeId' => ['sometimes', 'nullable', 'string'],
             'frameColor' => ['sometimes', 'nullable', 'string'],

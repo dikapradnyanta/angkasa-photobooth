@@ -127,7 +127,10 @@ class ContractApiTest extends TestCase
         Sanctum::actingAs(AdminUser::factory()->create());
 
         $this->postJson('/api/v1/session/ANGKASA-TEST', [
-            'photos' => [['url' => 'https://example.com/a.jpg']],
+            'photos' => [[
+                'cloudinary_id' => 'sync-photo-1',
+                'url' => 'https://example.com/a.jpg',
+            ]],
             'frameColor' => '#8E8AE0',
         ])
             ->assertOk()
