@@ -46,6 +46,8 @@ class Session extends MongoModel
 
     protected $connection = 'mongodb';
 
+    protected $table = 'photo_sessions';
+
     protected $collection = 'photo_sessions';
 
     protected $fillable = [
