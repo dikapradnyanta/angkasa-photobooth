@@ -103,26 +103,36 @@
               </select>
             </div>
             <div v-if="uploadForm.type === 'FRAME'">
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Layout Frame</label>
+              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Jenis Cetak</label>
               <select
                 v-model="uploadForm.layout"
                 class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
                 @change="onLayoutChange"
               >
                 <option value="single">Strip 2x6in — 2 strip di 1 lembar 4R</option>
-                <option value="sheet">Lembar penuh 4x6in — tanpa duplikasi</option>
+                <option value="sheet">Lembar penuh 4R — 2 kolom foto</option>
               </select>
             </div>
-            <div v-if="uploadForm.type === 'FRAME'">
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Jumlah Pose Pratinjau</label>
-              <input
-                v-model.number="previewPoses"
-                type="number"
-                min="1"
-                max="20"
-                class="w-24 p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
-                @input="rebuildSlots"
-              />
+            <div v-if="uploadForm.type === 'FRAME'" class="grid grid-cols-2 gap-2">
+              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+                Jumlah Foto
+                <select
+                  v-model.number="uploadForm.photoCount"
+                  class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                >
+                  <option v-for="count in SESSION_PHOTO_OPTIONS" :key="count" :value="count">{{ count }} foto</option>
+                </select>
+              </label>
+              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+                Posisi Frame
+                <select
+                  v-model="uploadForm.frameLayer"
+                  class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                >
+                  <option value="background">Background (di bawah foto)</option>
+                  <option value="foreground">Foreground (di atas foto)</option>
+                </select>
+              </label>
             </div>
             <div>
               <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Berkas Gambar</label>
@@ -166,91 +176,11 @@
                   </div>
                 <img v-else :src="uploadPreview" alt="Pratinjau berkas terpilih" class="mx-auto h-40 rounded-xl object-contain" />
                 <p class="mt-2 text-center text-[9px] text-on-surface-variant">
-                  {{ uploadForm.type === 'FRAME' ? `Pratinjau ${canvasLabel(canvasLayout, imageOrientation)} • ${canvasSpec.duplicate ? 'duplikat 2 strip' : 'tanpa duplikasi'} • ${previewPoses} pose` : 'Pratinjau berkas terpilih' }}
+                  {{ uploadForm.type === 'FRAME' ? `Pratinjau ${canvasLabel(canvasLayout, imageOrientation)} • 2 kolom • ${uploadForm.photoCount} foto • frame ${uploadForm.frameLayer}` : 'Pratinjau berkas terpilih' }}
                 </p>
               </div>
             </div>
 
-            <details v-if="uploadForm.type === 'FRAME'" class="rounded-2xl border border-surface-container-high bg-surface-container-lowest p-3">
-              <summary class="cursor-pointer text-[10px] font-bold text-primary">Atur padding, slot, anchor &amp; titik fokus</summary>
-              <div class="mt-3 grid grid-cols-4 gap-2">
-                <label
-                  v-for="key in ['top', 'right', 'bottom', 'left']"
-                  :key="'padding-' + key"
-                  class="text-[9px] font-bold text-on-surface-variant uppercase"
-                >
-                  {{ key }}
-                  <input
-                    v-model.number="slotPadding[key]"
-                    type="number"
-                    min="0"
-                    max="0.5"
-                    step="0.01"
-                    class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface text-[10px] text-primary"
-                    @input="rebuildSlots"
-                  />
-                </label>
-              </div>
-              <div class="mt-3 space-y-3 max-h-56 overflow-y-auto pr-1">
-                <div v-for="(slot, index) in frameSlots" :key="'slot-editor-' + index" class="rounded-xl bg-surface p-2">
-                  <p class="text-[10px] font-bold text-primary mb-2">Slot {{ index + 1 }}</p>
-                  <div class="grid grid-cols-5 gap-2 text-[9px] text-on-surface-variant">
-                    <label class="col-span-1">
-                      Anchor
-                      <select v-model="slot.anchor" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary">
-                        <option v-for="anchor in ANCHORS" :key="anchor" :value="anchor">{{ anchor }}</option>
-                      </select>
-                    </label>
-                    <label>
-                      X
-                      <input v-model.number="slot.x" type="number" min="0" max="1" step="0.01" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary" />
-                    </label>
-                    <label>
-                      Y
-                      <input v-model.number="slot.y" type="number" min="0" max="1" step="0.01" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary" />
-                    </label>
-                    <label>
-                      W
-                      <input v-model.number="slot.w" type="number" min="0.01" max="1" step="0.01" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary" />
-                    </label>
-                    <label>
-                      H
-                      <input v-model.number="slot.h" type="number" min="0.01" max="1" step="0.01" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary" />
-                    </label>
-                    <label>
-                      Bentuk
-                      <select v-model="slot.shape" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary">
-                        <option v-for="shape in SHAPES" :key="shape" :value="shape">{{ shape }}</option>
-                      </select>
-                    </label>
-                    <label>
-                      Fit
-                      <select v-model="slot.fit" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary">
-                        <option v-for="mode in FIT_MODES" :key="mode" :value="mode">{{ mode }}</option>
-                      </select>
-                    </label>
-                    <label>
-                      Latar
-                      <select v-model="slot.background" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary">
-                        <option v-for="background in BACKGROUNDS" :key="background" :value="background">{{ background }}</option>
-                      </select>
-                    </label>
-                    <label>
-                      Rotasi
-                      <input v-model.number="slot.rotation" type="number" min="-360" max="360" step="1" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary" />
-                    </label>
-                    <label>
-                      Fokal X
-                      <input v-model.number="slot.focal_point.x" type="number" min="0" max="1" step="0.01" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary" />
-                    </label>
-                    <label>
-                      Fokal Y
-                      <input v-model.number="slot.focal_point.y" type="number" min="0" max="1" step="0.01" class="w-full p-1.5 rounded-lg border border-surface-container-high bg-surface-container-lowest text-[10px] text-primary" />
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </details>
           </div>
 
           <div class="mt-6 pt-4 border-t border-surface-container-high/60 flex items-center justify-end gap-3">
@@ -285,18 +215,15 @@ import {
 } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
 import {
-  ANCHORS,
-  BACKGROUNDS,
-  FIT_MODES,
-  SHAPES,
-  buildSlots,
+  SESSION_PHOTO_OPTIONS,
   canvasLabel,
   expectedRatio,
   legacyLayoutToCanvas,
   minimumSize,
   photoFitStyle,
   resolveGeometrySlots,
-  shapeStyle
+  shapeStyle,
+  templateSlots
 } from '@/composables/useFrameSlots'
 
 function formatDate(value) {
@@ -314,13 +241,10 @@ const assetList = computed(() => activeTab.value === 'frame' ? assetFrames.value
 
 const showUploadModal = ref(false)
 const isSaving = ref(false)
-const uploadForm = ref({ name: '', type: 'FRAME', layout: 'single', file: null })
+const uploadForm = ref({ name: '', type: 'FRAME', layout: 'single', photoCount: 4, frameLayer: 'background', file: null })
 const uploadPreview = ref('')
 const uploadWarning = ref('')
 const uploadImageSize = ref(null)
-const previewPoses = ref(4)
-const slotPadding = ref({ top: 0.06, right: 0.08, bottom: 0.10, left: 0.08 })
-const frameSlots = ref([])
 
 const canvasLayout = computed(() => legacyLayoutToCanvas(uploadForm.value.layout))
 const imageOrientation = computed(() => {
@@ -334,10 +258,12 @@ const canvasSpec = computed(() => {
     orientation: imageOrientation.value,
     width: size.width,
     height: size.height,
-    duplicate: canvasLayout.value === 'strip_2x6',
-    mirror: false
+    duplicate: true,
+    mirror: false,
+    frame_layer: uploadForm.value.frameLayer
   }
 })
+const frameSlots = computed(() => templateSlots(uploadForm.value.photoCount))
 const frameGeometry = computed(() => ({
   layout: uploadForm.value.layout,
   canvas: canvasSpec.value,
@@ -345,14 +271,9 @@ const frameGeometry = computed(() => ({
 }))
 const previewRects = computed(() => resolveGeometrySlots(frameGeometry.value, 160, 240))
 const previewAspect = computed(() => canvasSpec.value.orientation === 'landscape' ? '3 / 2' : '2 / 3')
-const previewStrips = computed(() => canvasSpec.value.duplicate ? [0, 1] : [0])
-
-function rebuildSlots() {
-  frameSlots.value = buildSlots(previewPoses.value, canvasLayout.value, slotPadding.value)
-}
+const previewStrips = [0, 1]
 
 function onLayoutChange() {
-  rebuildSlots()
   checkRatioWarning()
 }
 
@@ -374,11 +295,9 @@ function slotBackground(slot) {
 function focalStyle(slot) {
   return {
     left: `${Math.min(1, Math.max(0, Number(slot.focal_point?.x ?? 0.5))) * 100}%`,
-    top: `${Math.min(1, Math.max(0, Number(slot.focal_point?.y ?? 0.35))) * 100}%`
+    top: `${Math.min(1, Math.max(0, Number(slot.focal_point?.y ?? 0.5))) * 100}%`
   }
 }
-
-rebuildSlots()
 
 function checkRatioWarning() {
   const size = uploadImageSize.value
@@ -440,14 +359,13 @@ function openUpload() {
     name: '',
     type: activeTab.value === 'sticker' ? 'STICKER' : 'FRAME',
     layout: 'single',
+    photoCount: 4,
+    frameLayer: 'background',
     file: null
   }
   uploadPreview.value = ''
   uploadWarning.value = ''
   uploadImageSize.value = null
-  previewPoses.value = 4
-  slotPadding.value = { top: 0.06, right: 0.08, bottom: 0.10, left: 0.08 }
-  rebuildSlots()
   showUploadModal.value = true
 }
 
@@ -464,21 +382,9 @@ async function submitUpload() {
     return
   }
 
-  if (uploadForm.value.type === 'FRAME') {
-    if (uploadWarning.value) {
-      showToast('Perbaiki validasi layout frame sebelum mengunggah.', 'error')
-      return
-    }
-
-    const invalidSlot = frameSlots.value.some((slot) => (
-      [slot.x, slot.y, slot.w, slot.h].some((value) => Number(value) < 0 || Number(value) > 1)
-      || Number(slot.x) + Number(slot.w) > 1
-      || Number(slot.y) + Number(slot.h) > 1
-    ))
-    if (invalidSlot) {
-      showToast('Koordinat slot harus berada di dalam kanvas 0..1.', 'error')
-      return
-    }
+  if (uploadForm.value.type === 'FRAME' && uploadWarning.value) {
+    showToast('Perbaiki validasi layout frame sebelum mengunggah.', 'error')
+    return
   }
 
   const formData = new FormData()

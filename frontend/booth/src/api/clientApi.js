@@ -40,6 +40,10 @@ export const clientApi = {
     return request('/client/session/photos', { token, method: 'PATCH', body: payload })
   },
 
+  getDecoration(token) {
+    return request('/client/session/decoration', { token })
+  },
+
   saveDecoration(token, decorationData) {
     return request('/client/session/decoration', {
       token,

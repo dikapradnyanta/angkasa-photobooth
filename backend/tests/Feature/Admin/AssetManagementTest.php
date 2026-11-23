@@ -132,17 +132,18 @@ class AssetManagementTest extends TestCase
                 'height' => 1800,
                 'duplicate' => true,
                 'mirror' => false,
+                'frame_layer' => 'foreground',
             ],
             'slots' => [[
-                'x' => 0.08,
-                'y' => 0.06,
-                'w' => 0.84,
-                'h' => 0.88,
-                'anchor' => 'top-left',
+                'x' => 0.0434,
+                'y' => 0.0265,
+                'w' => 0.4133,
+                'h' => 0.1839,
+                'anchor' => 'top',
                 'rotation' => 0,
                 'shape' => 'rect',
                 'fit' => 'contain',
-                'focal_point' => ['x' => 0.5, 'y' => 0.35],
+                'focal_point' => ['x' => 0.5, 'y' => 0.5],
                 'background' => 'sample_edge',
             ]],
         ];
@@ -154,9 +155,11 @@ class AssetManagementTest extends TestCase
             'meta' => $meta,
         ])->assertCreated()
             ->assertJsonPath('data.meta.canvas.layout', 'strip_2x6')
-            ->assertJsonPath('data.meta.slots.0.anchor', 'top-left')
+            ->assertJsonPath('data.meta.canvas.frame_layer', 'foreground')
+            ->assertJsonPath('data.meta.slots.0.anchor', 'top')
             ->assertJsonPath('data.meta.slots.0.fit', 'contain');
 
+        $meta['canvas']['frame_layer'] = 'bogus';
         $meta['slots'][0]['x'] = 1.5;
         $meta['slots'][0]['y'] = 0.95;
         $meta['slots'][0]['anchor'] = 'bogus';
@@ -168,6 +171,7 @@ class AssetManagementTest extends TestCase
         ]);
 
         $this->assertValidationError($response, [
+            'meta.canvas.frame_layer',
             'meta.slots.0',
             'meta.slots.0.x',
             'meta.slots.0.anchor',

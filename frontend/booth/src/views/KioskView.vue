@@ -582,10 +582,11 @@
             :style="{ backgroundColor: selectedThemeTemplate.bg, borderColor: selectedThemeTemplate.borderColor }"
           >
             <img
-              v-if="frameGeometry?.url"
+              v-if="frameGeometry?.url && printFrameLayer === 'background'"
               :src="frameGeometry.url"
               alt=""
               class="absolute inset-0 h-full w-full object-fill pointer-events-none"
+              :style="{ zIndex: 0 }"
             />
 
             <div
@@ -667,6 +668,24 @@
                 </div>
               </div>
             </div>
+
+            <img
+              v-if="frameGeometry?.url && printFrameLayer === 'foreground'"
+              :src="frameGeometry.url"
+              alt=""
+              class="absolute inset-0 h-full w-full object-fill pointer-events-none"
+              :style="{ zIndex: 20 }"
+            />
+
+            <div
+              v-for="el in decorElements"
+              :key="'print-decor-' + el.id"
+              class="absolute select-none"
+              :style="printDecorStyle(el)"
+            >
+              <img v-if="el.type === 'sticker'" :src="el.src" class="w-full h-auto object-contain drop-shadow-sm" />
+              <span v-else class="block whitespace-nowrap" :style="el.style">{{ el.content }}</span>
+            </div>
           </div>
         </div>
 
@@ -736,6 +755,7 @@ import { boothApi } from '@/api/boothApi'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
 import {
+  migrateDecorationElements,
   photoFitStyle,
   resolveGeometrySlots,
   shapeStyle
@@ -818,6 +838,7 @@ const isWebcamActive = ref(false)
 const selectedFrameColor = ref('#ffffff')
 const selectedStickerEmoji = ref('✨')
 const appliedStickers = ref([0, 1])
+const decorElements = ref([])
 
 // Karakter & Desain Frame Templates (Seperti Hachiware, Y2K, Sanrio, Minimalis)
 const themeTemplates = [
@@ -920,6 +941,7 @@ const frameGeometry = computed(() => selectedPreset.value?.frameGeometry || null
 const printHasGeometry = computed(() => Array.isArray(frameGeometry.value?.slots) && frameGeometry.value.slots.length > 0)
 const printOrientation = computed(() => frameGeometry.value?.canvas?.orientation || 'portrait')
 const printDuplicate = computed(() => Boolean(frameGeometry.value?.canvas?.duplicate ?? frameLayout.value === 'single'))
+const printFrameLayer = computed(() => frameGeometry.value?.canvas?.frame_layer === 'foreground' ? 'foreground' : 'background')
 const printBaseHeight = computed(() => printOrientation.value === 'landscape' ? 66.6667 : 150)
 const printAspectClass = computed(() => printOrientation.value === 'landscape'
   ? 'aspect-[3/2] print:h-[2.667in]'
@@ -942,6 +964,21 @@ function printSlotStyle(rect) {
 function printPhotoStyle(slot) {
   const { objectFit, objectPosition } = photoFitStyle(slot, selectedThemeTemplate.value.bg)
   return { objectFit, objectPosition }
+}
+
+function printDecorStyle(el) {
+  const base = {
+    left: `${el.x}%`,
+    top: `${el.y}%`,
+    transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
+    zIndex: Number(el.zIndex) || (el.type === 'text' ? 31 : 30)
+  }
+
+  if (el.type === 'sticker') {
+    return { ...base, width: `${(el.scale || 1) * 8}%` }
+  }
+
+  return { ...base, fontSize: (el.fontSize || 12) + 'px', ...el.style }
 }
 
 async function startWebcam() {
@@ -1102,7 +1139,11 @@ async function startPayment() {
   }
 
   try {
+    const current = await clientApi.getDecoration(sessionToken.value)
+    const currentData = current?.data?.decoration_data || {}
+
     await clientApi.saveDecoration(sessionToken.value, {
+      ...currentData,
       themeId: selectedThemeTemplate.value?.id,
       frameColor: selectedFrameColor.value,
       stickers: appliedStickers.value,
@@ -1130,6 +1171,15 @@ async function simulatePaymentSuccess() {
     console.warn('Failed to confirm payment:', e)
     showToast(e?.message || 'Gagal mengonfirmasi pembayaran.', 'error')
     return
+  }
+
+  try {
+    const current = await clientApi.getDecoration(sessionToken.value)
+    const elements = current?.data?.decoration_data?.decor_elements || []
+    decorElements.value = migrateDecorationElements(elements, displayPhotos.value.length)
+  } catch (e) {
+    console.warn('Failed to load decoration for print:', e)
+    decorElements.value = []
   }
 
   stage.value = 'print-success'
@@ -1184,6 +1234,7 @@ function resetSession() {
   printProgress.value = 0
   printRequestedAt.value = null
   capturedPhotos.value = []
+  decorElements.value = []
   currentPose.value = 1
   sessionToken.value = ''
   sessionNumber.value = null
