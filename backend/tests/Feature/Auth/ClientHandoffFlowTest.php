@@ -166,7 +166,10 @@ class ClientHandoffFlowTest extends TestCase
 
         $this->withHeaders($headers)
             ->patchJson('/api/client/session/photos', [
-                'photos' => ['data:image/jpeg;base64,AAA'],
+                'photos' => [[
+                    'cloudinary_id' => 'session-photo-1',
+                    'url' => 'https://res.cloudinary.com/demo/image/upload/session-photo-1.jpg',
+                ]],
                 'themeId' => 'T01',
                 'frameColor' => '#ffffff',
             ])
@@ -184,5 +187,40 @@ class ClientHandoffFlowTest extends TestCase
         $this->assertSame('DECORATING', $session->status);
         $this->assertCount(1, $session->photos);
         $this->assertSame(['stickers' => ['✨']], $session->decoration_data);
+    }
+
+    #[Test]
+    public function client_session_rejects_photos_exceeding_preset_snapshot(): void
+    {
+        $session = Session::factory()->active()->create([
+            'preset_snapshot' => ['photo_count' => 1, 'layout' => []],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [
+                    ['cloudinary_id' => 'photo-1', 'url' => 'https://example.com/1.jpg'],
+                    ['cloudinary_id' => 'photo-2', 'url' => 'https://example.com/2.jpg'],
+                ],
+            ])
+            ->assertStatus(422);
+    }
+
+    #[Test]
+    public function client_session_rejects_duplicate_cloudinary_ids(): void
+    {
+        $session = Session::factory()->active()->create([
+            'preset_snapshot' => ['photo_count' => 4, 'layout' => []],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [
+                    ['cloudinary_id' => 'photo-same', 'url' => 'https://example.com/1.jpg'],
+                    ['cloudinary_id' => 'photo-same', 'url' => 'https://example.com/2.jpg'],
+                ],
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'DUPLICATE_PHOTO');
     }
 }

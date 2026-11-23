@@ -110,6 +110,7 @@ class BoothController extends Controller
             'session_number' => Counter::nextVal('session_number'),
             'kiosk_id' => (string) $kiosk->_id,
             'preset_id' => (string) $preset->_id,
+            'preset_snapshot' => Session::presetSnapshot($preset),
             'share_token' => Str::random(32),
             'status' => 'PENDING',
             'amount_idr' => $preset->price_idr,

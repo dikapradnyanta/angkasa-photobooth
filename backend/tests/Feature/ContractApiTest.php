@@ -122,7 +122,10 @@ class ContractApiTest extends TestCase
     public function session_photos_sync_uses_env_driven_public_endpoint(): void
     {
         $this->postJson('/api/v1/session/ANGKASA-TEST', [
-            'photos' => [['url' => 'https://example.com/a.jpg']],
+            'photos' => [[
+                'cloudinary_id' => 'sync-photo-1',
+                'url' => 'https://example.com/a.jpg',
+            ]],
             'frameColor' => '#8E8AE0',
         ])
             ->assertOk()

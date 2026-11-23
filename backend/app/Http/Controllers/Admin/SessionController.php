@@ -95,6 +95,7 @@ class SessionController extends Controller
             'session_number' => $sessionNumber,
             'kiosk_id' => (string) $kiosk->_id,
             'preset_id' => (string) $preset->_id,
+            'preset_snapshot' => Session::presetSnapshot($preset),
             'share_token' => $shareToken,
             'status' => 'PENDING',
             'amount_idr' => $preset->price_idr,
