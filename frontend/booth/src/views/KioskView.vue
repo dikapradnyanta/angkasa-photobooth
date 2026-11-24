@@ -320,12 +320,10 @@
 
           <!-- Pratinjau 1 Strip Card (Right) -->
           <div
-            v-if="frameGeometry"
             class="w-full sm:w-[180px] shrink-0 rounded-3xl bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60 flex flex-col items-center"
           >
             <div class="w-full text-center mb-1.5 pb-1.5 border-b border-surface-container-high/60">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">Pratinjau 1 Strip</p>
-              <p class="mt-0.5 text-[9px] text-on-surface-variant leading-tight">Pose diambil langsung tampil</p>
+              <p class="text-[10px] font-bold tracking-wider text-secondary">Preview</p>
             </div>
             <div class="overflow-hidden rounded-xl border border-surface-container-high/80 bg-surface">
               <Print4RCanvas
@@ -781,7 +779,6 @@ import { appUrl, stripTrailingSlash } from '@/config/urls'
 import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
-import SingleStripCanvas from '@/components/SingleStripCanvas.vue'
 import FramePreview from '@shared/components/FramePreview.vue'
 import {
   migrateDecorationElements,
