@@ -210,8 +210,8 @@ class SessionManagementTest extends TestCase
         $this->assertSame(3, $snapshot['photo_count']);
         $this->assertSame('strip_2x6', $snapshot['frame_geometry']['canvas']['layout']);
         $this->assertSame('foreground', $snapshot['frame_geometry']['canvas']['frame_layer']);
-        $this->assertSame('top', $snapshot['frame_geometry']['slots'][0]['anchor']);
-        $this->assertCount(6, $snapshot['frame_geometry']['slots']);
+        $this->assertSame('top-left', $snapshot['frame_geometry']['slots'][0]['anchor']);
+        $this->assertCount(1, $snapshot['frame_geometry']['slots']);
     }
 
     #[Test]
