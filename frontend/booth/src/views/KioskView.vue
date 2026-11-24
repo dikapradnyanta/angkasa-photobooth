@@ -328,14 +328,16 @@
               <p class="mt-0.5 text-[9px] text-on-surface-variant leading-tight">Pose diambil langsung tampil</p>
             </div>
             <div class="overflow-hidden rounded-xl border border-surface-container-high/80 bg-surface">
-              <SingleStripCanvas
+              <Print4RCanvas
                 :photos="displayPhotos"
                 :frame-color="frameBg"
                 :filter-css="decorFilterCss"
                 :layout="frameLayout"
                 :frame-geometry="frameGeometry"
                 :display-width="stripPreviewWidth"
+                :single-strip="true"
                 :strip-index="0"
+                :show-crop-guide="false"
               />
             </div>
           </div>
