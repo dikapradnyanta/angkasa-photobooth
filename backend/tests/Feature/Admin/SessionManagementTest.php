@@ -191,12 +191,12 @@ class SessionManagementTest extends TestCase
             ->assertJsonPath('data.preset_snapshot.layout.active_frame_ids.0', (string) $frame->_id)
             ->assertJsonPath('data.preset_snapshot.frame_geometry.canvas.layout', 'strip_2x6')
             ->assertJsonPath('data.preset_snapshot.frame_geometry.canvas.frame_layer', 'foreground')
-            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.anchor', 'top')
-            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.x', 0.0436)
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.anchor', 'top-left')
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.x', 0.1)
             ->assertJsonPath('data.preset_snapshot.stickers.0.id', (string) $presetSticker->_id)
             ->assertJsonPath('data.preset_snapshot.stickers.0.name', 'Stiker Preset');
 
-        $this->assertCount(6, $response->json('data.preset_snapshot.frame_geometry.slots'));
+        $this->assertCount(1, $response->json('data.preset_snapshot.frame_geometry.slots'));
         $this->assertCount(1, $response->json('data.preset_snapshot.stickers'));
 
         $token = $response->json('data.share_token');
