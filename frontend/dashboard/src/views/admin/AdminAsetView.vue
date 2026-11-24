@@ -134,33 +134,49 @@
                 </select>
               </label>
             </div>
-            <div v-if="uploadForm.type === 'FRAME'" class="grid grid-cols-2 gap-2">
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
-                Lebar Template (px)
-                <input
-                  v-model.number="templateWidth"
-                  type="number"
-                  min="1"
-                  class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
-                />
-              </label>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
-                Tinggi Template (px)
-                <input
-                  v-model.number="templateHeight"
-                  type="number"
-                  min="1"
-                  class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
-                />
-              </label>
+            <div v-if="uploadForm.type === 'FRAME'">
               <button
                 type="button"
-                @click="downloadTemplate"
-                class="col-span-2 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-secondary/40 text-xs font-bold text-secondary hover:bg-surface-container"
+                @click="showTemplateOptions = !showTemplateOptions"
+                class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-surface-container text-[10px] font-bold uppercase tracking-wider text-on-surface-variant"
               >
-                <span class="material-symbols-outlined text-[16px]">download</span>
-                Unduh Template
+                <span>Ukuran Template (opsional)</span>
+                <span class="material-symbols-outlined text-[16px]">{{ showTemplateOptions ? 'expand_less' : 'expand_more' }}</span>
               </button>
+              <div v-if="showTemplateOptions" class="grid grid-cols-2 gap-2 mt-2">
+                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+                  Lebar Template (px)
+                  <input
+                    v-model.number="templateWidth"
+                    type="number"
+                    min="1"
+                    class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                    @input="onTemplateWidthInput"
+                  />
+                </label>
+                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+                  Tinggi Template (px)
+                  <input
+                    v-model.number="templateHeight"
+                    type="number"
+                    min="1"
+                    class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                    @input="onTemplateHeightInput"
+                  />
+                </label>
+                <p class="col-span-2 flex items-center gap-1 text-[10px] text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[13px]">lock</span>
+                  Rasio terkunci {{ canvasLayout === 'strip_2x6' ? '1:3' : '2:3' }} — mengubah satu sisi otomatis menyesuaikan sisi lainnya.
+                </p>
+                <button
+                  type="button"
+                  @click="downloadTemplate"
+                  class="col-span-2 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-secondary/40 text-xs font-bold text-secondary hover:bg-surface-container"
+                >
+                  <span class="material-symbols-outlined text-[16px]">download</span>
+                  Unduh Template
+                </button>
+              </div>
             </div>
             <div>
               <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Berkas Gambar</label>
@@ -249,6 +265,7 @@ const uploadWarning = ref('')
 const uploadImageSize = ref(null)
 const templateWidth = ref(minimumSize('strip_2x6').width)
 const templateHeight = ref(minimumSize('strip_2x6').height)
+const showTemplateOptions = ref(false)
 
 const canvasLayout = computed(() => legacyLayoutToCanvas(uploadForm.value.layout))
 const imageOrientation = computed(() => {
@@ -283,6 +300,20 @@ function resetTemplateSize() {
   const size = minimumSize(canvasLayout.value)
   templateWidth.value = size.width
   templateHeight.value = size.height
+}
+
+function onTemplateWidthInput() {
+  const width = Number(templateWidth.value)
+  if (width > 0) {
+    templateHeight.value = Math.round(width / expectedRatio(canvasLayout.value))
+  }
+}
+
+function onTemplateHeightInput() {
+  const height = Number(templateHeight.value)
+  if (height > 0) {
+    templateWidth.value = Math.round(height * expectedRatio(canvasLayout.value))
+  }
 }
 
 function downloadTemplate() {
@@ -420,6 +451,7 @@ function openUpload() {
     file: null
   }
   resetTemplateSize()
+  showTemplateOptions.value = false
   uploadPreview.value = ''
   uploadWarning.value = ''
   uploadImageSize.value = null
