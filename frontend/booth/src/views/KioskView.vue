@@ -781,6 +781,7 @@ import { appUrl, stripTrailingSlash } from '@/config/urls'
 import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
+import SingleStripCanvas from '@/components/SingleStripCanvas.vue'
 import FramePreview from '@shared/components/FramePreview.vue'
 import {
   migrateDecorationElements,
