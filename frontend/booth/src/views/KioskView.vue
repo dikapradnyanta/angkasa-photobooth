@@ -226,7 +226,7 @@
       </div>
 
       <!-- ================= 3. STAGE: CAMERA REAL-TIME COUNTDOWN ================= -->
-      <div v-else-if="stage === 'camera'" class="w-full max-w-4xl flex flex-col items-center">
+      <div v-else-if="stage === 'camera'" class="w-full max-w-5xl flex flex-col items-center">
         <!-- Flash Effect Overlay -->
         <div
           v-if="isFlashing"
@@ -234,7 +234,7 @@
         ></div>
 
         <!-- Camera Header Info -->
-        <div class="w-full flex items-center justify-between mb-3 px-4">
+        <div class="w-full flex items-center justify-between mb-3 px-2">
           <div class="flex items-center gap-3">
             <span class="relative flex h-3 w-3">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
@@ -261,81 +261,90 @@
           </div>
         </div>
 
-        <!-- Camera Viewfinder Box -->
-        <div class="relative w-full aspect-[16/9] max-h-[500px] rounded-3xl overflow-hidden bg-slate-950 shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center">
+        <!-- Side-by-Side: Big Camera Preview on Left, 1-Strip Preview on Right -->
+        <div class="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
+          <!-- Camera Viewfinder Box -->
+          <div class="relative flex-1 w-full aspect-[16/9] min-h-[340px] max-h-[480px] rounded-3xl overflow-hidden bg-slate-950 shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center">
 
-          <!-- Real-Time Video Element (Mirrored horizontally like a selfie mirror) -->
-          <video
-            v-show="isWebcamActive"
-            ref="videoElement"
-            autoplay
-            playsinline
-            muted
-            class="w-full h-full object-cover transform -scale-x-100"
-          ></video>
+            <!-- Real-Time Video Element (Mirrored horizontally like a selfie mirror) -->
+            <video
+              v-show="isWebcamActive"
+              ref="videoElement"
+              autoplay
+              playsinline
+              muted
+              class="w-full h-full object-cover transform -scale-x-100"
+            ></video>
 
-          <div v-if="!isWebcamActive" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
-            <span class="material-symbols-outlined text-on-surface-variant/50 text-5xl">videocam_off</span>
-            <p class="text-xs text-on-surface-variant">Kamera belum tersedia. Tekan <strong class="text-primary">Buka Webcam</strong> untuk mulai mengambil pose.</p>
-          </div>
+            <div v-if="!isWebcamActive" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
+              <span class="material-symbols-outlined text-on-surface-variant/50 text-5xl">videocam_off</span>
+              <p class="text-xs text-on-surface-variant">Kamera belum tersedia. Tekan <strong class="text-primary">Buka Webcam</strong> untuk mulai mengambil pose.</p>
+            </div>
 
-          <!-- Viewfinder Rule of Thirds Grid Overlay -->
-          <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25 border border-white/20">
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div></div>
-          </div>
+            <!-- Viewfinder Rule of Thirds Grid Overlay -->
+            <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25 border border-white/20">
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div></div>
+            </div>
 
-          <!-- Camera Status Badge -->
-          <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[10px] font-mono flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-            <span>REC 60FPS</span>
-          </div>
+            <!-- Camera Status Badge -->
+            <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[10px] font-mono flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              <span>REC 60FPS</span>
+            </div>
 
-          <!-- Big Animated Countdown Number -->
-          <div
-            v-if="countdown > 0"
-            class="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-xs z-30"
-          >
-            <div class="w-32 h-32 rounded-full bg-primary-container/95 text-on-primary flex items-center justify-center text-6xl font-bold shadow-soft-xl border-4 border-secondary animate-bounce">
-              {{ countdown }}
+            <!-- Big Animated Countdown Number -->
+            <div
+              v-if="countdown > 0"
+              class="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-xs z-30"
+            >
+              <div class="w-32 h-32 rounded-full bg-primary-container/95 text-on-primary flex items-center justify-center text-6xl font-bold shadow-soft-xl border-4 border-secondary animate-bounce">
+                {{ countdown }}
+              </div>
+            </div>
+
+            <div
+              v-if="countdown === 0 && !isFlashing"
+              class="absolute bottom-6 px-6 py-2 rounded-full bg-black/60 text-white text-xs font-semibold backdrop-blur-md"
+            >
+              Bersiap untuk jepretan... Senyum ke arah lensa! ✨
             </div>
           </div>
 
+          <!-- Pratinjau 1 Strip Card (Right) -->
           <div
-            v-if="countdown === 0 && !isFlashing"
-            class="absolute bottom-6 px-6 py-2 rounded-full bg-black/60 text-white text-xs font-semibold backdrop-blur-md"
+            v-if="frameGeometry"
+            class="w-full sm:w-[180px] shrink-0 rounded-3xl bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60 flex flex-col items-center"
           >
-            Bersiap untuk jepretan... Senyum ke arah lensa! ✨
-          </div>
-        </div>
-
-        <div v-if="frameGeometry" class="mt-4 flex items-center gap-4 rounded-2xl bg-surface-container-lowest px-5 py-3 shadow-soft-sm border border-surface-container-high/60">
-          <div class="text-left">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">Pratinjau 1 strip</p>
-            <p class="mt-0.5 text-[11px] text-on-surface-variant">Pose yang sudah diambil tampil langsung.</p>
-          </div>
-          <div class="ml-auto overflow-hidden rounded-lg border border-surface-container-high" :style="{ width: `${stripPreviewWidth}px` }">
-            <Print4RCanvas
-              :photos="displayPhotos"
-              :frame-color="frameBg"
-              :filter-css="decorFilterCss"
-              :layout="frameLayout"
-              :frame-geometry="frameGeometry"
-              :display-width="stripPreviewWidth"
-              :show-crop-guide="false"
-            />
+            <div class="w-full text-center mb-1.5 pb-1.5 border-b border-surface-container-high/60">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">Pratinjau 1 Strip</p>
+              <p class="mt-0.5 text-[9px] text-on-surface-variant leading-tight">Pose diambil langsung tampil</p>
+            </div>
+            <div class="overflow-hidden rounded-xl border border-surface-container-high/80 bg-surface">
+              <Print4RCanvas
+                :photos="displayPhotos"
+                :frame-color="frameBg"
+                :filter-css="decorFilterCss"
+                :layout="frameLayout"
+                :frame-geometry="frameGeometry"
+                :display-width="stripPreviewWidth"
+                :single-strip="true"
+                :strip-index="0"
+                :show-crop-guide="false"
+              />
+            </div>
           </div>
         </div>
 
         <!-- Controls below camera -->
-        <div class="mt-6 flex items-center gap-4">
+        <div class="mt-5 flex items-center gap-4">
           <button
             @click="takeManualPhoto"
             class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
@@ -764,7 +773,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { presets, kioskStatus, fetchPresets, fetchBoothStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
 import { boothApi } from '@/api/boothApi'
 import { clientApi } from '@/api/clientApi'
@@ -858,9 +867,35 @@ const isWebcamActive = ref(false)
 const frameBg = '#f9f9fb'
 const decorElements = ref([])
 const decorTab = ref('stiker')
-const stickerCategories = STICKER_CATEGORIES
+const exclusiveStickers = computed(() => {
+  return (selectedPreset.value?.stickers || []).map((sticker) => ({
+    id: sticker.id,
+    name: sticker.name,
+    src: sticker.src,
+  }))
+})
+const stickerCategories = computed(() => {
+  const categories = []
+  if (exclusiveStickers.value.length > 0) {
+    categories.push({
+      id: 'exclusive',
+      name: 'Stiker Eksklusif',
+      icon: 'auto_awesome',
+      stickers: exclusiveStickers.value,
+    })
+  }
+  return [...categories, ...STICKER_CATEGORIES]
+})
 const textPresets = TEXT_PRESETS
-const activeStickerCatId = ref('expressions')
+const activeStickerCatId = ref('exclusive')
+
+watch(exclusiveStickers, (newStickers) => {
+  if (newStickers.length > 0) {
+    activeStickerCatId.value = 'exclusive'
+  } else if (activeStickerCatId.value === 'exclusive') {
+    activeStickerCatId.value = 'expressions'
+  }
+}, { immediate: true })
 const selectedStickerToPlace = ref(null)
 const selectedTextToPlace = ref(null)
 const selectedDecorId = ref('')
@@ -935,12 +970,12 @@ function printDecorStyle(el) {
 
 const decorFilterCss = computed(() => selectedFilter.value === 'none' ? 'none' : selectedFilter.value)
 const currentStickerCategory = computed(() =>
-  stickerCategories.find(category => category.id === activeStickerCatId.value) || stickerCategories[0]
+  stickerCategories.value.find(category => category.id === activeStickerCatId.value) || stickerCategories.value[0]
 )
 const placedStickersList = computed(() => decorElements.value.filter(element => element.type === 'sticker'))
 const selectedDecor = computed(() => decorElements.value.find(element => element.id === selectedDecorId.value) || null)
 const isDecorPlaceMode = computed(() => Boolean(selectedStickerToPlace.value || selectedTextToPlace.value))
-const stripPreviewWidth = 180
+const stripPreviewWidth = 150
 
 async function startWebcam() {
   try {
