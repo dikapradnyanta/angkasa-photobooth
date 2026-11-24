@@ -134,6 +134,34 @@
                 </select>
               </label>
             </div>
+            <div v-if="uploadForm.type === 'FRAME'" class="grid grid-cols-2 gap-2">
+              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+                Lebar Template (px)
+                <input
+                  v-model.number="templateWidth"
+                  type="number"
+                  min="1"
+                  class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                />
+              </label>
+              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+                Tinggi Template (px)
+                <input
+                  v-model.number="templateHeight"
+                  type="number"
+                  min="1"
+                  class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                />
+              </label>
+              <button
+                type="button"
+                @click="downloadTemplate"
+                class="col-span-2 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-secondary/40 text-xs font-bold text-secondary hover:bg-surface-container"
+              >
+                <span class="material-symbols-outlined text-[16px]">download</span>
+                Unduh Template
+              </button>
+            </div>
             <div>
               <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Berkas Gambar</label>
               <input
@@ -191,6 +219,7 @@ import {
 } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
 import {
+  FRAME_TEMPLATES,
   SESSION_PHOTO_OPTIONS,
   canvasLabel,
   expectedRatio,
@@ -218,6 +247,8 @@ const uploadForm = ref({ name: '', type: 'FRAME', layout: 'single', photoCount: 
 const uploadPreview = ref('')
 const uploadWarning = ref('')
 const uploadImageSize = ref(null)
+const templateWidth = ref(minimumSize('strip_2x6').width)
+const templateHeight = ref(minimumSize('strip_2x6').height)
 
 const canvasLayout = computed(() => legacyLayoutToCanvas(uploadForm.value.layout))
 const imageOrientation = computed(() => {
@@ -244,7 +275,84 @@ const frameGeometry = computed(() => ({
 }))
 
 function onLayoutChange() {
+  resetTemplateSize()
   checkRatioWarning()
+}
+
+function resetTemplateSize() {
+  const size = minimumSize(canvasLayout.value)
+  templateWidth.value = size.width
+  templateHeight.value = size.height
+}
+
+function downloadTemplate() {
+  const width = Math.round(Number(templateWidth.value))
+  const height = Math.round(Number(templateHeight.value))
+  if (!width || !height || width < 1 || height < 1) {
+    showToast('Ukuran template harus berupa angka positif.', 'error')
+    return
+  }
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, width, height)
+
+  const isSheet = canvasLayout.value === 'full_4r'
+  const layout = FRAME_TEMPLATES[uploadForm.value.photoCount] || FRAME_TEMPLATES[4]
+  const slots = isSheet
+    ? templateSlots(uploadForm.value.photoCount)
+    : layout.rows.map(y => ({ x: 0.0434, y, w: 0.9132, h: layout.height }))
+
+  const dash = Math.max(6, Math.round(width * 0.008))
+  ctx.lineWidth = Math.max(2, Math.round(width / 400))
+  ctx.strokeStyle = '#9ca3af'
+  ctx.fillStyle = '#f3f4f6'
+  ctx.font = `bold ${Math.max(14, Math.round(width * 0.035))}px sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  slots.forEach((slot, index) => {
+    const x = slot.x * width
+    const y = slot.y * height
+    const w = slot.w * width
+    const h = slot.h * height
+    ctx.setLineDash([dash, dash])
+    ctx.fillRect(x, y, w, h)
+    ctx.strokeRect(x, y, w, h)
+    ctx.setLineDash([])
+    ctx.fillStyle = '#6b7280'
+    ctx.fillText(String(index + 1), x + w / 2, y + h / 2)
+    ctx.fillStyle = '#f3f4f6'
+  })
+
+  if (isSheet) {
+    ctx.setLineDash([dash, dash])
+    ctx.strokeStyle = '#ef4444'
+    ctx.beginPath()
+    ctx.moveTo(width / 2, 0)
+    ctx.lineTo(width / 2, height)
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.fillStyle = '#ef4444'
+    ctx.fillText('GARIS POTONG', width / 2, height / 2)
+  }
+
+  canvas.toBlob((blob) => {
+    if (!blob) {
+      showToast('Gagal membuat template.', 'error')
+      return
+    }
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `template-${canvasLayout.value}-${width}x${height}.jpg`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    showToast('Template berhasil diunduh.')
+  }, 'image/jpeg', 0.92)
 }
 
 function checkRatioWarning() {
@@ -311,6 +419,7 @@ function openUpload() {
     frameLayer: 'background',
     file: null
   }
+  resetTemplateSize()
   uploadPreview.value = ''
   uploadWarning.value = ''
   uploadImageSize.value = null
