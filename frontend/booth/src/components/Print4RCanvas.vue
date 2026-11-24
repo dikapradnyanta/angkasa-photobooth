@@ -316,7 +316,8 @@ function frameImageLayers(zIndex) {
           left: 0,
           width: '100%',
           height: '100%',
-          objectFit: 'cover'
+          objectFit: 'cover',
+          objectPosition: 'left center'
         }
       }]
     }
@@ -330,7 +331,8 @@ function frameImageLayers(zIndex) {
         left: `${-(props.stripIndex || 0) * props.displayWidth}px`,
         width: `${props.displayWidth * 2}px`,
         height: `${displayHeight.value}px`,
-        objectFit: 'cover'
+        objectFit: 'cover',
+        objectPosition: 'left center'
       }
     }]
   }

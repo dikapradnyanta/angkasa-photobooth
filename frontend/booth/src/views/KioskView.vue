@@ -325,7 +325,7 @@
             <div class="w-full text-center mb-1.5 pb-1.5 border-b border-surface-container-high/60">
               <p class="text-[10px] font-bold tracking-wider text-secondary">Preview</p>
             </div>
-            <div class="overflow-hidden rounded-xl border border-surface-container-high/80 bg-surface">
+            <div class="overflow-hidden rounded-xl border border-surface-container-high/80 bg-surface [&>div]:justify-start">
               <Print4RCanvas
                 :photos="displayPhotos"
                 :frame-color="frameBg"
