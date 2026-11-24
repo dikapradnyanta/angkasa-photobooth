@@ -14,6 +14,7 @@
           alt=""
           class="absolute pointer-events-none"
           :style="layer.style"
+          @load="onFrameImageLoad"
         />
       </template>
 
@@ -113,6 +114,7 @@
           alt=""
           class="absolute pointer-events-none"
           :style="layer.style"
+          @load="onFrameImageLoad"
         />
       </template>
 
@@ -138,7 +140,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
   legacyLayoutToCanvas,
   photoFitStyle,
@@ -220,14 +222,29 @@ const canvasOrientation = computed(() => geometry.value?.canvas?.orientation ?? 
 const duplicate = computed(() => Boolean(geometry.value?.canvas?.duplicate ?? canvasLayout.value === 'strip_2x6'))
 const frameLayer = computed(() => geometry.value?.canvas?.frame_layer === 'foreground' ? 'foreground' : 'background')
 
-const isFrameSingleStrip = computed(() => {
+const artworkAspect = ref(0)
+
+function onFrameImageLoad(event) {
+  const img = event?.target
+  const naturalWidth = Number(img?.naturalWidth)
+  const naturalHeight = Number(img?.naturalHeight)
+  if (naturalWidth && naturalHeight) {
+    artworkAspect.value = naturalWidth / naturalHeight
+  }
+}
+
+const declaredCanvasAspect = computed(() => {
   const cWidth = Number(geometry.value?.canvas?.width)
   const cHeight = Number(geometry.value?.canvas?.height)
   if (cWidth && cHeight) {
-    return (cWidth / cHeight) < 0.5
+    return cWidth / cHeight
   }
-  return canvasLayout.value === 'strip_2x6'
+  return canvasLayout.value === 'strip_2x6' ? 1 / 3 : 2 / 3
 })
+
+// Ukur file aslinya: metadata canvas pada asset sering tidak cocok dengan artwork yang diunggah
+// (mis. ditandai strip_2x6 600x1800 tapi gambarnya lembar 4R 2 kolom 2408x3590).
+const isStripArtwork = computed(() => (artworkAspect.value || declaredCanvasAspect.value) < 0.5)
 
 const effectiveGeometry = computed(() => ({
   ...(geometry.value || {}),
@@ -289,7 +306,7 @@ const isDarkFrame = computed(() => {
 
 function frameImageLayers(zIndex) {
   if (props.singleStrip) {
-    if (isFrameSingleStrip.value) {
+    if (isStripArtwork.value) {
       // Frame 1 strip (rasio 1:3) mengisi container single strip langsung tanpa stretch
       return [{
         key: 'single',
@@ -299,12 +316,12 @@ function frameImageLayers(zIndex) {
           left: 0,
           width: '100%',
           height: '100%',
-          objectFit: 'fill'
+          objectFit: 'cover'
         }
       }]
     }
 
-    // Frame sheet utuh (rasio 2:3) dipotong setengah untuk strip yang dipilih
+    // Frame sheet utuh (2 kolom, rasio 2:3) dipotong setengah untuk strip yang dipilih
     return [{
       key: 'split',
       style: {
@@ -313,13 +330,13 @@ function frameImageLayers(zIndex) {
         left: `${-(props.stripIndex || 0) * props.displayWidth}px`,
         width: `${props.displayWidth * 2}px`,
         height: `${displayHeight.value}px`,
-        objectFit: 'fill'
+        objectFit: 'cover'
       }
     }]
   }
 
   // Tampilan lembar utuh (bukan singleStrip)
-  if (isFrameSingleStrip.value && duplicate.value) {
+  if (isStripArtwork.value && duplicate.value) {
     // Frame 1 strip diduplikasi ke strip kiri dan strip kanan
     return [
       {
@@ -330,7 +347,7 @@ function frameImageLayers(zIndex) {
           left: 0,
           width: '50%',
           height: '100%',
-          objectFit: 'fill'
+          objectFit: 'cover'
         }
       },
       {
@@ -341,7 +358,7 @@ function frameImageLayers(zIndex) {
           left: '50%',
           width: '50%',
           height: '100%',
-          objectFit: 'fill'
+          objectFit: 'cover'
         }
       }
     ]
@@ -356,7 +373,7 @@ function frameImageLayers(zIndex) {
       left: 0,
       width: '100%',
       height: '100%',
-      objectFit: 'fill'
+      objectFit: 'cover'
     }
   }]
 }

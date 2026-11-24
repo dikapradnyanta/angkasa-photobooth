@@ -333,7 +333,7 @@
                 :layout="frameLayout"
                 :frame-geometry="frameGeometry"
                 :display-width="stripPreviewWidth"
-                :single-strip="frameLayout === 'single' || !frameLayout"
+                :single-strip="true"
                 :strip-index="0"
                 :show-crop-guide="false"
               />
