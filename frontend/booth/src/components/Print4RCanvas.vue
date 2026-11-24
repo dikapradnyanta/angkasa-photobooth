@@ -9,8 +9,9 @@
         v-if="frameImageUrl && frameLayer === 'background'"
         :src="frameImageUrl"
         alt=""
-        class="absolute inset-0 h-full w-full object-fill pointer-events-none"
-        :style="{ zIndex: 0 }"
+        class="absolute pointer-events-none"
+        :class="isSplitSheet ? '' : 'inset-0 h-full w-full object-fill'"
+        :style="frameImageStyle(0)"
       />
 
       <div
@@ -104,8 +105,9 @@
         v-if="frameImageUrl && frameLayer === 'foreground'"
         :src="frameImageUrl"
         alt=""
-        class="absolute inset-0 h-full w-full object-fill pointer-events-none"
-        :style="{ zIndex: 20 }"
+        class="absolute pointer-events-none"
+        :class="isSplitSheet ? '' : 'inset-0 h-full w-full object-fill'"
+        :style="frameImageStyle(20)"
       />
 
       <div
@@ -203,6 +205,7 @@ const canvasLayout = computed(() => legacyLayoutToCanvas(geometry.value?.canvas?
 const canvasOrientation = computed(() => geometry.value?.canvas?.orientation ?? 'portrait')
 const duplicate = computed(() => Boolean(geometry.value?.canvas?.duplicate ?? canvasLayout.value === 'strip_2x6'))
 const frameLayer = computed(() => geometry.value?.canvas?.frame_layer === 'foreground' ? 'foreground' : 'background')
+const isSplitSheet = computed(() => duplicate.value && canvasLayout.value === 'full_4r')
 
 const effectiveGeometry = computed(() => ({
   ...(geometry.value || {}),
