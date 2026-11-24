@@ -173,6 +173,10 @@ const props = defineProps({
     type: Number,
     default: 320
   },
+  stripIndex: {
+    type: Number,
+    default: 0
+  },
   showCropGuide: {
     type: Boolean,
     default: true
@@ -245,6 +249,19 @@ const isDarkFrame = computed(() => {
   }
   return true
 })
+
+function frameImageStyle(zIndex) {
+  if (!isSplitSheet.value) return { zIndex }
+
+  return {
+    zIndex,
+    top: 0,
+    left: `${-props.stripIndex * props.displayWidth}px`,
+    width: `${props.displayWidth * 2}px`,
+    height: `${displayHeight.value}px`,
+    objectFit: 'fill'
+  }
+}
 
 function onCanvasClick(event) {
   if (props.isPlaceMode) {
