@@ -215,6 +215,31 @@ class SessionManagementTest extends TestCase
     }
 
     #[Test]
+    public function preset_snapshot_exposes_all_frames_and_honors_selected_frame(): void
+    {
+        $first = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'name' => 'Frame Satu',
+        ]);
+        $second = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'name' => 'Frame Dua',
+        ]);
+
+        $preset = Preset::factory()->create([
+            'photo_count' => 4,
+            'layout' => ['active_frame_ids' => [(string) $first->_id, (string) $second->_id]],
+        ]);
+
+        $snapshot = Session::presetSnapshot($preset, (string) $this->admin->_id, (string) $second->_id);
+
+        $this->assertCount(2, $snapshot['frame_options']);
+        $this->assertSame((string) $first->_id, $snapshot['frame_options'][0]['asset_id']);
+        $this->assertSame((string) $second->_id, $snapshot['selected_frame_id']);
+        $this->assertSame((string) $second->_id, $snapshot['frame_geometry']['asset_id']);
+    }
+
+    #[Test]
     public function store_returns_404_when_kiosk_not_found(): void
     {
         $response = $this->postJson('/api/admin/sessions', [

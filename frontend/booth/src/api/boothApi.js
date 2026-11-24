@@ -51,10 +51,10 @@ export const boothApi = {
     return request('/booth/me')
   },
 
-  createSession(presetId) {
+  createSession(presetId, frameId = null) {
     return request('/booth/sessions', {
       method: 'POST',
-      body: JSON.stringify({ preset_id: presetId })
+      body: JSON.stringify(frameId ? { preset_id: presetId, frame_id: frameId } : { preset_id: presetId })
     })
   },
 
