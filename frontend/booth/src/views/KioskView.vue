@@ -328,16 +328,14 @@
               <p class="mt-0.5 text-[9px] text-on-surface-variant leading-tight">Pose diambil langsung tampil</p>
             </div>
             <div class="overflow-hidden rounded-xl border border-surface-container-high/80 bg-surface">
-              <Print4RCanvas
+              <SingleStripCanvas
                 :photos="displayPhotos"
                 :frame-color="frameBg"
                 :filter-css="decorFilterCss"
                 :layout="frameLayout"
                 :frame-geometry="frameGeometry"
                 :display-width="stripPreviewWidth"
-                :single-strip="true"
                 :strip-index="0"
-                :show-crop-guide="false"
               />
             </div>
           </div>
@@ -781,6 +779,7 @@ import { appUrl, stripTrailingSlash } from '@/config/urls'
 import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
+import SingleStripCanvas from '@/components/SingleStripCanvas.vue'
 import FramePreview from '@shared/components/FramePreview.vue'
 import {
   migrateDecorationElements,

@@ -15,7 +15,7 @@
       />
 
       <div
-        v-if="canvasLayout === 'strip_2x6' && showCropGuide && !singleStrip"
+        v-if="canvasLayout === 'strip_2x6' && showCropGuide"
         class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0 border-r border-dashed z-40 pointer-events-none transition-opacity"
         :class="isDarkFrame ? 'border-white/40' : 'border-black/30'"
       >
@@ -66,7 +66,7 @@
         </div>
       </div>
 
-      <div v-else class="w-full h-full grid relative z-10" :class="singleStrip ? 'grid-cols-1' : 'grid-cols-2'">
+      <div v-else class="w-full h-full grid relative z-10 grid-cols-2">
         <div
           v-for="strip in stripIndexes"
           :key="'strip-' + strip"
@@ -177,10 +177,6 @@ const props = defineProps({
     type: Number,
     default: 0
   },
-  singleStrip: {
-    type: Boolean,
-    default: false
-  },
   showCropGuide: {
     type: Boolean,
     default: true
@@ -213,7 +209,7 @@ const canvasLayout = computed(() => legacyLayoutToCanvas(geometry.value?.canvas?
 const canvasOrientation = computed(() => geometry.value?.canvas?.orientation ?? 'portrait')
 const duplicate = computed(() => Boolean(geometry.value?.canvas?.duplicate ?? canvasLayout.value === 'strip_2x6'))
 const frameLayer = computed(() => geometry.value?.canvas?.frame_layer === 'foreground' ? 'foreground' : 'background')
-const isSplitSheet = computed(() => props.singleStrip || (duplicate.value && canvasLayout.value === 'full_4r'))
+const isSplitSheet = computed(() => duplicate.value && canvasLayout.value === 'full_4r')
 
 const effectiveGeometry = computed(() => ({
   ...(geometry.value || {}),
@@ -225,41 +221,22 @@ const effectiveGeometry = computed(() => ({
   }
 }))
 
-const displayHeight = computed(() => {
-  if (props.singleStrip) {
-    return props.displayWidth * 3
-  }
-  return canvasOrientation.value === 'landscape'
-    ? props.displayWidth / 1.5
-    : props.displayWidth * 1.5
-})
+const displayHeight = computed(() => canvasOrientation.value === 'landscape'
+  ? props.displayWidth / 1.5
+  : props.displayWidth * 1.5)
 const canvasStyle = computed(() => ({
   width: props.displayWidth + 'px',
   height: displayHeight.value + 'px',
   backgroundColor: props.frameColor
 }))
-const slotRects = computed(() => {
-  if (!hasGeometrySlots.value) return []
-  if (props.singleStrip) {
-    const rawSlots = resolveGeometrySlots(effectiveGeometry.value, props.displayWidth * 2, displayHeight.value)
-    const targetStrip = props.stripIndex || 0
-    return rawSlots
-      .filter(r => r.stripIndex === targetStrip)
-      .map(r => ({
-        ...r,
-        left: r.left - (targetStrip * props.displayWidth)
-      }))
-  }
-  return resolveGeometrySlots(effectiveGeometry.value, props.displayWidth, displayHeight.value)
-})
-const stripIndexes = computed(() => props.singleStrip ? [0] : [0, 1])
+const slotRects = computed(() => hasGeometrySlots.value
+  ? resolveGeometrySlots(effectiveGeometry.value, props.displayWidth, displayHeight.value)
+  : [])
+const stripIndexes = [0, 1]
 const stickerSize = computed(() => props.displayWidth * 0.14)
-const printLayoutLabel = computed(() => {
-  if (props.singleStrip) return '2x6 STRIP'
-  return canvasLayout.value === 'strip_2x6'
-    ? '4R CUT'
-    : (canvasOrientation.value === 'landscape' ? '4R LANDSCAPE' : '4R SHEET')
-})
+const printLayoutLabel = computed(() => canvasLayout.value === 'strip_2x6'
+  ? '4R CUT'
+  : (canvasOrientation.value === 'landscape' ? '4R LANDSCAPE' : '4R SHEET'))
 
 const isDarkFrame = computed(() => {
   const hex = props.frameColor.replace('#', '')
@@ -279,7 +256,7 @@ function frameImageStyle(zIndex) {
   return {
     zIndex,
     top: 0,
-    left: `${-(props.stripIndex || 0) * props.displayWidth}px`,
+    left: `${-props.stripIndex * props.displayWidth}px`,
     width: `${props.displayWidth * 2}px`,
     height: `${displayHeight.value}px`,
     objectFit: 'fill'
