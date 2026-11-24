@@ -155,6 +155,10 @@ export const dashboardApi = {
     return request(`/sessions/${sessionId}`)
   },
 
+  cancelSession(sessionId) {
+    return request(`/admin/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
   getPresets() {
     return request('/presets')
   },

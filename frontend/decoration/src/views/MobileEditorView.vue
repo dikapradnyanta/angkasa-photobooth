@@ -503,7 +503,7 @@ function handleCanvasClick({ event }) {
       ...point,
       scale: 1,
       rotation: 0,
-      zIndex: 10 + decorElements.value.length
+      zIndex: 50 + decorElements.value.length
     })
     return
   }
@@ -517,7 +517,7 @@ function handleCanvasClick({ event }) {
       rotation: 0,
       fontSize: 13,
       style: { ...selectedTextToPlace.value.style },
-      zIndex: 20 + decorElements.value.length
+      zIndex: 50 + decorElements.value.length
     })
     clearPendingDecoration()
   }

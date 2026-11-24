@@ -333,7 +333,7 @@
                 :layout="frameLayout"
                 :frame-geometry="frameGeometry"
                 :display-width="stripPreviewWidth"
-                :single-strip="true"
+                :single-strip="frameLayout === 'single' || !frameLayout"
                 :strip-index="0"
                 :show-crop-guide="false"
               />
@@ -383,15 +383,31 @@
           </div>
         </div>
 
+        <!-- Validasi kasir sebelum bilik dilepas -->
+        <div class="max-w-md mx-auto mb-6 text-left">
+          <label for="invoice-ref" class="block text-[11px] font-bold text-primary mb-1.5">Kode Invoice dari Kasir</label>
+          <input
+            id="invoice-ref"
+            v-model.trim="invoiceRef"
+            type="text"
+            autocomplete="off"
+            placeholder="INV-20261124-00001"
+            :disabled="isReleasing"
+            class="w-full px-4 py-2.5 rounded-full bg-surface-container-lowest border border-surface-container-high text-xs font-mono text-primary placeholder:text-outline focus:outline-none focus:border-secondary shadow-soft-sm disabled:opacity-50"
+          />
+          <p class="text-[10px] text-on-surface-variant mt-1.5">Pastikan QR sudah di-scan dan pembayaran lunas sebelum membebaskan bilik.</p>
+        </div>
+
         <!-- Action Buttons -->
         <div class="flex flex-wrap items-center justify-center gap-3">
-          <!-- Tombol Prioritas: Bebaskan Bilik & Kembali ke Layar Awal/Kamera untuk Antrean Baru -->
+          <!-- Tombol Prioritas: Validasi kasir, bebaskan bilik, kembali ke antrean baru -->
           <button
             @click="finishAndFreeBooth"
-            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
+            :disabled="isReleasing"
+            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:hover:scale-100"
           >
             <span class="material-symbols-outlined text-[18px]">person_add</span>
-            <span>Lanjut ke Kasir & Antrean Baru</span>
+            <span>{{ isReleasing ? 'Memvalidasi...' : 'Lanjut ke Kasir & Antrean Baru' }}</span>
           </button>
 
           <!-- Tombol Hias di Layar Kiosk Ini -->
@@ -634,13 +650,16 @@
             :class="printAspectClass"
             :style="{ backgroundColor: frameBg }"
           >
-            <img
-              v-if="frameGeometry?.url && printFrameLayer === 'background'"
-              :src="frameGeometry.url"
-              alt=""
-              class="absolute inset-0 h-full w-full object-fill pointer-events-none"
-              :style="{ zIndex: 0 }"
-            />
+            <template v-if="frameGeometry?.url && printFrameLayer === 'background'">
+              <img
+                v-for="layer in printFrameLayers(0)"
+                :key="'print-bg-' + layer.key"
+                :src="frameGeometry.url"
+                alt=""
+                class="absolute pointer-events-none object-fill"
+                :style="layer.style"
+              />
+            </template>
 
             <div
               v-if="!printHasGeometry"
@@ -683,13 +702,16 @@
               </div>
             </div>
 
-            <img
-              v-if="frameGeometry?.url && printFrameLayer === 'foreground'"
-              :src="frameGeometry.url"
-              alt=""
-              class="absolute inset-0 h-full w-full object-fill pointer-events-none"
-              :style="{ zIndex: 20 }"
-            />
+            <template v-if="frameGeometry?.url && printFrameLayer === 'foreground'">
+              <img
+                v-for="layer in printFrameLayers(20)"
+                :key="'print-fg-' + layer.key"
+                :src="frameGeometry.url"
+                alt=""
+                class="absolute pointer-events-none object-fill"
+                :style="layer.style"
+              />
+            </template>
 
             <div v-if="stripText" class="absolute inset-x-0 bottom-2 z-30 text-center select-none pointer-events-none print:bottom-[0.08in]">
               <p class="text-[9px] font-bold truncate tracking-wide px-1 text-primary/90 print:text-[7px]">{{ stripText }}</p>
@@ -798,7 +820,10 @@ const boothLabel = computed(() => {
 
 // Sesi dibuat oleh backend; QR memakai share_token yang dikembalikan API.
 const sessionToken = ref('')
+const sessionId = ref('')
 const sessionNumber = ref(null)
+const invoiceRef = ref('')
+const isReleasing = ref(false)
 const sessionCode = computed(() => sessionNumber.value ? `ANGKASA-${String(sessionNumber.value).padStart(4, '0')}` : 'ANGKASA--')
 const paymentData = ref(null)
 const authRequired = ref(false)
@@ -946,17 +971,42 @@ function printSlotStyle(rect) {
   }
 }
 
+const printIsSingleStripFrame = computed(() => {
+  const cWidth = Number(frameGeometry.value?.canvas?.width)
+  const cHeight = Number(frameGeometry.value?.canvas?.height)
+  if (cWidth && cHeight) {
+    return (cWidth / cHeight) < 0.5
+  }
+  return frameLayout.value === 'single'
+})
+
+function printFrameLayers(zIndex) {
+  if (printIsSingleStripFrame.value && printStrips.value.length > 1) {
+    return [
+      { key: 'strip-0', style: { zIndex, top: 0, left: 0, width: '50%', height: '100%' } },
+      { key: 'strip-1', style: { zIndex, top: 0, left: '50%', width: '50%', height: '100%' } }
+    ]
+  }
+  return [
+    { key: 'full', style: { zIndex, top: 0, left: 0, width: '100%', height: '100%' } }
+  ]
+}
+
 function printPhotoStyle(slot) {
   const { objectFit, objectPosition } = photoFitStyle(slot, frameBg)
   return { objectFit, objectPosition }
 }
 
 function printDecorStyle(el) {
+  const rawZ = Number(el.zIndex) || 0
+  // Stiker dan teks wajib di layer paling atas mutlak (di atas frame foreground zIndex 20)
+  const zIndex = rawZ >= 50 ? rawZ : (50 + rawZ)
+
   const base = {
     left: `${el.x}%`,
     top: `${el.y}%`,
     transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
-    zIndex: Number(el.zIndex) || (el.type === 'text' ? 31 : 30)
+    zIndex
   }
 
   if (el.type === 'sticker') {
@@ -1093,6 +1143,7 @@ function triggerShutterFlash() {
         try {
           const response = await boothApi.createSession(selectedPreset.value.id, selectedFrameId.value || null)
           sessionToken.value = response?.data?.share_token || ''
+          sessionId.value = response?.data?.id || ''
           sessionNumber.value = response?.data?.session_number ?? null
 
           if (sessionToken.value) {
@@ -1152,7 +1203,7 @@ function handleDecorCanvasClick({ event }) {
       ...point,
       scale: 1,
       rotation: 0,
-      zIndex: 10 + decorElements.value.length
+      zIndex: 50 + decorElements.value.length
     })
     selectedDecorId.value = id
     clearPendingDecoration()
@@ -1169,7 +1220,7 @@ function handleDecorCanvasClick({ event }) {
       rotation: 0,
       fontSize: 13,
       style: { ...selectedTextToPlace.value.style },
-      zIndex: 20 + decorElements.value.length
+      zIndex: 50 + decorElements.value.length
     })
     selectedDecorId.value = id
     clearPendingDecoration()
@@ -1404,7 +1455,9 @@ function resetSession() {
   selectedFilter.value = 'none'
   currentPose.value = 1
   sessionToken.value = ''
+  sessionId.value = ''
   sessionNumber.value = null
+  invoiceRef.value = ''
   paymentData.value = null
 }
 
@@ -1412,10 +1465,30 @@ function finishSession() {
   resetSession()
 }
 
-function finishAndFreeBooth() {
+async function finishAndFreeBooth() {
+  if (!sessionId.value) {
+    showToast('Sesi belum tersinkron ke server. Tunggu sebentar lalu coba lagi.', 'error')
+    return
+  }
+
+  const invoice = invoiceRef.value.trim().toUpperCase()
+  if (!invoice) {
+    showToast('Masukkan kode invoice dari kasir terlebih dahulu.', 'error')
+    return
+  }
+
+  isReleasing.value = true
   const currentCode = sessionCode.value
-  resetSession()
-  showToast(`Sesi ${currentCode} tersimpan! Bilik kamera siap untuk antrean berikutnya. Silakan lanjutkan menghias di HP atau ke kasir.`, 'success', 6000)
+
+  try {
+    await boothApi.releaseSession(sessionId.value, invoice)
+    resetSession()
+    showToast(`Sesi ${currentCode} tervalidasi. Bilik kamera siap untuk antrean berikutnya.`, 'success', 6000)
+  } catch (e) {
+    showToast(e?.message || 'Validasi kasir gagal. Coba lagi.', 'error')
+  } finally {
+    isReleasing.value = false
+  }
 }
 
 function retakePhotos() {

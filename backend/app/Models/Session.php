@@ -26,6 +26,8 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property string|null $handoff_token Token QR sekali pakai untuk ponsel (TTL 5 menit)
  * @property Carbon|null $handoff_expires_at Masa berlaku handoff token
  * @property Carbon|null $handoff_used_at Waktu handoff token ditukar
+ * @property Carbon|null $booth_release_pending_at Penanda sesi baru yang wajib dilepas via kasir
+ * @property Carbon|null $booth_released_at Waktu bilik dilepas untuk antrean berikutnya
  * @property string $status PENDING|ACTIVE|CAPTURING|DECORATING|DONE|EXPIRED|CANCELLED
  * @property int $amount_idr Harga sesi dalam rupiah (Int64, dari preset)
  * @property int $print_retry_count Jumlah cetak ulang yang tercatat
@@ -59,6 +61,8 @@ class Session extends MongoModel
         'handoff_token',
         'handoff_expires_at',
         'handoff_used_at',
+        'booth_release_pending_at',
+        'booth_released_at',
         'status',
         'amount_idr',
         'print_retry_count',
@@ -94,6 +98,8 @@ class Session extends MongoModel
             'share_link_expires_at' => 'datetime',
             'handoff_expires_at' => 'datetime',
             'handoff_used_at' => 'datetime',
+            'booth_release_pending_at' => 'datetime',
+            'booth_released_at' => 'datetime',
         ];
     }
 
@@ -201,7 +207,11 @@ class Session extends MongoModel
     public function scopeActiveForKiosk($query, string $kioskId)
     {
         return $query->where('kiosk_id', $kioskId)
-            ->whereIn('status', ['ACTIVE', 'CAPTURING', 'DECORATING']);
+            ->where(function ($query) {
+                $query->whereIn('status', ['ACTIVE', 'CAPTURING', 'DECORATING'])
+                    ->orWhereNotNull('booth_release_pending_at');
+            })
+            ->whereNull('booth_released_at');
     }
 
     /** Apakah sesi masih bisa diakses client? */
@@ -254,6 +264,7 @@ class Session extends MongoModel
                 $this->completed_at = now();
                 $this->activateShareLink(); // aktifkan tautan unduh 24 jam
             })(),
+            'CANCELLED', 'EXPIRED' => $this->booth_released_at = now(),
             default => null,
         };
     }

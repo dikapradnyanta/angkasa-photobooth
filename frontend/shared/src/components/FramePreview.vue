@@ -1,12 +1,15 @@
 <template>
   <div class="relative mx-auto overflow-hidden rounded-xl border border-white/20" :style="canvasStyle">
-    <img
-      v-if="imageUrl && frameLayer === 'background'"
-      :src="imageUrl"
-      alt=""
-      class="pointer-events-none absolute inset-0 h-full w-full object-fill"
-      :style="frameImageStyle"
-    />
+    <template v-if="imageUrl && frameLayer === 'background'">
+      <img
+        v-for="layer in frameLayers"
+        :key="'bg-' + layer.key"
+        :src="imageUrl"
+        alt=""
+        class="pointer-events-none absolute object-fill"
+        :style="[layer.style, frameImageStyle]"
+      />
+    </template>
 
     <div class="pointer-events-none absolute inset-y-0 left-1/2 w-px border-l border-dashed border-white/60"></div>
 
@@ -23,13 +26,16 @@
       ></span>
     </div>
 
-    <img
-      v-if="imageUrl && frameLayer === 'foreground'"
-      :src="imageUrl"
-      alt=""
-      class="pointer-events-none absolute inset-0 z-20 h-full w-full object-fill"
-      :style="frameImageStyle"
-    />
+    <template v-if="imageUrl && frameLayer === 'foreground'">
+      <img
+        v-for="layer in frameLayers"
+        :key="'fg-' + layer.key"
+        :src="imageUrl"
+        alt=""
+        class="pointer-events-none absolute z-20 object-fill"
+        :style="[layer.style, frameImageStyle]"
+      />
+    </template>
   </div>
 </template>
 
@@ -54,6 +60,28 @@ const canvasStyle = computed(() => ({
   backgroundColor: props.backgroundColor
 }))
 const frameImageStyle = computed(() => ({ opacity: props.opacity }))
+
+const isSingleStripFrame = computed(() => {
+  const cWidth = Number(props.geometry?.canvas?.width)
+  const cHeight = Number(props.geometry?.canvas?.height)
+  if (cWidth && cHeight) {
+    return (cWidth / cHeight) < 0.5
+  }
+  return props.geometry?.canvas?.layout === 'strip_2x6'
+})
+
+const frameLayers = computed(() => {
+  if (isSingleStripFrame.value) {
+    return [
+      { key: 'strip-0', style: { top: 0, left: 0, width: '50%', height: '100%' } },
+      { key: 'strip-1', style: { top: 0, left: '50%', width: '50%', height: '100%' } }
+    ]
+  }
+  return [
+    { key: 'full', style: { top: 0, left: 0, width: '100%', height: '100%' } }
+  ]
+})
+
 const slotRects = computed(() => props.geometry
   ? resolveGeometrySlots(props.geometry, props.width, displayHeight.value)
   : [])

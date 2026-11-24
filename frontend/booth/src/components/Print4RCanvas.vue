@@ -5,14 +5,17 @@
       :style="canvasStyle"
       @click="onCanvasClick"
     >
-      <img
-        v-if="frameImageUrl && frameLayer === 'background'"
-        :src="frameImageUrl"
-        alt=""
-        class="absolute pointer-events-none"
-        :class="isSplitSheet ? '' : 'inset-0 h-full w-full object-fill'"
-        :style="frameImageStyle(0)"
-      />
+      <!-- Background Frame -->
+      <template v-if="frameImageUrl && frameLayer === 'background'">
+        <img
+          v-for="layer in frameImageLayers(0)"
+          :key="'bg-' + layer.key"
+          :src="frameImageUrl"
+          alt=""
+          class="absolute pointer-events-none"
+          :style="layer.style"
+        />
+      </template>
 
       <div
         v-if="canvasLayout === 'strip_2x6' && showCropGuide && !singleStrip"
@@ -101,14 +104,17 @@
         </div>
       </div>
 
-      <img
-        v-if="frameImageUrl && frameLayer === 'foreground'"
-        :src="frameImageUrl"
-        alt=""
-        class="absolute pointer-events-none"
-        :class="isSplitSheet ? '' : 'inset-0 h-full w-full object-fill'"
-        :style="frameImageStyle(20)"
-      />
+      <!-- Foreground Frame -->
+      <template v-if="frameImageUrl && frameLayer === 'foreground'">
+        <img
+          v-for="layer in frameImageLayers(20)"
+          :key="'fg-' + layer.key"
+          :src="frameImageUrl"
+          alt=""
+          class="absolute pointer-events-none"
+          :style="layer.style"
+        />
+      </template>
 
       <div
         v-for="el in decorElements"
@@ -213,7 +219,15 @@ const canvasLayout = computed(() => legacyLayoutToCanvas(geometry.value?.canvas?
 const canvasOrientation = computed(() => geometry.value?.canvas?.orientation ?? 'portrait')
 const duplicate = computed(() => Boolean(geometry.value?.canvas?.duplicate ?? canvasLayout.value === 'strip_2x6'))
 const frameLayer = computed(() => geometry.value?.canvas?.frame_layer === 'foreground' ? 'foreground' : 'background')
-const isSplitSheet = computed(() => props.singleStrip || (duplicate.value && canvasLayout.value === 'full_4r'))
+
+const isFrameSingleStrip = computed(() => {
+  const cWidth = Number(geometry.value?.canvas?.width)
+  const cHeight = Number(geometry.value?.canvas?.height)
+  if (cWidth && cHeight) {
+    return (cWidth / cHeight) < 0.5
+  }
+  return canvasLayout.value === 'strip_2x6'
+})
 
 const effectiveGeometry = computed(() => ({
   ...(geometry.value || {}),
@@ -273,17 +287,82 @@ const isDarkFrame = computed(() => {
   return true
 })
 
-function frameImageStyle(zIndex) {
-  if (!isSplitSheet.value) return { zIndex }
+function frameImageLayers(zIndex) {
+  if (props.singleStrip) {
+    if (isFrameSingleStrip.value) {
+      // Frame 1 strip (rasio 1:3) mengisi container single strip langsung tanpa stretch
+      return [{
+        key: 'single',
+        style: {
+          zIndex,
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'fill'
+        }
+      }]
+    }
 
-  return {
-    zIndex,
-    top: 0,
-    left: `${-(props.stripIndex || 0) * props.displayWidth}px`,
-    width: `${props.displayWidth * 2}px`,
-    height: `${displayHeight.value}px`,
-    objectFit: 'fill'
+    // Frame sheet utuh (rasio 2:3) dipotong setengah untuk strip yang dipilih
+    return [{
+      key: 'split',
+      style: {
+        zIndex,
+        top: 0,
+        left: `${-(props.stripIndex || 0) * props.displayWidth}px`,
+        width: `${props.displayWidth * 2}px`,
+        height: `${displayHeight.value}px`,
+        objectFit: 'fill'
+      }
+    }]
   }
+
+  // Tampilan lembar utuh (bukan singleStrip)
+  if (isFrameSingleStrip.value && duplicate.value) {
+    // Frame 1 strip diduplikasi ke strip kiri dan strip kanan
+    return [
+      {
+        key: 'strip-0',
+        style: {
+          zIndex,
+          top: 0,
+          left: 0,
+          width: '50%',
+          height: '100%',
+          objectFit: 'fill'
+        }
+      },
+      {
+        key: 'strip-1',
+        style: {
+          zIndex,
+          top: 0,
+          left: '50%',
+          width: '50%',
+          height: '100%',
+          objectFit: 'fill'
+        }
+      }
+    ]
+  }
+
+  // Frame utuh 4R covering seluruh sheet
+  return [{
+    key: 'full',
+    style: {
+      zIndex,
+      top: 0,
+      left: 0,
+      width: '100%',
+      height: '100%',
+      objectFit: 'fill'
+    }
+  }]
+}
+
+function frameImageStyle(zIndex) {
+  return frameImageLayers(zIndex)[0]?.style || { zIndex }
 }
 
 function onCanvasClick(event) {
@@ -293,11 +372,15 @@ function onCanvasClick(event) {
 }
 
 function decorStyle(el) {
+  const rawZ = Number(el.zIndex) || 0
+  // Stiker dan teks wajib berada di layer paling atas mutlak (di atas foreground frame zIndex 20 & text zIndex 30)
+  const zIndex = rawZ >= 50 ? rawZ : (50 + rawZ)
+
   const base = {
     left: `${el.x}%`,
     top: `${el.y}%`,
     transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
-    zIndex: Number(el.zIndex) || (el.type === 'text' ? 31 : 30)
+    zIndex
   }
 
   if (el.type === 'sticker') {

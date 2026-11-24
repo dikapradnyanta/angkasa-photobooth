@@ -188,6 +188,7 @@ Route::prefix('booth')->middleware(['auth:sanctum', 'role.admin', 'token.ability
     Route::get('/presets', [BoothController::class, 'presets']);
     Route::get('/me', [BoothController::class, 'me']);
     Route::post('/sessions', [BoothController::class, 'storeSession'])->middleware('idempotency');
+    Route::post('/sessions/{session}/release', [BoothController::class, 'releaseSession'])->middleware('idempotency');
 });
 
 // ─── Client Routes (share_token — tanpa login) ────────────────────────────────

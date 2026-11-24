@@ -211,6 +211,16 @@
 
         <!-- Drawer Footer Actions -->
         <div class="p-6 border-t border-surface-container-high/60 space-y-2 bg-surface-container-lowest">
+          <button
+            v-if="!isTerminalStatus(selectedSession.statusCode)"
+            @click="cancelSelectedSession"
+            :disabled="isCancelling"
+            class="w-full py-2.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+          >
+            <span class="material-symbols-outlined text-[16px]">cancel</span>
+            <span>{{ isCancelling ? 'Membatalkan...' : 'Batalkan Sesi' }}</span>
+          </button>
+
           <a
             v-if="shareLink"
             :href="shareLink"
@@ -248,15 +258,35 @@ const {
   searchQuery,
   selectedStatus,
   isLoading,
+  isCancelling,
   errorMessage,
   fetchSessions,
   handleSearch,
   handleStatusChange,
   goToPage,
+  cancelSession,
 } = useRiwayat()
 
 const selectedSession = ref(null)
 const shareLink = ref('')
+
+function isTerminalStatus(status) {
+  return ['DONE', 'COMPLETED', 'PAID', 'EXPIRED', 'CANCELLED'].includes(status)
+}
+
+async function cancelSelectedSession() {
+  if (!selectedSession.value) return
+
+  const cancelled = selectedSession.value
+  try {
+    await cancelSession(cancelled)
+    selectedSession.value = null
+    shareLink.value = ''
+    showToast(`Sesi ${cancelled.id} berhasil dibatalkan.`, 'success')
+  } catch (err) {
+    showToast(err.message || 'Gagal membatalkan sesi.', 'error')
+  }
+}
 
 async function openDetail(item) {
   selectedSession.value = item
