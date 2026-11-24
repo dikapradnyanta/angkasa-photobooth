@@ -321,7 +321,7 @@
             <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">Pratinjau 1 strip</p>
             <p class="mt-0.5 text-[11px] text-on-surface-variant">Pose yang sudah diambil tampil langsung.</p>
           </div>
-          <div class="ml-auto overflow-hidden rounded-lg border border-surface-container-high" :style="{ width: `${stripPreviewWidth / 2}px` }">
+          <div class="ml-auto overflow-hidden rounded-lg border border-surface-container-high" :style="{ width: `${stripPreviewWidth}px` }">
             <Print4RCanvas
               :photos="displayPhotos"
               :frame-color="frameBg"
