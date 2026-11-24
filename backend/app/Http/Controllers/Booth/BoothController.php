@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\Counter;
 use App\Models\Kiosk;
+use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
 use Illuminate\Http\JsonResponse;
@@ -144,6 +145,7 @@ class BoothController extends Controller
             'share_token' => Str::random(32),
             'handoff_token' => Str::random(32),
             'handoff_expires_at' => now()->addMinutes(5),
+            'booth_release_pending_at' => now(),
             'status' => 'PENDING',
             'amount_idr' => $preset->price_idr,
             'photos' => [],
@@ -165,6 +167,82 @@ class BoothController extends Controller
                 'handoff_url' => '/editor?handoff_token='.$session->handoff_token,
             ],
         ], 201);
+    }
+
+    /**
+     * POST /api/booth/sessions/{session}/release
+     * Validasi kasir + handoff sebelum bilik dibebaskan untuk antrean berikutnya.
+     */
+    public function releaseSession(Request $request, string $session): JsonResponse
+    {
+        $validated = $request->validate([
+            'invoice_ref' => ['required', 'string', 'max:64'],
+        ]);
+
+        $kiosk = Kiosk::first();
+
+        if (! $kiosk) {
+            return response()->json([
+                'error' => ['code' => 'KIOSK_NOT_FOUND', 'message' => 'Kiosk belum terdaftar.'],
+            ], 404);
+        }
+
+        $boothSession = Session::query()
+            ->where('_id', $session)
+            ->where('kiosk_id', (string) $kiosk->_id)
+            ->first();
+
+        if (! $boothSession) {
+            return response()->json([
+                'error' => ['code' => 'SESSION_NOT_FOUND', 'message' => 'Sesi tidak ditemukan.'],
+            ], 404);
+        }
+
+        if ($boothSession->booth_released_at) {
+            return response()->json([
+                'data' => [
+                    'session_id' => (string) $boothSession->_id,
+                    'booth_released_at' => $boothSession->booth_released_at?->toISOString(),
+                ],
+                'message' => 'Bilik sudah dilepas untuk sesi ini.',
+            ]);
+        }
+
+        if (! $boothSession->handoff_used_at) {
+            return response()->json([
+                'error' => [
+                    'code' => 'HANDOFF_REQUIRED',
+                    'message' => 'QR sesi belum di-scan di HP pengunjung.',
+                ],
+            ], 422);
+        }
+
+        $payment = Payment::query()
+            ->where('session_id', (string) $boothSession->_id)
+            ->where('invoice_ref', $validated['invoice_ref'])
+            ->where('status', 'PAID')
+            ->first();
+
+        if (! $payment) {
+            return response()->json([
+                'error' => [
+                    'code' => 'INVOICE_NOT_VALID',
+                    'message' => 'Kode invoice tidak cocok atau pembayaran belum lunas.',
+                ],
+            ], 422);
+        }
+
+        $boothSession->booth_released_at = now();
+        $boothSession->save();
+
+        return response()->json([
+            'data' => [
+                'session_id' => (string) $boothSession->_id,
+                'session_number' => $boothSession->session_number,
+                'booth_released_at' => $boothSession->booth_released_at?->toISOString(),
+            ],
+            'message' => 'Pembayaran tervalidasi. Bilik siap untuk antrean berikutnya.',
+        ]);
     }
 
     /**

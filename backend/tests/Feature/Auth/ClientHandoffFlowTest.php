@@ -193,6 +193,28 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function client_session_can_store_data_url_photos_from_kiosk(): void
+    {
+        $session = Session::factory()->active()->create([
+            'share_token' => 'client-token-data-url-123456',
+        ]);
+
+        $dataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [$dataUrl],
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Foto berhasil disimpan ke sesi.');
+
+        $session->refresh();
+        $this->assertCount(1, $session->photos);
+        $this->assertSame($dataUrl, $session->photos[0]['url']);
+        $this->assertStringStartsWith('local-', $session->photos[0]['cloudinary_id']);
+    }
+
+    #[Test]
     public function client_session_rejects_photos_exceeding_preset_snapshot(): void
     {
         $session = Session::factory()->active()->create([

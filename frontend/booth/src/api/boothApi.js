@@ -58,6 +58,13 @@ export const boothApi = {
     })
   },
 
+  releaseSession(sessionId, invoiceRef) {
+    return request(`/booth/sessions/${encodeURIComponent(sessionId)}/release`, {
+      method: 'POST',
+      body: JSON.stringify({ invoice_ref: invoiceRef })
+    })
+  },
+
   logout() {
     localStorage.removeItem(BOOTH_TOKEN_KEY)
   }

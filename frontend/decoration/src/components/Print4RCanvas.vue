@@ -5,13 +5,17 @@
       :style="canvasStyle"
       @click="onCanvasClick"
     >
-      <img
-        v-if="frameImageUrl && frameLayer === 'background'"
-        :src="frameImageUrl"
-        alt=""
-        class="absolute inset-0 h-full w-full object-fill pointer-events-none"
-        :style="{ zIndex: 0 }"
-      />
+      <!-- Background Frame -->
+      <template v-if="frameImageUrl && frameLayer === 'background'">
+        <img
+          v-for="layer in frameImageLayers(0)"
+          :key="'bg-' + layer.key"
+          :src="frameImageUrl"
+          alt=""
+          class="absolute pointer-events-none"
+          :style="layer.style"
+        />
+      </template>
 
       <div
         v-if="canvasLayout === 'strip_2x6' && showCropGuide"
@@ -91,13 +95,17 @@
         </div>
       </div>
 
-      <img
-        v-if="frameImageUrl && frameLayer === 'foreground'"
-        :src="frameImageUrl"
-        alt=""
-        class="absolute inset-0 h-full w-full object-fill pointer-events-none"
-        :style="{ zIndex: 20 }"
-      />
+      <!-- Foreground Frame -->
+      <template v-if="frameImageUrl && frameLayer === 'foreground'">
+        <img
+          v-for="layer in frameImageLayers(20)"
+          :key="'fg-' + layer.key"
+          :src="frameImageUrl"
+          alt=""
+          class="absolute pointer-events-none"
+          :style="layer.style"
+        />
+      </template>
 
       <div
         v-for="el in decorElements"
@@ -195,6 +203,56 @@ const canvasOrientation = computed(() => geometry.value?.canvas?.orientation ?? 
 const duplicate = computed(() => Boolean(geometry.value?.canvas?.duplicate ?? canvasLayout.value === 'strip_2x6'))
 const frameLayer = computed(() => geometry.value?.canvas?.frame_layer === 'foreground' ? 'foreground' : 'background')
 
+const isFrameSingleStrip = computed(() => {
+  const cWidth = Number(geometry.value?.canvas?.width)
+  const cHeight = Number(geometry.value?.canvas?.height)
+  if (cWidth && cHeight) {
+    return (cWidth / cHeight) < 0.5
+  }
+  return canvasLayout.value === 'strip_2x6'
+})
+
+function frameImageLayers(zIndex) {
+  if (isFrameSingleStrip.value && duplicate.value) {
+    return [
+      {
+        key: 'strip-0',
+        style: {
+          zIndex,
+          top: 0,
+          left: 0,
+          width: '50%',
+          height: '100%',
+          objectFit: 'fill'
+        }
+      },
+      {
+        key: 'strip-1',
+        style: {
+          zIndex,
+          top: 0,
+          left: '50%',
+          width: '50%',
+          height: '100%',
+          objectFit: 'fill'
+        }
+      }
+    ]
+  }
+
+  return [{
+    key: 'full',
+    style: {
+      zIndex,
+      top: 0,
+      left: 0,
+      width: '100%',
+      height: '100%',
+      objectFit: 'fill'
+    }
+  }]
+}
+
 const effectiveGeometry = computed(() => ({
   ...(geometry.value || {}),
   canvas: {
@@ -241,11 +299,15 @@ function onCanvasClick(event) {
 }
 
 function decorStyle(el) {
+  const rawZ = Number(el.zIndex) || 0
+  // Stiker dan teks wajib berada di layer paling atas mutlak (di atas foreground frame zIndex 20 & text zIndex 30)
+  const zIndex = rawZ >= 50 ? rawZ : (50 + rawZ)
+
   const base = {
     left: `${el.x}%`,
     top: `${el.y}%`,
     transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
-    zIndex: Number(el.zIndex) || (el.type === 'text' ? 31 : 30)
+    zIndex
   }
 
   if (el.type === 'sticker') {
