@@ -14,6 +14,7 @@ export function useRiwayat() {
   const searchQuery = ref('')
   const selectedStatus = ref('Semua')
   const isLoading = ref(false)
+  const isCancelling = ref(false)
   const errorMessage = ref(null)
 
   let searchTimeout = null
@@ -82,16 +83,30 @@ export function useRiwayat() {
     fetchSessions(page)
   }
 
+  async function cancelSession(item) {
+    if (['DONE', 'COMPLETED', 'PAID', 'EXPIRED', 'CANCELLED'].includes(item.statusCode)) return
+
+    isCancelling.value = true
+    try {
+      await dashboardApi.cancelSession(item.rawId || item.id)
+      await fetchSessions(pagination.value.currentPage)
+    } finally {
+      isCancelling.value = false
+    }
+  }
+
   return {
     sessions,
     pagination,
     searchQuery,
     selectedStatus,
     isLoading,
+    isCancelling,
     errorMessage,
     fetchSessions,
     handleSearch,
     handleStatusChange,
     goToPage,
+    cancelSession,
   }
 }

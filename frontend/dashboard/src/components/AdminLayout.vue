@@ -84,6 +84,9 @@
         <div>
           <h1 class="text-lg font-bold text-primary tracking-tight">{{ title }}</h1>
           <p class="text-xs text-on-surface-variant">{{ subtitle }}</p>
+          <p class="text-[10px] font-semibold text-secondary mt-0.5">
+            Booth: {{ kioskStatus?.boothName || kioskStatus?.boothId || 'Booth 01' }}
+          </p>
         </div>
 
         <div class="flex items-center gap-3">
@@ -306,6 +309,9 @@ async function handleLogout() {
     showToast(err.message || 'Gagal mengakhiri sesi di server.', 'error')
   }
   clearAdminProfile()
+  localStorage.removeItem('angkasa_token')
+  localStorage.removeItem('angkasa_user')
+  sessionStorage.removeItem('angkasa_token')
   showToast('Anda telah keluar dari Panel Admin', 'info')
   router.push('/admin/login')
 }

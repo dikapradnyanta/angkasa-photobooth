@@ -30,7 +30,7 @@
           <span>Login Admin</span>
         </router-link>
         <router-link
-          to="/"
+          to="/beranda"
           class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors"
         >
           <span class="material-symbols-outlined text-[16px]">home</span>

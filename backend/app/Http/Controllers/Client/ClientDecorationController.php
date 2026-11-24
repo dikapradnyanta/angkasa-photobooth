@@ -34,7 +34,7 @@ class ClientDecorationController extends Controller
         $session = $request->attributes->get('client_session') ?? $request->input('client_session');
 
         $validated = $request->validate([
-            'decoration_data' => ['required', 'array'],
+            'decoration_data' => ['required', 'array', 'max:200'],
         ]);
 
         $session->decoration_data = $validated['decoration_data'];

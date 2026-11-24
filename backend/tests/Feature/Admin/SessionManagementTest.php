@@ -3,7 +3,10 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\AdminUser;
+use App\Models\Asset;
+use App\Models\AuditLog;
 use App\Models\Kiosk;
+use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
 use Laravel\Sanctum\Sanctum;
@@ -33,6 +36,8 @@ use Tests\TestCase;
  *    - Tolak transisi ke status yang sama (422 SAME_STATUS)
  *    - Timestamp otomatis: started_at saat ACTIVE, completed_at saat DONE
  *    - Response berisi allowed_next
+ * D2. Override Harga (PATCH /api/admin/sessions/{id}/price)
+ *    - Ubah amount_idr, tolak sesi terminal/sesi sudah dibayar, validasi nominal
  * E. Cancel Sesi (DELETE /api/admin/sessions/{id})
  *    - Cancel sesi PENDING/ACTIVE → CANCELLED
  *    - Tolak cancel sesi terminal (422)
@@ -132,6 +137,137 @@ class SessionManagementTest extends TestCase
     }
 
     #[Test]
+    public function store_snapshots_preset_configuration(): void
+    {
+        $frame = Asset::factory()->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'type' => 'FRAME',
+            'meta' => [
+                'canvas' => [
+                    'layout' => 'strip_2x6',
+                    'orientation' => 'portrait',
+                    'width' => 600,
+                    'height' => 1800,
+                    'duplicate' => true,
+                    'mirror' => false,
+                    'frame_layer' => 'foreground',
+                ],
+                'slots' => [[
+                    'x' => 0.1,
+                    'y' => 0.1,
+                    'w' => 0.8,
+                    'h' => 0.7,
+                    'anchor' => 'top-left',
+                    'rotation' => 0,
+                    'shape' => 'rect',
+                    'fit' => 'cover',
+                    'focal_point' => ['x' => 0.5, 'y' => 0.35],
+                    'background' => 'transparent',
+                ]],
+            ],
+        ]);
+        $presetSticker = Asset::factory()->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'type' => 'STICKER',
+            'name' => 'Stiker Preset',
+        ]);
+        $preset = Preset::factory()->create([
+            'photo_count' => 3,
+            'duration_sec' => 45,
+            'layout' => [
+                'columns' => 2,
+                'active_frame_ids' => [(string) $frame->_id],
+                'active_sticker_ids' => [(string) $presetSticker->_id],
+            ],
+        ]);
+
+        $response = $this->postJson('/api/admin/sessions', [
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'preset_id' => (string) $preset->_id,
+        ])->assertCreated();
+
+        $response->assertJsonPath('data.preset_snapshot.photo_count', 3)
+            ->assertJsonPath('data.preset_snapshot.duration_sec', 45)
+            ->assertJsonPath('data.preset_snapshot.layout.active_frame_ids.0', (string) $frame->_id)
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.canvas.layout', 'strip_2x6')
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.canvas.frame_layer', 'foreground')
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.anchor', 'top-left')
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.x', 0.1)
+            ->assertJsonPath('data.preset_snapshot.stickers.0.id', (string) $presetSticker->_id)
+            ->assertJsonPath('data.preset_snapshot.stickers.0.name', 'Stiker Preset');
+
+        $this->assertCount(1, $response->json('data.preset_snapshot.frame_geometry.slots'));
+        $this->assertCount(1, $response->json('data.preset_snapshot.stickers'));
+
+        $token = $response->json('data.share_token');
+        $session = Session::where('share_token', $token)->first();
+
+        $preset->photo_count = 9;
+        $preset->layout = ['columns' => 1];
+        $preset->save();
+
+        $snapshot = $session->fresh()->preset_snapshot;
+        $this->assertSame(3, $snapshot['photo_count']);
+        $this->assertSame('strip_2x6', $snapshot['frame_geometry']['canvas']['layout']);
+        $this->assertSame('foreground', $snapshot['frame_geometry']['canvas']['frame_layer']);
+        $this->assertSame('top-left', $snapshot['frame_geometry']['slots'][0]['anchor']);
+        $this->assertCount(1, $snapshot['frame_geometry']['slots']);
+    }
+
+    #[Test]
+    public function preset_snapshot_exposes_all_frames_and_honors_selected_frame(): void
+    {
+        $first = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'name' => 'Frame Satu',
+        ]);
+        $second = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'name' => 'Frame Dua',
+        ]);
+
+        $preset = Preset::factory()->create([
+            'photo_count' => 4,
+            'layout' => ['active_frame_ids' => [(string) $first->_id, (string) $second->_id]],
+        ]);
+
+        $snapshot = Session::presetSnapshot($preset, (string) $this->admin->_id, (string) $second->_id);
+
+        $this->assertCount(2, $snapshot['frame_options']);
+        $this->assertSame((string) $first->_id, $snapshot['frame_options'][0]['asset_id']);
+        $this->assertSame((string) $second->_id, $snapshot['selected_frame_id']);
+        $this->assertSame((string) $second->_id, $snapshot['frame_geometry']['asset_id']);
+    }
+
+    #[Test]
+    public function booth_store_rejects_frame_with_different_photo_count(): void
+    {
+        $threePose = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'meta' => ['slots' => Asset::defaultFrameSlots(3, 'strip_2x6')],
+        ]);
+        $fourPose = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'meta' => ['slots' => Asset::defaultFrameSlots(4, 'strip_2x6')],
+        ]);
+        $preset = Preset::factory()->create([
+            'is_active' => true,
+            'photo_count' => 3,
+            'layout' => ['active_frame_ids' => [(string) $threePose->_id, (string) $fourPose->_id]],
+        ]);
+
+        auth()->forgetGuards();
+        Sanctum::actingAs($this->admin, ['booth']);
+
+        $this->postJson('/api/booth/sessions', [
+            'preset_id' => (string) $preset->_id,
+            'frame_id' => (string) $fourPose->_id,
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'FRAME_NOT_IN_PRESET');
+    }
+
+    #[Test]
     public function store_returns_404_when_kiosk_not_found(): void
     {
         $response = $this->postJson('/api/admin/sessions', [
@@ -208,6 +344,116 @@ class SessionManagementTest extends TestCase
         ]);
 
         $response->assertCreated();
+    }
+
+    #[Test]
+    public function booth_release_rejects_session_without_handoff(): void
+    {
+        $session = Session::factory()->active()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+        ]);
+
+        auth()->forgetGuards();
+        Sanctum::actingAs($this->admin, ['booth']);
+
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
+            'invoice_ref' => 'INV-20261124-00001',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'HANDOFF_REQUIRED');
+    }
+
+    #[Test]
+    public function booth_release_rejects_unpaid_or_mismatched_invoice(): void
+    {
+        $session = Session::factory()->active()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'handoff_used_at' => now(),
+        ]);
+
+        Payment::factory()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'invoice_ref' => 'INV-20261124-00001',
+        ]);
+
+        auth()->forgetGuards();
+        Sanctum::actingAs($this->admin, ['booth']);
+
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
+            'invoice_ref' => 'INV-20261124-00001',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'INVOICE_NOT_VALID');
+
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
+            'invoice_ref' => 'INV-20261124-99999',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'INVOICE_NOT_VALID');
+    }
+
+    #[Test]
+    public function booth_release_frees_kiosk_while_old_decoration_continues(): void
+    {
+        $session = Session::factory()->decorating()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'handoff_used_at' => now(),
+        ]);
+
+        Payment::factory()->paid()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'invoice_ref' => 'INV-20261124-00001',
+        ]);
+
+        auth()->forgetGuards();
+        Sanctum::actingAs($this->admin, ['booth']);
+
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
+            'invoice_ref' => 'INV-20261124-00001',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.session_id', (string) $session->_id);
+
+        $session->refresh();
+        $this->assertNotNull($session->booth_released_at);
+        $this->assertSame('DECORATING', $session->status);
+
+        $this->postJson('/api/booth/sessions', [
+            'preset_id' => (string) $this->preset->_id,
+        ])->assertCreated();
+    }
+
+    #[Test]
+    public function paid_done_session_still_waits_for_invoice_release(): void
+    {
+        $session = Session::factory()->done()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'handoff_used_at' => now(),
+            'booth_release_pending_at' => now(),
+        ]);
+
+        Payment::factory()->paid()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'invoice_ref' => 'INV-20261124-00002',
+        ]);
+
+        auth()->forgetGuards();
+        Sanctum::actingAs($this->admin, ['booth']);
+
+        $this->postJson('/api/booth/sessions', [
+            'preset_id' => (string) $this->preset->_id,
+        ])->assertStatus(409)->assertJsonPath('error.code', 'KIOSK_BUSY');
+
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
+            'invoice_ref' => 'INV-20261124-00002',
+        ])->assertOk();
+
+        $this->postJson('/api/booth/sessions', [
+            'preset_id' => (string) $this->preset->_id,
+        ])->assertCreated();
     }
 
     #[Test]
@@ -507,6 +753,128 @@ class SessionManagementTest extends TestCase
     }
 
     // =========================================================================
+    // D1. CETAK ULANG
+    // =========================================================================
+
+    #[Test]
+    public function print_retry_returns_404_when_session_not_found(): void
+    {
+        $response = $this->postJson('/api/admin/sessions/non-existent-id/print-retry');
+
+        $response->assertNotFound()
+            ->assertJson([
+                'error' => ['code' => 'SESSION_NOT_FOUND'],
+            ]);
+    }
+
+    #[Test]
+    public function print_retry_returns_422_when_status_not_done(): void
+    {
+        $session = Session::factory()->create(['status' => 'ACTIVE']);
+
+        $response = $this->postJson("/api/admin/sessions/{$session->_id}/print-retry");
+
+        $response->assertUnprocessable()
+            ->assertJson([
+                'error' => ['code' => 'SESSION_NOT_PRINTABLE'],
+            ]);
+    }
+
+    #[Test]
+    public function print_retry_increments_count_for_done_session_and_writes_audit_log(): void
+    {
+        $session = Session::factory()->done()->create();
+
+        $response = $this->postJson("/api/admin/sessions/{$session->_id}/print-retry");
+
+        $response->assertOk()
+            ->assertJson([
+                'data' => ['print_retry_count' => 1],
+                'message' => 'Cetak ulang tercatat.',
+            ]);
+
+        $this->assertEquals(1, $session->fresh()->print_retry_count);
+
+        $auditLog = AuditLog::forAction('session.print_retry')->first();
+
+        $this->assertNotNull($auditLog);
+        $this->assertSame('Session', $auditLog->resource_type);
+        $this->assertSame((string) $session->_id, $auditLog->resource_id);
+        $this->assertSame(['print_retry_count' => 0], $auditLog->changes['before']);
+        $this->assertSame(['print_retry_count' => 1], $auditLog->changes['after']);
+    }
+
+    // =========================================================================
+    // D2. OVERRIDE HARGA
+    // =========================================================================
+
+    #[Test]
+    public function update_price_overrides_session_amount(): void
+    {
+        $session = Session::factory()->create(['amount_idr' => 35000]);
+
+        $response = $this->patchJson("/api/admin/sessions/{$session->_id}/price", [
+            'amount_idr' => 50000,
+        ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'data' => ['amount_idr' => 50000],
+                'message' => 'Harga sesi berhasil diubah.',
+            ]);
+
+        $this->assertEquals(50000, Session::find($session->_id)->amount_idr);
+    }
+
+    #[Test]
+    public function update_price_rejects_terminal_session(): void
+    {
+        $session = Session::factory()->done()->create();
+
+        $response = $this->patchJson("/api/admin/sessions/{$session->_id}/price", [
+            'amount_idr' => 50000,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJson(['error' => ['code' => 'ALREADY_TERMINAL']]);
+    }
+
+    #[Test]
+    public function update_price_rejects_session_with_payment(): void
+    {
+        $session = Session::factory()->create();
+        Payment::factory()->create(['session_id' => (string) $session->_id]);
+
+        $response = $this->patchJson("/api/admin/sessions/{$session->_id}/price", [
+            'amount_idr' => 50000,
+        ]);
+
+        $response->assertStatus(409)
+            ->assertJson(['error' => ['code' => 'PAYMENT_EXISTS']]);
+    }
+
+    #[Test]
+    public function update_price_returns_404_when_not_found(): void
+    {
+        $response = $this->patchJson('/api/admin/sessions/non-existent-id/price', [
+            'amount_idr' => 50000,
+        ]);
+
+        $response->assertNotFound()
+            ->assertJson(['error' => ['code' => 'SESSION_NOT_FOUND']]);
+    }
+
+    #[Test]
+    public function update_price_validates_amount(): void
+    {
+        $session = Session::factory()->create();
+
+        $this->patchJson("/api/admin/sessions/{$session->_id}/price", [
+            'amount_idr' => -1,
+        ])->assertUnprocessable();
+    }
+
+    // =========================================================================
     // E. CANCEL SESI (DELETE)
     // =========================================================================
 
@@ -535,6 +903,8 @@ class SessionManagementTest extends TestCase
 
         $response->assertOk()
             ->assertJson(['data' => ['status' => 'CANCELLED']]);
+
+        $this->assertNotNull(Session::find($session->_id)->booth_released_at);
     }
 
     #[Test]
@@ -664,6 +1034,8 @@ class SessionManagementTest extends TestCase
             ['GET', '/api/admin/sessions'],
             ['GET', '/api/admin/sessions/some-id'],
             ['PATCH', '/api/admin/sessions/some-id/status'],
+            ['PATCH', '/api/admin/sessions/some-id/price'],
+            ['POST', '/api/admin/sessions/some-id/print-retry'],
             ['DELETE', '/api/admin/sessions/some-id'],
         ];
 

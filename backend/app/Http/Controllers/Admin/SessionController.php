@@ -9,6 +9,7 @@ use App\Models\Kiosk;
 use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -29,6 +30,7 @@ use Illuminate\Support\Str;
  *   GET    /api/admin/sessions                    — list sesi (paginated, filter)
  *   GET    /api/admin/sessions/{id}               — detail sesi
  *   PATCH  /api/admin/sessions/{id}/status        — ubah status (validasi state machine)
+ *   PATCH  /api/admin/sessions/{id}/price         — override harga sesi
  *   DELETE /api/admin/sessions/{id}               — cancel sesi (PENDING/ACTIVE only)
  */
 class SessionController extends Controller
@@ -93,7 +95,10 @@ class SessionController extends Controller
             'session_number' => $sessionNumber,
             'kiosk_id' => (string) $kiosk->_id,
             'preset_id' => (string) $preset->_id,
+            'preset_snapshot' => Session::presetSnapshot($preset, (string) $request->user()->_id),
             'share_token' => $shareToken,
+            'handoff_token' => Str::random(32),
+            'handoff_expires_at' => now()->addMinutes(5),
             'status' => 'PENDING',
             'amount_idr' => $preset->price_idr,
             'photos' => [],
@@ -368,6 +373,123 @@ class SessionController extends Controller
         return response()->json([
             'data' => $this->formatSession($session),
             'message' => "Status sesi berhasil diubah ke '{$newStatus}'.",
+        ]);
+    }
+
+    // =========================================================================
+    // CETAK ULANG
+    // =========================================================================
+
+    /**
+     * POST /api/admin/sessions/{id}/print-retry
+     * Catat cetak ulang setelah printer error/kertas habis.
+     */
+    public function printRetry(string $id, Request $request): JsonResponse
+    {
+        $session = Session::find($id);
+
+        if (! $session) {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_NOT_FOUND',
+                    'message' => 'Sesi tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        if ($session->status !== 'DONE') {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_NOT_PRINTABLE',
+                    'message' => 'Hanya sesi DONE yang bisa dicetak ulang.',
+                ],
+            ], 422);
+        }
+
+        $before = (int) $session->print_retry_count;
+        $session->print_retry_count = $before + 1;
+        $session->save();
+
+        AuditLogger::record(
+            $request,
+            'session.print_retry',
+            'Session',
+            (string) $session->_id,
+            ['print_retry_count' => $before],
+            ['print_retry_count' => $session->print_retry_count],
+        );
+
+        return response()->json([
+            'data' => ['print_retry_count' => $session->print_retry_count],
+            'message' => 'Cetak ulang tercatat.',
+        ]);
+    }
+
+    // =========================================================================
+    // OVERRIDE HARGA
+    // =========================================================================
+
+    /**
+     * PATCH /api/admin/sessions/{id}/price
+     * Ubah snapshot harga sesi sebelum pembayaran dibuat.
+     *
+     * Body: { "amount_idr": 50000 }
+     */
+    public function updatePrice(string $id, Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'amount_idr' => ['required', 'integer', 'min:0', 'max:99999999'],
+        ]);
+
+        $session = Session::find($id);
+
+        if (! $session) {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_NOT_FOUND',
+                    'message' => 'Sesi tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        if ($session->isTerminal()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'ALREADY_TERMINAL',
+                    'message' => "Sesi sudah dalam status terminal '{$session->status}' dan harganya tidak bisa diubah.",
+                ],
+            ], 422);
+        }
+
+        if (Payment::forSession((string) $session->_id)->exists()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_EXISTS',
+                    'message' => 'Pembayaran sudah dibuat untuk sesi ini. Harga tidak bisa diubah.',
+                ],
+            ], 409);
+        }
+
+        $before = ['amount_idr' => $session->amount_idr];
+        $session->amount_idr = $validated['amount_idr'];
+        $session->save();
+
+        AuditLogger::record(
+            $request,
+            'session.price_override',
+            'Session',
+            (string) $session->_id,
+            $before,
+            ['amount_idr' => $session->amount_idr]
+        );
+
+        return response()->json([
+            'data' => $this->formatSession(
+                $session,
+                Preset::find($session->preset_id),
+                Kiosk::find($session->kiosk_id)
+            ),
+            'message' => 'Harga sesi berhasil diubah.',
         ]);
     }
 

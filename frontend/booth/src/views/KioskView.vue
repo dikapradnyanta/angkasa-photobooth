@@ -112,8 +112,8 @@
       <div v-else-if="stage === 'select-preset'" class="w-full max-w-5xl">
         <div class="text-center mb-6">
           <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 1 dari 4</span>
-          <h2 class="text-3xl font-light text-primary">Pilih Bentuk, Paket & Warna Frame</h2>
-          <p class="text-xs text-on-surface-variant mt-1">Tentukan format strip, bentuk layout, dan warna tema sebelum kamera dimulai</p>
+          <h2 class="text-3xl font-light text-primary">Pilih Bentuk & Paket Foto</h2>
+          <p class="text-xs text-on-surface-variant mt-1">Tentukan paket foto dan jumlah cetakan sebelum kamera dimulai</p>
         </div>
 
         <!-- 1. Pilihan Bentuk & Paket Format Foto -->
@@ -126,7 +126,7 @@
             <div
               v-for="item in presets"
               :key="item.id"
-              @click="selectedPreset = item"
+              @click="selectPreset(item)"
               class="p-4 rounded-3xl bg-surface-container-lowest border transition-all cursor-pointer flex flex-col justify-between group"
               :class="selectedPreset?.id === item.id ? 'ring-2 ring-secondary border-secondary bg-secondary-fixed/15 shadow-soft-md' : 'border-surface-container-high/60 shadow-soft-sm hover:border-secondary/60'"
             >
@@ -167,76 +167,42 @@
           </div>
         </div>
 
-        <!-- 2. Pilihan Desain & Karakter Frame (Template Khusus Booth) -->
+        <!-- 2. Frame aktif dari dashboard -->
         <div class="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center justify-between gap-4">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-secondary text-[20px]">auto_fix_high</span>
               <div>
-                <h3 class="text-xs uppercase font-bold tracking-wider text-primary">2. Pilihan Desain Frame & Karakter</h3>
-                <p class="text-[11px] text-on-surface-variant">Pilih tema karakter lucu, Y2K glitter, atau warna solid favoritmu</p>
+                <h3 class="text-xs uppercase font-bold tracking-wider text-primary">2. Frame Aktif dari Dashboard</h3>
+                <p class="text-[11px] text-on-surface-variant">Pilih frame yang ingin dipakai untuk paket ini.</p>
               </div>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold bg-secondary-fixed text-primary">
-              {{ selectedThemeTemplate.name }}
+              {{ activeFrameName }}
             </span>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            <div
-              v-for="tpl in themeTemplates"
-              :key="tpl.id"
-              @click="selectTheme(tpl)"
-              class="p-2.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between group"
-              :class="selectedThemeTemplate.id === tpl.id ? 'border-secondary ring-2 ring-secondary bg-secondary-fixed/20 shadow-soft-md scale-102' : 'border-surface-container-high hover:border-secondary/50 bg-surface-container-lowest'"
+          <div v-if="frameOptions.length > 1" class="mt-4 flex gap-2 overflow-x-auto pb-1">
+            <button
+              v-for="option in frameOptions"
+              :key="option.asset_id"
+              type="button"
+              @click="selectedFrameId = option.asset_id"
+              class="flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-colors"
+              :class="selectedFrameId === option.asset_id ? 'border-secondary bg-secondary-fixed/20' : 'border-surface-container-high hover:border-secondary/60'"
             >
-              <!-- Mini Strip Preview with Character Ornaments -->
-              <div
-                class="w-full aspect-[9/14] rounded-xl p-1.5 pb-2.5 flex flex-col justify-between relative overflow-hidden shadow-inner mb-2"
-                :style="{ backgroundColor: tpl.bg, borderColor: tpl.borderColor || 'transparent' }"
-              >
-                <!-- Ornaments Top -->
-                <div class="flex justify-between items-center text-xs px-0.5 z-10">
-                  <span>{{ tpl.stickers[0] || '✨' }}</span>
-                  <span>{{ tpl.stickers[1] || '🎀' }}</span>
-                </div>
+              <img :src="option.url" :alt="option.name" class="h-10 w-8 rounded-lg object-cover" />
+              <span class="text-[11px] font-bold text-primary">{{ option.name }}</span>
+            </button>
+          </div>
 
-                <!-- Simulated Mini Photo Boxes -->
-                <div class="space-y-1 my-auto">
-                  <div class="w-full h-7 rounded bg-black/60 border border-white/20 flex items-center justify-center text-[8px] text-white/70">
-                    Foto 1
-                  </div>
-                  <div class="w-full h-7 rounded bg-black/60 border border-white/20 flex items-center justify-center text-[8px] text-white/70">
-                    Foto 2
-                  </div>
-                  <div class="w-full h-7 rounded bg-black/60 border border-white/20 flex items-center justify-center text-[8px] text-white/70">
-                    Foto 3
-                  </div>
-                </div>
-
-                <!-- Ornaments Bottom & Character Tag -->
-                <div class="z-10 mt-1">
-                  <div class="flex justify-between items-center text-xs px-0.5">
-                    <span>{{ tpl.stickers[2] || '🐾' }}</span>
-                    <span>{{ tpl.stickers[3] || '💖' }}</span>
-                  </div>
-                  <div
-                    class="text-center text-[8px] font-bold tracking-tight mt-0.5 truncate font-mono"
-                    :style="{ color: tpl.dark ? '#ffffff' : '#1e1040' }"
-                  >
-                    {{ tpl.tag }}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex items-center justify-between mb-0.5">
-                  <span class="text-xs font-bold text-primary truncate">{{ tpl.name }}</span>
-                  <span v-if="selectedThemeTemplate.id === tpl.id" class="material-symbols-outlined text-secondary text-[16px]">check_circle</span>
-                </div>
-                <span class="text-[9px] text-on-surface-variant block">{{ tpl.category }}</span>
-              </div>
-            </div>
+          <div class="mt-4 rounded-2xl border border-surface-container-high bg-primary p-3">
+            <FramePreview
+              v-if="frameGeometry?.url"
+              :image-url="frameGeometry.url"
+              :geometry="frameGeometry"
+            />
+            <p v-else class="py-10 text-center text-[11px] text-white/70">Belum ada frame aktif pada preset ini.</p>
           </div>
         </div>
 
@@ -260,7 +226,7 @@
       </div>
 
       <!-- ================= 3. STAGE: CAMERA REAL-TIME COUNTDOWN ================= -->
-      <div v-else-if="stage === 'camera'" class="w-full max-w-4xl flex flex-col items-center">
+      <div v-else-if="stage === 'camera'" class="w-full max-w-5xl flex flex-col items-center">
         <!-- Flash Effect Overlay -->
         <div
           v-if="isFlashing"
@@ -268,7 +234,7 @@
         ></div>
 
         <!-- Camera Header Info -->
-        <div class="w-full flex items-center justify-between mb-3 px-4">
+        <div class="w-full flex items-center justify-between mb-3 px-2">
           <div class="flex items-center gap-3">
             <span class="relative flex h-3 w-3">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
@@ -295,63 +261,88 @@
           </div>
         </div>
 
-        <!-- Camera Viewfinder Box -->
-        <div class="relative w-full aspect-[16/9] max-h-[500px] rounded-3xl overflow-hidden bg-slate-950 shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center">
+        <!-- Side-by-Side: Big Camera Preview on Left, 1-Strip Preview on Right -->
+        <div class="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
+          <!-- Camera Viewfinder Box -->
+          <div class="relative flex-1 w-full aspect-[16/9] min-h-[340px] max-h-[480px] rounded-3xl overflow-hidden bg-slate-950 shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center">
 
-          <!-- Real-Time Video Element (Mirrored horizontally like a selfie mirror) -->
-          <video
-            v-show="isWebcamActive"
-            ref="videoElement"
-            autoplay
-            playsinline
-            muted
-            class="w-full h-full object-cover transform -scale-x-100"
-          ></video>
+            <!-- Real-Time Video Element (Mirrored horizontally like a selfie mirror) -->
+            <video
+              v-show="isWebcamActive"
+              ref="videoElement"
+              autoplay
+              playsinline
+              muted
+              class="w-full h-full object-cover transform -scale-x-100"
+            ></video>
 
-          <div v-if="!isWebcamActive" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
-            <span class="material-symbols-outlined text-on-surface-variant/50 text-5xl">videocam_off</span>
-            <p class="text-xs text-on-surface-variant">Kamera belum tersedia. Tekan <strong class="text-primary">Buka Webcam</strong> untuk mulai mengambil pose.</p>
-          </div>
+            <div v-if="!isWebcamActive" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
+              <span class="material-symbols-outlined text-on-surface-variant/50 text-5xl">videocam_off</span>
+              <p class="text-xs text-on-surface-variant">Kamera belum tersedia. Tekan <strong class="text-primary">Buka Webcam</strong> untuk mulai mengambil pose.</p>
+            </div>
 
-          <!-- Viewfinder Rule of Thirds Grid Overlay -->
-          <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25 border border-white/20">
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div class="border-r border-b border-white/30"></div>
-            <div></div>
-          </div>
+            <!-- Viewfinder Rule of Thirds Grid Overlay -->
+            <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25 border border-white/20">
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div class="border-r border-b border-white/30"></div>
+              <div></div>
+            </div>
 
-          <!-- Camera Status Badge -->
-          <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[10px] font-mono flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-            <span>REC 60FPS</span>
-          </div>
+            <!-- Camera Status Badge -->
+            <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[10px] font-mono flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              <span>REC 60FPS</span>
+            </div>
 
-          <!-- Big Animated Countdown Number -->
-          <div
-            v-if="countdown > 0"
-            class="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-xs z-30"
-          >
-            <div class="w-32 h-32 rounded-full bg-primary-container/95 text-on-primary flex items-center justify-center text-6xl font-bold shadow-soft-xl border-4 border-secondary animate-bounce">
-              {{ countdown }}
+            <!-- Big Animated Countdown Number -->
+            <div
+              v-if="countdown > 0"
+              class="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-xs z-30"
+            >
+              <div class="w-32 h-32 rounded-full bg-primary-container/95 text-on-primary flex items-center justify-center text-6xl font-bold shadow-soft-xl border-4 border-secondary animate-bounce">
+                {{ countdown }}
+              </div>
+            </div>
+
+            <div
+              v-if="countdown === 0 && !isFlashing"
+              class="absolute bottom-6 px-6 py-2 rounded-full bg-black/60 text-white text-xs font-semibold backdrop-blur-md"
+            >
+              Bersiap untuk jepretan... Senyum ke arah lensa! ✨
             </div>
           </div>
 
+          <!-- Pratinjau 1 Strip Card (Right) -->
           <div
-            v-if="countdown === 0 && !isFlashing"
-            class="absolute bottom-6 px-6 py-2 rounded-full bg-black/60 text-white text-xs font-semibold backdrop-blur-md"
+            class="w-full sm:w-[180px] shrink-0 rounded-3xl bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60 flex flex-col items-center"
           >
-            Bersiap untuk jepretan... Senyum ke arah lensa! ✨
+            <div class="w-full text-center mb-1.5 pb-1.5 border-b border-surface-container-high/60">
+              <p class="text-[10px] font-bold tracking-wider text-secondary">Preview</p>
+            </div>
+            <div class="overflow-hidden rounded-xl border border-surface-container-high/80 bg-surface [&>div]:justify-start">
+              <Print4RCanvas
+                :photos="displayPhotos"
+                :frame-color="frameBg"
+                :filter-css="decorFilterCss"
+                :layout="frameLayout"
+                :frame-geometry="frameGeometry"
+                :display-width="stripPreviewWidth"
+                :single-strip="true"
+                :strip-index="0"
+                :show-crop-guide="false"
+              />
+            </div>
           </div>
         </div>
 
         <!-- Controls below camera -->
-        <div class="mt-6 flex items-center gap-4">
+        <div class="mt-5 flex items-center gap-4">
           <button
             @click="takeManualPhoto"
             class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
@@ -392,20 +383,36 @@
           </div>
         </div>
 
+        <!-- Validasi kasir sebelum bilik dilepas -->
+        <div class="max-w-md mx-auto mb-6 text-left">
+          <label for="invoice-ref" class="block text-[11px] font-bold text-primary mb-1.5">Kode Invoice dari Kasir</label>
+          <input
+            id="invoice-ref"
+            v-model.trim="invoiceRef"
+            type="text"
+            autocomplete="off"
+            placeholder="INV-20261124-00001"
+            :disabled="isReleasing"
+            class="w-full px-4 py-2.5 rounded-full bg-surface-container-lowest border border-surface-container-high text-xs font-mono text-primary placeholder:text-outline focus:outline-none focus:border-secondary shadow-soft-sm disabled:opacity-50"
+          />
+          <p class="text-[10px] text-on-surface-variant mt-1.5">Pastikan QR sudah di-scan dan pembayaran lunas sebelum membebaskan bilik.</p>
+        </div>
+
         <!-- Action Buttons -->
         <div class="flex flex-wrap items-center justify-center gap-3">
-          <!-- Tombol Prioritas: Bebaskan Bilik & Kembali ke Layar Awal/Kamera untuk Antrean Baru -->
+          <!-- Tombol Prioritas: Validasi kasir, bebaskan bilik, kembali ke antrean baru -->
           <button
             @click="finishAndFreeBooth"
-            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
+            :disabled="isReleasing"
+            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:hover:scale-100"
           >
             <span class="material-symbols-outlined text-[18px]">person_add</span>
-            <span>Lanjut ke Kasir & Antrean Baru</span>
+            <span>{{ isReleasing ? 'Memvalidasi...' : 'Lanjut ke Kasir & Antrean Baru' }}</span>
           </button>
 
           <!-- Tombol Hias di Layar Kiosk Ini -->
           <button
-            @click="stage = 'live-decor'"
+            @click="openKioskDecorator"
             class="px-6 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
           >
             <span class="material-symbols-outlined text-[18px]">brush</span>
@@ -427,101 +434,163 @@
       <div v-else-if="stage === 'live-decor'" class="w-full max-w-4xl">
         <div class="text-center mb-6">
           <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 3 dari 4</span>
-          <h2 class="text-2xl font-light text-primary">Pratinjau Hasil Jepretan Nyata</h2>
-          <p class="text-xs text-on-surface-variant mt-1">Pilih frame warna dan dekorasi stiker favoritmu</p>
+          <h2 class="text-2xl font-light text-primary">Hias Hasil Jepretan di Kiosk</h2>
+          <p class="text-xs text-on-surface-variant mt-1">Stiker, teks, dan filter di sini langsung tersimpan ke sesi dan ikut tercetak.</p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center mb-8">
-          <!-- Photostrip Workspace (renders actual captured photos!) -->
-          <div class="md:col-span-1 flex justify-center">
-            <div
-              class="w-56 p-3.5 pb-6 rounded-3xl shadow-soft-xl border border-secondary/40 relative transition-all duration-300"
-              :style="{ backgroundColor: selectedThemeTemplate.bg, borderColor: selectedThemeTemplate.borderColor }"
-            >
-              <!-- Top Ornaments -->
-              <div class="flex justify-between items-center px-1 mb-1.5 text-base z-10 relative">
-                <span>{{ selectedThemeTemplate.stickers[0] }}</span>
-                <span>{{ selectedThemeTemplate.stickers[1] }}</span>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start mb-6">
+          <div class="md:col-span-1 flex flex-col items-center">
+            <div class="rounded-3xl bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60">
+              <Print4RCanvas
+                :photos="displayPhotos"
+                :frame-color="frameBg"
+                :filter-css="decorFilterCss"
+                :decor-elements="decorElements"
+                :strip-text="stripText"
+                :layout="frameLayout"
+                :frame-geometry="frameGeometry"
+                :display-width="220"
+                :show-crop-guide="true"
+                :is-interactive="true"
+                :is-place-mode="isDecorPlaceMode"
+                @canvas-click="handleDecorCanvasClick"
+                @drag-start="handleDecorDragStart"
+                @decor-move="handleDecorMove"
+                @drag-end="handleDecorDragEnd"
+                @remove-sticker="removeDecorElement"
+              />
+            </div>
+            <p class="mt-2 text-center text-[10px] text-on-surface-variant">Ketuk kanvas untuk menempel, geser untuk memindahkan, tekan dua kali untuk menghapus.</p>
+          </div>
+
+          <div class="md:col-span-2 space-y-4">
+            <div class="p-4 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+              <div class="grid grid-cols-3 gap-2 mb-4">
+                <button
+                  v-for="tab in [
+                    { key: 'stiker', label: 'Stiker', icon: 'sentiment_very_satisfied' },
+                    { key: 'teks', label: 'Teks', icon: 'title' },
+                    { key: 'filter', label: 'Filter', icon: 'auto_fix_high' }
+                  ]"
+                  :key="tab.key"
+                  @click="decorTab = tab.key"
+                  class="flex flex-col items-center gap-1 rounded-xl border py-2.5 text-[10px] font-bold transition-colors"
+                  :class="decorTab === tab.key ? 'border-secondary bg-secondary-fixed/40 text-primary' : 'border-surface-container-high text-on-surface-variant'"
+                >
+                  <span class="material-symbols-outlined text-[18px]">{{ tab.icon }}</span>
+                  <span>{{ tab.label }}</span>
+                </button>
               </div>
 
-              <div v-if="displayPhotos.length" class="space-y-2">
-                <div
-                  v-for="(photo, pIdx) in displayPhotos"
-                  :key="pIdx"
-                  class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+              <div v-if="isDecorPlaceMode" class="mb-3 flex items-center justify-between rounded-xl bg-secondary px-3 py-2 text-[11px] font-bold text-on-secondary">
+                <span>Ketuk kanvas untuk menempel ornamen.</span>
+                <button @click="clearPendingDecoration" class="underline">Batal</button>
+              </div>
+
+              <div v-if="frameOptions.length > 1" class="mb-4 flex gap-2 overflow-x-auto pb-1">
+                <button
+                  v-for="option in frameOptions"
+                  :key="option.asset_id"
+                  @click="selectedFrameId = option.asset_id"
+                  class="flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors"
+                  :class="selectedFrameId === option.asset_id ? 'border-secondary bg-secondary-fixed/30' : 'border-surface-container-high'"
                 >
-                  <img :src="photo" class="w-full h-full object-cover" />
-                  <div v-if="appliedStickers.includes(pIdx)" class="absolute top-2 right-2 text-xl drop-shadow-md animate-pulse">
-                    {{ selectedStickerEmoji }}
+                  <img :src="option.url" :alt="option.name" class="h-8 w-6 rounded-md object-cover" />
+                  <span class="text-[10px] font-bold text-primary">{{ option.name }}</span>
+                </button>
+              </div>
+
+              <div v-if="decorTab === 'stiker'" class="space-y-3">
+                <div class="grid grid-cols-3 gap-2">
+                  <button
+                    v-for="category in stickerCategories"
+                    :key="category.id"
+                    @click="activeStickerCatId = category.id"
+                    class="rounded-xl border px-2 py-2 text-[10px] font-bold transition-colors"
+                    :class="activeStickerCatId === category.id ? 'border-secondary bg-secondary-fixed/40 text-primary' : 'border-surface-container-high text-on-surface-variant'"
+                  >
+                    {{ category.name }}
+                  </button>
+                </div>
+                <div class="grid max-h-44 grid-cols-4 gap-2 overflow-y-auto rounded-xl bg-surface-container-low p-2">
+                  <button
+                    v-for="sticker in currentStickerCategory?.stickers"
+                    :key="sticker.id"
+                    @click="selectStickerToPlace(sticker)"
+                    class="aspect-square rounded-lg bg-white p-2 transition-transform hover:scale-105"
+                    :class="selectedStickerToPlace?.id === sticker.id ? 'ring-2 ring-secondary' : ''"
+                    :title="sticker.name"
+                  >
+                    <img :src="sticker.src" class="h-full w-full object-contain" />
+                  </button>
+                </div>
+                <div v-if="placedStickersList.length" class="flex flex-wrap items-center gap-2">
+                  <span class="text-[10px] font-bold text-on-surface-variant">Terpasang: {{ placedStickersList.length }}</span>
+                  <button @click="clearAllStickers" class="text-[10px] font-bold text-error underline">Hapus semua</button>
+                </div>
+              </div>
+
+              <div v-else-if="decorTab === 'teks'" class="space-y-3">
+                <label class="block">
+                  <span class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Teks footer strip</span>
+                  <input v-model="stripText" type="text" maxlength="26" placeholder="Teks di bawah foto" class="w-full rounded-xl border border-surface-container-high bg-surface-container-low px-3 py-2 text-xs text-primary outline-none" />
+                </label>
+                <div class="space-y-2">
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Teks di atas foto</span>
+                  <div class="flex gap-2">
+                    <input v-model="customTextInput" type="text" maxlength="20" placeholder="Tulis caption" class="min-w-0 flex-1 rounded-xl border border-surface-container-high bg-surface-container-low px-3 py-2 text-xs text-primary outline-none" />
+                    <button @click="addCapCutText" :disabled="!customTextInput.trim()" class="rounded-xl bg-primary-container px-4 text-xs font-bold text-on-primary disabled:opacity-40">Tempel</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button
+                      v-for="preset in textPresets"
+                      :key="preset.id"
+                      @click="selectedTextPresetId = preset.id"
+                      class="rounded-lg border px-2 py-2 text-[10px] font-bold"
+                      :class="selectedTextPresetId === preset.id ? 'border-secondary bg-secondary-fixed/40 text-primary' : 'border-surface-container-high text-on-surface-variant'"
+                    >
+                      {{ preset.name }}
+                    </button>
                   </div>
                 </div>
               </div>
-              <div v-else class="aspect-[9/14] flex flex-col items-center justify-center gap-2 text-center px-2">
-                <span class="material-symbols-outlined text-on-surface-variant/50 text-3xl">photo_camera</span>
-                <p class="text-[10px] text-on-surface-variant">Belum ada hasil jepretan.</p>
-              </div>
 
-              <!-- Bottom Ornaments & Character Brand Tag -->
-              <div class="mt-3 px-1">
-                <div class="flex justify-between items-center text-base mb-1">
-                  <span>{{ selectedThemeTemplate.stickers[2] }}</span>
-                  <span>{{ selectedThemeTemplate.stickers[3] }}</span>
-                </div>
-                <div
-                  class="flex items-center justify-between text-[10px] font-mono tracking-wider font-bold"
-                  :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
+              <div v-else class="grid grid-cols-3 gap-2">
+                <button
+                  v-for="filter in filters"
+                  :key="filter.name"
+                  @click="selectedFilter = filter.value"
+                  class="rounded-xl border px-2 py-2 text-[10px] font-bold transition-colors"
+                  :class="selectedFilter === filter.value ? 'border-secondary bg-secondary-fixed/40 text-primary' : 'border-surface-container-high text-on-surface-variant'"
                 >
-                  <span>{{ selectedThemeTemplate.tag }}</span>
-                  <span>2026</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Decoration Controls -->
-          <div class="md:col-span-2 space-y-6">
-            <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm space-y-5">
-              <div>
-                <h4 class="text-xs font-bold text-primary uppercase tracking-wider mb-2">Ganti Tema Frame & Karakter</h4>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  <button
-                    v-for="tpl in themeTemplates"
-                    :key="tpl.id"
-                    @click="selectTheme(tpl)"
-                    class="px-3 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-                    :class="selectedThemeTemplate.id === tpl.id ? 'border-secondary bg-secondary-fixed text-primary ring-2 ring-secondary/30 scale-102' : 'border-surface-container-high bg-surface-container-lowest text-on-surface-variant'"
-                  >
-                    <span class="w-2.5 h-2.5 rounded-full border border-black/20" :style="{ backgroundColor: tpl.bg }"></span>
-                    <span>{{ tpl.name }}</span>
-                  </button>
-                </div>
+                  {{ filter.name }}
+                </button>
               </div>
 
-              <div>
-                <h4 class="text-xs font-bold text-primary uppercase tracking-wider mb-2">Pilih Stiker Dekorasi</h4>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  <button
-                    v-for="stk in stickerOptions"
-                    :key="stk.emoji"
-                    @click="applySticker(stk.emoji)"
-                    class="px-3.5 py-2 rounded-2xl bg-surface-container-low hover:bg-secondary-fixed text-lg flex items-center gap-1.5 transition-colors cursor-pointer"
-                    :class="selectedStickerEmoji === stk.emoji ? 'bg-secondary-fixed ring-2 ring-secondary' : ''"
-                  >
-                    <span>{{ stk.emoji }}</span>
-                    <span class="text-[11px] font-semibold text-primary">{{ stk.label }}</span>
-                  </button>
-                </div>
-                <p class="text-[11px] text-on-surface-variant mt-2">Sentuh stiker untuk menempelkan ke photostrip.</p>
+              <div v-if="selectedDecor" class="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface-container-low p-2">
+                <span class="mr-auto truncate text-[10px] font-bold text-primary">{{ selectedDecor.type === 'sticker' ? selectedDecor.name : selectedDecor.content }}</span>
+                <button @click="adjustSelectedDecor('rotation', -15)" class="rounded-lg bg-surface px-2 py-1 text-[10px] font-bold text-primary">Putar -</button>
+                <button @click="adjustSelectedDecor('rotation', 15)" class="rounded-lg bg-surface px-2 py-1 text-[10px] font-bold text-primary">Putar +</button>
+                <button @click="adjustSelectedDecor('scale', -1)" class="rounded-lg bg-surface px-2 py-1 text-[10px] font-bold text-primary">Kecil</button>
+                <button @click="adjustSelectedDecor('scale', 1)" class="rounded-lg bg-surface px-2 py-1 text-[10px] font-bold text-primary">Besar</button>
+                <button @click="removeDecorElement(selectedDecor.id)" class="rounded-lg bg-error-container px-2 py-1 text-[10px] font-bold text-error">Hapus</button>
               </div>
             </div>
 
-            <button
-              @click="startPayment"
-              class="w-full py-4 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:shadow-soft-lg hover:scale-101 transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Lanjut ke Pembayaran QRIS</span>
-              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-            </button>
+            <div class="flex flex-wrap gap-3">
+              <button
+                @click="persistKioskDecoration"
+                class="rounded-full border border-surface-container-high px-6 py-3 text-xs font-bold text-primary transition-colors hover:bg-surface-container"
+              >
+                Simpan Dekorasi
+              </button>
+              <button
+                @click="startPayment"
+                class="flex-1 rounded-full bg-primary-container py-3 text-xs font-bold text-on-primary shadow-soft-md transition-all hover:scale-101"
+              >
+                Lanjut ke Pembayaran QRIS
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -577,41 +646,89 @@
         <div class="flex justify-center mb-6">
           <div
             id="printable-photostrip"
-            class="w-48 p-3 pb-5 rounded-2xl shadow-soft-lg border relative transition-all print:fixed print:left-0 print:top-0 print:w-[2in] print:h-[6in] print:m-0 print:p-2 print:border-none print:shadow-none print:rounded-none"
-            :style="{ backgroundColor: selectedThemeTemplate.bg, borderColor: selectedThemeTemplate.borderColor }"
+            class="w-48 overflow-hidden rounded-2xl shadow-soft-lg border relative transition-all print:fixed print:left-0 print:top-0 print:w-[4in] print:m-0 print:p-0 print:border-none print:shadow-none print:rounded-none"
+            :class="printAspectClass"
+            :style="{ backgroundColor: frameBg }"
           >
-            <!-- Top Ornaments -->
-            <div class="flex justify-between items-center px-1 mb-1 text-sm z-10 relative">
-              <span>{{ selectedThemeTemplate.stickers[0] }}</span>
-              <span>{{ selectedThemeTemplate.stickers[1] }}</span>
-            </div>
+            <template v-if="frameGeometry?.url && printFrameLayer === 'background'">
+              <img
+                v-for="layer in printFrameLayers(0)"
+                :key="'print-bg-' + layer.key"
+                :src="frameGeometry.url"
+                alt=""
+                class="absolute pointer-events-none object-fill"
+                :style="layer.style"
+              />
+            </template>
 
-            <div class="space-y-1.5">
+            <div
+              v-if="!printHasGeometry"
+              class="grid h-full gap-1 p-3 pb-5 print:gap-[0.06in] print:p-[0.08in] relative z-10"
+              :class="frameLayout === 'single' ? 'grid-cols-2' : 'grid-cols-1'"
+            >
               <div
-                v-for="(photo, pIdx) in displayPhotos"
-                :key="pIdx"
-                class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+                v-for="strip in printStrips"
+                :key="'print-strip-' + strip"
+                class="flex h-full min-h-0 flex-col justify-between overflow-hidden"
+                :class="strip > 0 ? 'border-l border-dashed border-white/30' : ''"
               >
-                <img :src="photo" class="w-full h-full object-cover" />
-                <div v-if="appliedStickers.includes(pIdx)" class="absolute top-1.5 right-1.5 text-base drop-shadow-md">
-                  {{ selectedStickerEmoji }}
+                <div class="space-y-1.5">
+                  <div
+                    v-for="(photo, pIdx) in displayPhotos"
+                    :key="pIdx"
+                    class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+                  >
+                    <img :src="photo" class="w-full h-full object-cover" :style="{ filter: decorFilterCss }" />
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Bottom Ornaments & Character Brand Tag -->
-            <div class="mt-2 px-1">
-              <div class="flex justify-between items-center text-sm mb-0.5">
-                <span>{{ selectedThemeTemplate.stickers[2] }}</span>
-                <span>{{ selectedThemeTemplate.stickers[3] }}</span>
-              </div>
+            <div v-else class="absolute inset-0 z-10">
               <div
-                class="flex items-center justify-between text-[8px] font-mono tracking-wider font-bold"
-                :class="selectedThemeTemplate.dark ? 'text-white/80' : 'text-primary/80'"
+                v-for="rect in printGeometrySlots"
+                :key="'print-slot-' + rect.stripIndex + '-' + rect.slotIndex"
+                class="absolute overflow-hidden border border-white/20 shadow-xs"
+                :style="[
+                  printSlotStyle(rect),
+                  { backgroundColor: photoFitStyle(rect.slot, frameBg).backgroundColor }
+                ]"
               >
-                <span>{{ selectedThemeTemplate.tag }}</span>
-                <span>ANGKASA 2026</span>
+                <img
+                  :src="displayPhotos[rect.photoIndex] || ''"
+                  class="w-full h-full"
+                  :style="[printPhotoStyle(rect.slot), { filter: decorFilterCss }]"
+                />
               </div>
+            </div>
+
+            <template v-if="frameGeometry?.url && printFrameLayer === 'foreground'">
+              <img
+                v-for="layer in printFrameLayers(20)"
+                :key="'print-fg-' + layer.key"
+                :src="frameGeometry.url"
+                alt=""
+                class="absolute pointer-events-none object-fill"
+                :style="layer.style"
+              />
+            </template>
+
+            <div v-if="stripText" class="absolute inset-x-0 bottom-2 z-30 text-center select-none pointer-events-none print:bottom-[0.08in]">
+              <p class="text-[9px] font-bold truncate tracking-wide px-1 text-primary/90 print:text-[7px]">{{ stripText }}</p>
+              <div class="mt-0.5 flex items-center justify-between text-[7px] font-mono tracking-wider font-bold px-1 text-primary/40 print:text-[5px]">
+                <span>ANGKASA PHOTOBOOTH</span>
+                <span>4R CUT</span>
+              </div>
+            </div>
+
+            <div
+              v-for="el in decorElements"
+              :key="'print-decor-' + el.id"
+              class="absolute select-none"
+              :style="printDecorStyle(el)"
+            >
+              <img v-if="el.type === 'sticker'" :src="el.src" class="w-full h-auto object-contain drop-shadow-sm" />
+              <span v-else class="block whitespace-nowrap" :style="el.style">{{ el.content }}</span>
             </div>
           </div>
         </div>
@@ -676,11 +793,21 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { presets, kioskStatus, fetchPresets, fetchBoothStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
 import { boothApi } from '@/api/boothApi'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
+import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
+import { TEXT_PRESETS } from '@/composables/textPresets'
+import Print4RCanvas from '@/components/Print4RCanvas.vue'
+import FramePreview from '@shared/components/FramePreview.vue'
+import {
+  migrateDecorationElements,
+  photoFitStyle,
+  resolveGeometrySlots,
+  shapeStyle
+} from '@/composables/useFrameSlots'
 
 const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor, payment, print-success
 
@@ -693,7 +820,10 @@ const boothLabel = computed(() => {
 
 // Sesi dibuat oleh backend; QR memakai share_token yang dikembalikan API.
 const sessionToken = ref('')
+const sessionId = ref('')
 const sessionNumber = ref(null)
+const invoiceRef = ref('')
+const isReleasing = ref(false)
 const sessionCode = computed(() => sessionNumber.value ? `ANGKASA-${String(sessionNumber.value).padStart(4, '0')}` : 'ANGKASA--')
 const paymentData = ref(null)
 const authRequired = ref(false)
@@ -715,7 +845,7 @@ const networkHost = computed(() => {
 })
 const mobileEditorUrl = computed(() => {
   if (!sessionToken.value) return ''
-  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&themeId=${encodeURIComponent(selectedThemeTemplate.value?.id || 'T01')}&frameColor=${encodeURIComponent(selectedFrameColor.value)}`
+  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&frameLayout=${encodeURIComponent(frameLayout.value)}`
 })
 const decorationOrigin = computed(() => {
   const configured = import.meta.env.VITE_DECORATION_URL
@@ -744,6 +874,7 @@ const mobileEditorQR = computed(() => {
   return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(mobileEditorUrl.value)}`
 })
 const selectedPreset = ref(null)
+const selectedFrameId = ref('')
 const currentPose = ref(1)
 const countdown = ref(0)
 const isFlashing = ref(false)
@@ -756,103 +887,143 @@ const mediaStream = ref(null)
 const isWebcamActive = ref(false)
 
 // Decoration State
-const selectedFrameColor = ref('#ffffff')
-const selectedStickerEmoji = ref('✨')
-const appliedStickers = ref([0, 1])
-
-// Karakter & Desain Frame Templates (Seperti Hachiware, Y2K, Sanrio, Minimalis)
-const themeTemplates = [
-  {
-    id: 'T01',
-    name: 'Hachiware Cat',
-    category: 'Cute Character',
-    bg: '#6ba3be',
-    dark: false,
-    borderColor: '#4d839e',
-    tag: 'hachiware 🐾',
-    stickers: ['🐱', '🎀', '✨', '🐾', '⭐', '🤍'],
-    caption: 'Hachiware Blue Dream'
-  },
-  {
-    id: 'T02',
-    name: 'Sweet Ribbon Pink',
-    category: 'Coquette Floral',
-    bg: '#fce7f3',
-    dark: false,
-    borderColor: '#f472b6',
-    tag: 'sweet ribbon 🎀',
-    stickers: ['🎀', '🌸', '💖', '🩰', '🍰', '✨'],
-    caption: 'Lovely Memories'
-  },
-  {
-    id: 'T03',
-    name: 'Y2K Cyber Chrome',
-    category: 'Trendy Y2K',
-    bg: '#1a102f',
-    dark: true,
-    borderColor: '#aba7ff',
-    tag: 'CYBER★STAR',
-    stickers: ['⭐', '💫', '🔥', '💿', '🛸', '✨'],
-    caption: 'ANGKASA Y2K CLUB'
-  },
-  {
-    id: 'T04',
-    name: 'Daisy Meadow Mint',
-    category: 'Pastel Garden',
-    bg: '#d1fae5',
-    dark: false,
-    borderColor: '#34d399',
-    tag: 'daisy spring 🌼',
-    stickers: ['🌼', '🍀', '🌈', '🦋', '🌷', '✨'],
-    caption: 'Sunny Sunshine'
-  },
-  {
-    id: 'T05',
-    name: 'Midnight Ethereal',
-    category: 'Modern Dark',
-    bg: '#0a0714',
-    dark: true,
-    borderColor: '#7c3aed',
-    tag: 'ANGKASA STUDIO',
-    stickers: ['✨', '🌙', '🌌', '💫', '💎', '🤍'],
-    caption: 'Midnight Classic'
-  },
-  {
-    id: 'T06',
-    name: 'Classic White Clean',
-    category: 'Minimal Clean',
-    bg: '#ffffff',
-    dark: false,
-    borderColor: '#e2e2e4',
-    tag: 'ANGKASA 2026',
-    stickers: ['✨', '📸', '🎞️', '🖤', '⭐', '🤍'],
-    caption: 'Timeless Monocle'
-  }
-]
-
-const selectedThemeTemplate = ref(themeTemplates[0])
-
-function selectTheme(tpl) {
-  selectedThemeTemplate.value = tpl
-  selectedFrameColor.value = tpl.bg
-}
-
-const currentFrameName = computed(() => {
-  return frameColors.find(f => f.hex === selectedFrameColor.value)?.name || 'Custom'
+const frameBg = '#f9f9fb'
+const decorElements = ref([])
+const decorTab = ref('stiker')
+const exclusiveStickers = computed(() => {
+  return (selectedPreset.value?.stickers || []).map((sticker) => ({
+    id: sticker.id,
+    name: sticker.name,
+    src: sticker.src,
+  }))
 })
+const stickerCategories = computed(() => {
+  const categories = []
+  if (exclusiveStickers.value.length > 0) {
+    categories.push({
+      id: 'exclusive',
+      name: 'Stiker Eksklusif',
+      icon: 'auto_awesome',
+      stickers: exclusiveStickers.value,
+    })
+  }
+  return [...categories, ...STICKER_CATEGORIES]
+})
+const textPresets = TEXT_PRESETS
+const activeStickerCatId = ref('exclusive')
 
-const stickerOptions = [
-  { emoji: '✨', label: 'Glitter' },
-  { emoji: '💖', label: 'Heart' },
-  { emoji: '⭐', label: 'Bintang' },
-  { emoji: '🔥', label: 'Flame' },
-  { emoji: '🐱', label: 'Kitty' }
+watch(exclusiveStickers, (newStickers) => {
+  if (newStickers.length > 0) {
+    activeStickerCatId.value = 'exclusive'
+  } else if (activeStickerCatId.value === 'exclusive') {
+    activeStickerCatId.value = 'expressions'
+  }
+}, { immediate: true })
+const selectedStickerToPlace = ref(null)
+const selectedTextToPlace = ref(null)
+const selectedDecorId = ref('')
+const draggedDecorId = ref('')
+const customTextInput = ref('')
+const selectedTextPresetId = ref('bold_outline')
+const stripText = ref('')
+const selectedFilter = ref('none')
+const filters = [
+  { name: 'Normal', value: 'none' },
+  { name: 'Vivid', value: 'saturate(1.8) contrast(1.1)' },
+  { name: 'Vintage', value: 'sepia(0.5) contrast(1.1) brightness(0.95)' },
+  { name: 'B&W', value: 'grayscale(1) contrast(1.2)' },
+  { name: 'Dreamy', value: 'brightness(1.08) saturate(1.3) contrast(0.9)' },
+  { name: 'Moody', value: 'brightness(0.85) contrast(1.3) saturate(0.8)' },
 ]
+
+const frameOptions = computed(() => selectedPreset.value?.frames || [])
+const frameGeometry = computed(() => frameOptions.value.find(option => option.asset_id === selectedFrameId.value) || selectedPreset.value?.frameGeometry || null)
+const activeFrameName = computed(() => frameGeometry.value?.name || selectedPreset.value?.frameName || 'Frame bawaan preset')
 
 const displayPhotos = computed(() => {
   if (!selectedPreset.value) return []
   return capturedPhotos.value.slice(0, selectedPreset.value.poses)
 })
+
+const frameLayout = computed(() => selectedPreset.value?.frameLayout || 'single')
+const printStrips = computed(() => frameLayout.value === 'single' ? [0, 1] : [0])
+
+const printHasGeometry = computed(() => Array.isArray(frameGeometry.value?.slots) && frameGeometry.value.slots.length > 0)
+const printOrientation = computed(() => frameGeometry.value?.canvas?.orientation || 'portrait')
+const printDuplicate = computed(() => Boolean(frameGeometry.value?.canvas?.duplicate ?? frameLayout.value === 'single'))
+const printFrameLayer = computed(() => frameGeometry.value?.canvas?.frame_layer === 'foreground' ? 'foreground' : 'background')
+const printBaseHeight = computed(() => printOrientation.value === 'landscape' ? 66.6667 : 150)
+const printAspectClass = computed(() => printOrientation.value === 'landscape'
+  ? 'aspect-[3/2] print:h-[2.667in]'
+  : 'aspect-[2/3] print:h-[6in]')
+const printGeometrySlots = computed(() => printHasGeometry.value
+  ? resolveGeometrySlots(frameGeometry.value, 100, printBaseHeight.value)
+  : [])
+
+function printSlotStyle(rect) {
+  return {
+    left: `${rect.left}%`,
+    top: `${(rect.top / printBaseHeight.value) * 100}%`,
+    width: `${rect.width}%`,
+    height: `${(rect.height / printBaseHeight.value) * 100}%`,
+    transform: `rotate(${rect.rotation}deg)`,
+    ...shapeStyle(rect.slot)
+  }
+}
+
+const printIsSingleStripFrame = computed(() => {
+  const cWidth = Number(frameGeometry.value?.canvas?.width)
+  const cHeight = Number(frameGeometry.value?.canvas?.height)
+  if (cWidth && cHeight) {
+    return (cWidth / cHeight) < 0.5
+  }
+  return frameLayout.value === 'single'
+})
+
+function printFrameLayers(zIndex) {
+  if (printIsSingleStripFrame.value && printStrips.value.length > 1) {
+    return [
+      { key: 'strip-0', style: { zIndex, top: 0, left: 0, width: '50%', height: '100%' } },
+      { key: 'strip-1', style: { zIndex, top: 0, left: '50%', width: '50%', height: '100%' } }
+    ]
+  }
+  return [
+    { key: 'full', style: { zIndex, top: 0, left: 0, width: '100%', height: '100%' } }
+  ]
+}
+
+function printPhotoStyle(slot) {
+  const { objectFit, objectPosition } = photoFitStyle(slot, frameBg)
+  return { objectFit, objectPosition }
+}
+
+function printDecorStyle(el) {
+  const rawZ = Number(el.zIndex) || 0
+  // Stiker dan teks wajib di layer paling atas mutlak (di atas frame foreground zIndex 20)
+  const zIndex = rawZ >= 50 ? rawZ : (50 + rawZ)
+
+  const base = {
+    left: `${el.x}%`,
+    top: `${el.y}%`,
+    transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
+    zIndex
+  }
+
+  if (el.type === 'sticker') {
+    return { ...base, width: `${(el.scale || 1) * 8}%` }
+  }
+
+  return { ...base, fontSize: (el.fontSize || 12) + 'px', ...el.style }
+}
+
+const decorFilterCss = computed(() => selectedFilter.value === 'none' ? 'none' : selectedFilter.value)
+const currentStickerCategory = computed(() =>
+  stickerCategories.value.find(category => category.id === activeStickerCatId.value) || stickerCategories.value[0]
+)
+const placedStickersList = computed(() => decorElements.value.filter(element => element.type === 'sticker'))
+const selectedDecor = computed(() => decorElements.value.find(element => element.id === selectedDecorId.value) || null)
+const isDecorPlaceMode = computed(() => Boolean(selectedStickerToPlace.value || selectedTextToPlace.value))
+const stripPreviewWidth = 150
 
 async function startWebcam() {
   try {
@@ -897,6 +1068,11 @@ function toggleCameraSource() {
   }
 }
 
+function selectPreset(item) {
+  selectedPreset.value = item
+  selectedFrameId.value = item.frames?.[0]?.asset_id || ''
+}
+
 async function startCameraStage() {
   if (!selectedPreset.value) return
   capturedPhotos.value = []
@@ -912,10 +1088,6 @@ async function startCameraStage() {
   setTimeout(() => {
     startPoseCountdown()
   }, 800)
-}
-
-function selectPreset(item) {
-  selectedPreset.value = item
 }
 
 function startPoseCountdown() {
@@ -969,15 +1141,14 @@ function triggerShutterFlash() {
         showToast('Semua pose berhasil diambil!')
 
         try {
-          const response = await boothApi.createSession(selectedPreset.value.id)
+          const response = await boothApi.createSession(selectedPreset.value.id, selectedFrameId.value || null)
           sessionToken.value = response?.data?.share_token || ''
+          sessionId.value = response?.data?.id || ''
           sessionNumber.value = response?.data?.session_number ?? null
 
           if (sessionToken.value) {
             await clientApi.savePhotos(sessionToken.value, {
               preset: selectedPreset.value?.name,
-              themeId: selectedThemeTemplate.value?.id,
-              frameColor: selectedFrameColor.value,
               photos: capturedPhotos.value
             })
           }
@@ -997,10 +1168,168 @@ function takeManualPhoto() {
   triggerShutterFlash()
 }
 
-function applySticker(emoji) {
-  selectedStickerEmoji.value = emoji
-  appliedStickers.value = [0, 1, 2]
-  showToast(`Stiker ${emoji} ditempelkan ke strip foto!`)
+function selectStickerToPlace(sticker) {
+  selectedStickerToPlace.value = sticker
+  selectedTextToPlace.value = null
+}
+
+function clearPendingDecoration() {
+  selectedStickerToPlace.value = null
+  selectedTextToPlace.value = null
+}
+
+function decorCanvasPoint(event) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  const clientX = event.touches ? event.touches[0].clientX : event.clientX
+  const clientY = event.touches ? event.touches[0].clientY : event.clientY
+
+  return {
+    x: Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100)),
+    y: Math.max(5, Math.min(95, ((clientY - rect.top) / rect.height) * 100))
+  }
+}
+
+function handleDecorCanvasClick({ event }) {
+  const point = decorCanvasPoint(event)
+  const stamp = Date.now()
+
+  if (selectedStickerToPlace.value) {
+    const id = `stk_${stamp}`
+    decorElements.value.push({
+      id,
+      type: 'sticker',
+      src: selectedStickerToPlace.value.src,
+      name: selectedStickerToPlace.value.name,
+      ...point,
+      scale: 1,
+      rotation: 0,
+      zIndex: 50 + decorElements.value.length
+    })
+    selectedDecorId.value = id
+    clearPendingDecoration()
+    return
+  }
+
+  if (selectedTextToPlace.value) {
+    const id = `txt_${stamp}`
+    decorElements.value.push({
+      id,
+      type: 'text',
+      content: selectedTextToPlace.value.content,
+      ...point,
+      rotation: 0,
+      fontSize: 13,
+      style: { ...selectedTextToPlace.value.style },
+      zIndex: 50 + decorElements.value.length
+    })
+    selectedDecorId.value = id
+    clearPendingDecoration()
+  }
+}
+
+function handleDecorDragStart({ id }) {
+  selectedDecorId.value = id
+  draggedDecorId.value = id
+}
+
+function handleDecorMove({ id, event }) {
+  if (draggedDecorId.value !== id) return
+
+  const element = decorElements.value.find(item => item.id === id)
+  const parent = event.currentTarget.parentElement
+  if (!element || !parent) return
+
+  const rect = parent.getBoundingClientRect()
+  const clientX = event.touches ? event.touches[0].clientX : event.clientX
+  const clientY = event.touches ? event.touches[0].clientY : event.clientY
+  element.x = Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100))
+  element.y = Math.max(5, Math.min(95, ((clientY - rect.top) / rect.height) * 100))
+}
+
+function handleDecorDragEnd() {
+  draggedDecorId.value = ''
+}
+
+function removeDecorElement(id) {
+  decorElements.value = decorElements.value.filter(element => element.id !== id)
+  if (selectedDecorId.value === id) selectedDecorId.value = ''
+}
+
+function clearAllStickers() {
+  decorElements.value = decorElements.value.filter(element => element.type !== 'sticker')
+  selectedDecorId.value = ''
+}
+
+function addCapCutText() {
+  if (!customTextInput.value.trim()) return
+  const preset = textPresets.find(item => item.id === selectedTextPresetId.value) || textPresets[0]
+  selectedTextToPlace.value = {
+    content: customTextInput.value.trim(),
+    style: { ...preset.style }
+  }
+  selectedStickerToPlace.value = null
+  customTextInput.value = ''
+}
+
+function adjustSelectedDecor(field, delta) {
+  const element = selectedDecor.value
+  if (!element) return
+
+  if (field === 'rotation') {
+    element.rotation = ((element.rotation || 0) + delta + 360) % 360
+    return
+  }
+
+  if (element.type === 'text') {
+    element.fontSize = Math.max(8, Math.min(28, (element.fontSize || 13) + delta * 2))
+    return
+  }
+
+  element.scale = Math.max(0.5, Math.min(2.5, (element.scale || 1) + delta * 0.1))
+}
+
+async function loadKioskDecoration() {
+  if (!sessionToken.value) return
+  try {
+    const response = await clientApi.getDecoration(sessionToken.value)
+    const decorationData = response?.data?.decoration_data || {}
+    decorElements.value = migrateDecorationElements(decorationData.decor_elements || [], displayPhotos.value.length)
+    stripText.value = decorationData.strip_text || ''
+    if (decorationData.filter) selectedFilter.value = decorationData.filter
+    if (frameOptions.value.some(option => option.asset_id === decorationData.frame_asset_id)) {
+      selectedFrameId.value = decorationData.frame_asset_id
+    }
+  } catch (e) {
+    console.warn('Gagal memuat dekorasi kiosk:', e)
+  }
+}
+
+async function openKioskDecorator() {
+  stage.value = 'live-decor'
+  await loadKioskDecoration()
+}
+
+async function persistKioskDecoration() {
+  if (!sessionToken.value) {
+    showToast('Sesi belum dibuat. Ambil foto terlebih dahulu.', 'error')
+    return
+  }
+
+  try {
+    const current = await clientApi.getDecoration(sessionToken.value)
+    await clientApi.saveDecoration(sessionToken.value, {
+      ...(current?.data?.decoration_data || {}),
+      decor_elements: decorElements.value,
+      strip_text: stripText.value,
+      filter: selectedFilter.value,
+      frame_asset_id: selectedFrameId.value || undefined,
+      photos: capturedPhotos.value
+    })
+    showToast('Dekorasi tersimpan ke sesi.', 'success')
+  } catch (e) {
+    console.warn('Gagal menyimpan dekorasi kiosk:', e)
+    showToast('Dekorasi gagal disimpan. Coba lagi.', 'error')
+  }
 }
 
 const printRequestedAt = ref(null)
@@ -1012,10 +1341,15 @@ async function startPayment() {
   }
 
   try {
+    const current = await clientApi.getDecoration(sessionToken.value)
+    const currentData = current?.data?.decoration_data || {}
+
     await clientApi.saveDecoration(sessionToken.value, {
-      themeId: selectedThemeTemplate.value?.id,
-      frameColor: selectedFrameColor.value,
-      stickers: appliedStickers.value,
+      ...currentData,
+      decor_elements: decorElements.value,
+      strip_text: stripText.value,
+      filter: selectedFilter.value,
+      frame_asset_id: selectedFrameId.value || currentData.frame_asset_id,
       photos: capturedPhotos.value
     })
 
@@ -1040,6 +1374,24 @@ async function simulatePaymentSuccess() {
     console.warn('Failed to confirm payment:', e)
     showToast(e?.message || 'Gagal mengonfirmasi pembayaran.', 'error')
     return
+  }
+
+  try {
+    const current = await clientApi.getDecoration(sessionToken.value)
+    const decorationData = current?.data?.decoration_data || {}
+    const editorFrameId = decorationData.frame_asset_id
+
+    if (editorFrameId && frameOptions.value.some(option => option.asset_id === editorFrameId)) {
+      selectedFrameId.value = editorFrameId
+    }
+
+    const elements = decorationData.decor_elements || []
+    decorElements.value = migrateDecorationElements(elements, displayPhotos.value.length)
+    stripText.value = decorationData.strip_text || ''
+    if (decorationData.filter) selectedFilter.value = decorationData.filter
+  } catch (e) {
+    console.warn('Failed to load decoration for print:', e)
+    decorElements.value = []
   }
 
   stage.value = 'print-success'
@@ -1094,9 +1446,18 @@ function resetSession() {
   printProgress.value = 0
   printRequestedAt.value = null
   capturedPhotos.value = []
+  decorElements.value = []
+  selectedDecorId.value = ''
+  draggedDecorId.value = ''
+  selectedStickerToPlace.value = null
+  selectedTextToPlace.value = null
+  stripText.value = ''
+  selectedFilter.value = 'none'
   currentPose.value = 1
   sessionToken.value = ''
+  sessionId.value = ''
   sessionNumber.value = null
+  invoiceRef.value = ''
   paymentData.value = null
 }
 
@@ -1104,10 +1465,30 @@ function finishSession() {
   resetSession()
 }
 
-function finishAndFreeBooth() {
+async function finishAndFreeBooth() {
+  if (!sessionId.value) {
+    showToast('Sesi belum tersinkron ke server. Tunggu sebentar lalu coba lagi.', 'error')
+    return
+  }
+
+  const invoice = invoiceRef.value.trim().toUpperCase()
+  if (!invoice) {
+    showToast('Masukkan kode invoice dari kasir terlebih dahulu.', 'error')
+    return
+  }
+
+  isReleasing.value = true
   const currentCode = sessionCode.value
-  resetSession()
-  showToast(`Sesi ${currentCode} tersimpan! Bilik kamera siap untuk antrean berikutnya. Silakan lanjutkan menghias di HP atau ke kasir.`, 'success', 6000)
+
+  try {
+    await boothApi.releaseSession(sessionId.value, invoice)
+    resetSession()
+    showToast(`Sesi ${currentCode} tervalidasi. Bilik kamera siap untuk antrean berikutnya.`, 'success', 6000)
+  } catch (e) {
+    showToast(e?.message || 'Validasi kasir gagal. Coba lagi.', 'error')
+  } finally {
+    isReleasing.value = false
+  }
 }
 
 function retakePhotos() {
@@ -1159,14 +1540,21 @@ onUnmounted(() => {
 <style>
 @media print {
   @page {
-    size: 2in 6in;
+    size: 4in 6in;
     margin: 0;
   }
 
+  html,
   body {
-    background: transparent !important;
+    width: 4in !important;
+    height: 6in !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+  }
+
+  body {
     visibility: hidden !important;
   }
 
@@ -1179,19 +1567,21 @@ onUnmounted(() => {
     position: fixed !important;
     left: 0 !important;
     top: 0 !important;
-    width: 2in !important;
+    width: 4in !important;
     height: 6in !important;
     margin: 0 !important;
-    padding: 0.15in !important;
+    padding: 0 !important;
+    overflow: hidden !important;
     box-sizing: border-box !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
   }
 }
 </style>

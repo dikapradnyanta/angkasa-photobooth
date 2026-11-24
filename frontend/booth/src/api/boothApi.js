@@ -51,10 +51,17 @@ export const boothApi = {
     return request('/booth/me')
   },
 
-  createSession(presetId) {
+  createSession(presetId, frameId = null) {
     return request('/booth/sessions', {
       method: 'POST',
-      body: JSON.stringify({ preset_id: presetId })
+      body: JSON.stringify(frameId ? { preset_id: presetId, frame_id: frameId } : { preset_id: presetId })
+    })
+  },
+
+  releaseSession(sessionId, invoiceRef) {
+    return request(`/booth/sessions/${encodeURIComponent(sessionId)}/release`, {
+      method: 'POST',
+      body: JSON.stringify({ invoice_ref: invoiceRef })
     })
   },
 

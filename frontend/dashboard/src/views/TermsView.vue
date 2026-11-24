@@ -5,7 +5,7 @@
     <main class="pt-28 pb-20 px-6 lg:px-12 flex-1">
       <div class="max-w-4xl mx-auto rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm p-8 lg:p-12">
         <div class="mb-8 border-b border-surface-container-high/60 pb-6">
-          <router-link to="/" class="inline-flex items-center gap-1.5 text-xs text-secondary font-semibold mb-4 hover:underline">
+          <router-link to="/beranda" class="inline-flex items-center gap-1.5 text-xs text-secondary font-semibold mb-4 hover:underline">
             <span class="material-symbols-outlined text-[16px]">arrow_back</span>
             <span>Kembali ke Beranda</span>
           </router-link>

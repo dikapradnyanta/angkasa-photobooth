@@ -24,8 +24,14 @@ class DashboardController extends Controller
 
     public function syncPhotos(Request $request, string $id): JsonResponse
     {
+        $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
+        $maxPhotos = (int) ($session->preset_snapshot['photo_count'] ?? 20);
+
         $data = $request->validate([
-            'photos' => ['required', 'array'],
+            'photos' => ['required', 'array', 'min:1', "max:{$maxPhotos}"],
+            'photos.*.cloudinary_id' => ['required', 'string', 'max:255'],
+            'photos.*.url' => ['required', 'url'],
+            'photos.*.thumbnail_url' => ['sometimes', 'nullable', 'url'],
             'preset' => ['sometimes', 'nullable', 'string'],
             'themeId' => ['sometimes', 'nullable', 'string'],
             'frameColor' => ['sometimes', 'nullable', 'string'],
@@ -240,7 +246,9 @@ class DashboardController extends Controller
 
     public function assets(Request $request): JsonResponse
     {
-        $query = Asset::query()->where('is_active', true);
+        $query = Asset::query()
+            ->where('admin_user_id', (string) $request->user()->_id)
+            ->where('is_active', true);
         $type = $request->input('type');
         if (is_string($type) && $type !== '') {
             $query->where('type', strtoupper($type));
@@ -256,6 +264,7 @@ class DashboardController extends Controller
                 'thumbnail_url' => $asset->thumbnail_url,
                 'tags' => $asset->tags ?? [],
                 'meta' => $asset->meta ?? [],
+                'layout' => $asset->layout ?? 'single',
             ];
         };
 
@@ -430,7 +439,7 @@ class DashboardController extends Controller
         $ids = $rows->pluck('_id')->filter()->map(fn ($id): string => (string) $id)->values()->all();
         $presets = Preset::whereIn('_id', $ids)->get()->keyBy(fn (Preset $preset): string => (string) $preset->_id);
 
-        return $rows->map(function (array $row, int $index) use ($presets, $total): array {
+        return $rows->map(function (Session $row, int $index) use ($presets, $total): array {
             $preset = $presets->get((string) $row['_id']);
             $layout = $preset?->layout ?? [];
             $revenue = (int) $row['revenue'];

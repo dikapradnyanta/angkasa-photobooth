@@ -20,7 +20,10 @@ class AssetController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Asset::query()->orderBy('sort_order')->orderByDesc('created_at');
+        $query = Asset::query()
+            ->where('admin_user_id', (string) $request->user()->_id)
+            ->orderBy('sort_order')
+            ->orderByDesc('created_at');
 
         if ($request->filled('type')) {
             $query->where('type', strtoupper((string) $request->query('type')));
@@ -89,12 +92,14 @@ class AssetController extends Controller
 
         $asset = Asset::create([
             'name' => $validated['name'],
+            'admin_user_id' => (string) $request->user()->_id,
             'type' => strtoupper($validated['type']),
             'cloudinary_id' => $upload['public_id'],
             'url' => $upload['url'] ?? $upload['secure_url'],
             'thumbnail_url' => $thumbnailUrl,
             'tags' => $validated['tags'] ?? [],
             'meta' => $meta,
+            'layout' => strtoupper($validated['type']) === 'FRAME' ? ($validated['layout'] ?? 'single') : 'single',
             'is_active' => $validated['is_active'] ?? true,
             'sort_order' => $validated['sort_order'] ?? 0,
         ]);
@@ -107,9 +112,9 @@ class AssetController extends Controller
     /**
      * GET /api/admin/assets/{id}
      */
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
-        $asset = Asset::find($id);
+        $asset = Asset::where('admin_user_id', (string) $request->user()->_id)->find($id);
 
         if (! $asset) {
             return $this->notFound();
@@ -123,7 +128,7 @@ class AssetController extends Controller
      */
     public function update(UpdateAssetRequest $request, string $id): JsonResponse
     {
-        $asset = Asset::find($id);
+        $asset = Asset::where('admin_user_id', (string) $request->user()->_id)->find($id);
 
         if (! $asset) {
             return $this->notFound();
@@ -188,7 +193,7 @@ class AssetController extends Controller
      */
     public function destroy(Request $request, string $id): JsonResponse
     {
-        $asset = Asset::find($id);
+        $asset = Asset::where('admin_user_id', (string) $request->user()->_id)->find($id);
 
         if (! $asset) {
             return $this->notFound();

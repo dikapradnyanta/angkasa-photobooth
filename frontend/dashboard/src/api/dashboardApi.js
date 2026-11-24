@@ -4,6 +4,12 @@ const API_BASE_URL = stripTrailingSlash(import.meta.env.VITE_API_URL || apiUrl()
 const API_ROOT_URL = API_BASE_URL.replace(/\/v1\/?$/, '')
 const TOKEN_KEY = 'angkasa_admin_token'
 
+function apiError(message, status) {
+  const err = new Error(message)
+  err.status = status
+  return err
+}
+
 function getAuthHeader() {
   const token = localStorage.getItem(TOKEN_KEY)
   if (!token) {
@@ -17,14 +23,19 @@ function getAuthHeader() {
 }
 
 async function request(path, options = {}, baseUrl = API_BASE_URL) {
+  const headers = { ...getAuthHeader(), ...(options.headers || {}) }
+  if (options.body instanceof FormData) {
+    delete headers['Content-Type']
+  }
+
   const res = await fetch(`${baseUrl}${path}`, {
     ...options,
-    headers: { ...getAuthHeader(), ...(options.headers || {}) }
+    headers
   })
 
   if (res.status === 401) {
     localStorage.removeItem(TOKEN_KEY)
-    throw new Error('Sesi admin berakhir. Silakan login ulang.')
+    throw apiError('Sesi admin berakhir. Silakan login ulang.', 401)
   }
 
   if (!res.ok) {
@@ -34,13 +45,51 @@ async function request(path, options = {}, baseUrl = API_BASE_URL) {
     } catch {
       body = null
     }
-    throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
+    throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
+  }
+
+  if (res.status === 204) {
+    return null
   }
 
   return await res.json()
 }
 
 export const dashboardApi = {
+  getGoogleLoginUrl() {
+    return `${API_ROOT_URL}/auth/google/redirect`
+  },
+
+  async register({ name, email, password }) {
+    const res = await fetch(`${API_ROOT_URL}/auth/register`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ name, email, password })
+    })
+
+    let body = null
+    try {
+      body = await res.json()
+    } catch {
+      body = null
+    }
+
+    if (!res.ok) {
+      throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
+    }
+
+    const token = body?.data?.token
+    if (!token) {
+      throw new Error('Token registrasi tidak diterima dari server.')
+    }
+
+    localStorage.setItem(TOKEN_KEY, token)
+    return body.data
+  },
+
   async login({ email, password }) {
     const res = await fetch(`${API_ROOT_URL}/auth/login`, {
       method: 'POST',
@@ -59,7 +108,7 @@ export const dashboardApi = {
     }
 
     if (!res.ok) {
-      throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
+      throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
     }
 
     const token = body?.data?.token
@@ -86,7 +135,7 @@ export const dashboardApi = {
       }
     })
     if (!res.ok && res.status !== 401) {
-      throw new Error(`HTTP error! status: ${res.status}`)
+      throw apiError(`HTTP error! status: ${res.status}`, res.status)
     }
   },
 
@@ -106,6 +155,10 @@ export const dashboardApi = {
     return request(`/sessions/${sessionId}`)
   },
 
+  cancelSession(sessionId) {
+    return request(`/admin/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
   getPresets() {
     return request('/presets')
   },
@@ -117,6 +170,62 @@ export const dashboardApi = {
 
   getBoothStatus() {
     return request('/booths/me')
+  },
+
+  getAdminPresets() {
+    return request('/admin/presets?per_page=100', {}, API_ROOT_URL)
+  },
+
+  getAdminPreset(id) {
+    return request(`/admin/presets/${id}`, {}, API_ROOT_URL)
+  },
+
+  createPreset(payload) {
+    return request('/admin/presets', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }, API_ROOT_URL)
+  },
+
+  updatePreset(id, payload) {
+    return request(`/admin/presets/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    }, API_ROOT_URL)
+  },
+
+  duplicatePreset(id) {
+    return request(`/admin/presets/${id}/duplicate`, { method: 'POST' }, API_ROOT_URL)
+  },
+
+  deletePreset(id) {
+    return request(`/admin/presets/${id}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
+  getAdminAssets() {
+    return request('/admin/assets?per_page=100', {}, API_ROOT_URL)
+  },
+
+  uploadAsset(formData) {
+    return request('/admin/assets', { method: 'POST', body: formData }, API_ROOT_URL)
+  },
+
+  updateAsset(id, payload) {
+    return request(`/admin/assets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    }, API_ROOT_URL)
+  },
+
+  deleteAsset(id) {
+    return request(`/admin/assets/${id}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
+  updateSessionPrice(id, amountIdr) {
+    return request(`/admin/sessions/${id}/price`, {
+      method: 'PATCH',
+      body: JSON.stringify({ amount_idr: Number(amountIdr) })
+    }, API_ROOT_URL)
   },
 
   getAdminMe() {
@@ -148,7 +257,7 @@ export const dashboardApi = {
     }
 
     if (!res.ok) {
-      throw new Error(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`)
+      throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
     }
 
     const token = body?.data?.token

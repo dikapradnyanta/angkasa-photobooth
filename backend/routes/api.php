@@ -16,6 +16,7 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\HandoffController;
 use App\Http\Controllers\Booth\BoothController;
 use App\Http\Controllers\Client\ClientDecorationController;
+use App\Http\Controllers\Client\ClientHandoffController;
 use App\Http\Controllers\Client\ClientInvoiceController;
 use App\Http\Controllers\Client\ClientPaymentController;
 use App\Http\Controllers\Client\ClientSessionController;
@@ -60,6 +61,9 @@ Route::get('/health', function () {
 
 // ─── Auth (public) ────────────────────────────────────────────────────────────
 Route::prefix('auth')->middleware('throttle:login')->group(function () {
+    // POST /api/auth/register — registrasi admin booth baru (FR-001)
+    Route::post('/register', [AdminLoginController::class, 'register']);
+
     // POST /api/auth/login — login admin, return Sanctum token
     Route::post('/login', [AdminLoginController::class, 'login']);
 
@@ -83,11 +87,13 @@ Route::prefix('auth')->middleware('throttle:login')->group(function () {
 });
 
 Route::prefix('v1')->group(function () {
-    Route::post('session/{id}', [ContractDashboardController::class, 'syncPhotos'])->middleware('throttle:60,1');
-    Route::get('session/{id}', [ContractDashboardController::class, 'sessionPhotos'])->middleware('throttle:60,1');
+    Route::post('auth/register', [AdminLoginController::class, 'register'])->middleware('throttle:login');
+    Route::post('auth/login', [AdminLoginController::class, 'login'])->middleware('throttle:login');
 });
 
 Route::prefix('v1')->middleware(['auth:sanctum', 'role.admin'])->group(function () {
+    Route::post('session/{id}', [ContractDashboardController::class, 'syncPhotos'])->middleware('throttle:60,1');
+    Route::get('session/{id}', [ContractDashboardController::class, 'sessionPhotos'])->middleware('throttle:60,1');
     Route::middleware('dashboard.cache')->get('dashboard', [ContractDashboardController::class, 'summary']);
     Route::get('sessions', [ContractDashboardController::class, 'sessions']);
     Route::get('sessions/{id}', [ContractDashboardController::class, 'sessionDetail']);
@@ -133,6 +139,8 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
     Route::get('sessions', [SessionController::class, 'index']);
     Route::get('sessions/{id}', [SessionController::class, 'show']);
     Route::patch('sessions/{id}/status', [SessionController::class, 'updateStatus']);
+    Route::patch('sessions/{id}/price', [SessionController::class, 'updatePrice']);
+    Route::post('sessions/{id}/print-retry', [SessionController::class, 'printRetry'])->middleware('idempotency');
     Route::delete('sessions/{id}', [SessionController::class, 'destroy']);
     // Assets management (AB-12 / FR-004)
     Route::post('assets', [AssetController::class, 'store'])->middleware('idempotency');
@@ -171,6 +179,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
     Route::get('invoices', [InvoiceController::class, 'index']);
     Route::get('invoices/{id}', [InvoiceController::class, 'show']);
     Route::post('invoices/{id}/mark-paid', [InvoiceController::class, 'markPaid'])->middleware('idempotency');
+    Route::post('invoices/{id}/refund', [InvoiceController::class, 'refund'])->middleware('idempotency');
     Route::post('invoices/{id}/cancel', [InvoiceController::class, 'cancel'])->middleware('idempotency');
 });
 
@@ -179,11 +188,14 @@ Route::prefix('booth')->middleware(['auth:sanctum', 'role.admin', 'token.ability
     Route::get('/presets', [BoothController::class, 'presets']);
     Route::get('/me', [BoothController::class, 'me']);
     Route::post('/sessions', [BoothController::class, 'storeSession'])->middleware('idempotency');
+    Route::post('/sessions/{session}/release', [BoothController::class, 'releaseSession'])->middleware('idempotency');
 });
 
 // ─── Client Routes (share_token — tanpa login) ────────────────────────────────
 // Diakses pengunjung via QR code. Hanya bisa mengakses sesi miliknya sendiri.
 // 401 jika token tidak ada, 403 jika token tidak valid, 410 jika sesi expired.
+Route::middleware('throttle:client')->post('/client/handoff/exchange', [ClientHandoffController::class, 'exchange']);
+
 Route::middleware(['throttle:client', 'client.token'])->prefix('client')->group(function () {
 
     // GET /api/client/session — info sesi dari share_token

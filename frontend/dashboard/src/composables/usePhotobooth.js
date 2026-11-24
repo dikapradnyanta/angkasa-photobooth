@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { dashboardApi } from '@/api/dashboardApi'
+import { templateSlots } from './useFrameSlots'
 
 export const activeLandingTab = ref('beranda')
 
@@ -14,10 +15,6 @@ export function showToast(message, type = 'success', duration = 3000) {
   setTimeout(() => {
     toast.value.show = false
   }, duration)
-}
-
-export function showFeatureUnavailable() {
-  showToast('fitur ini belum tersedia', 'info')
 }
 
 export const adminAuth = ref({
@@ -99,15 +96,38 @@ export const assetError = ref('')
 
 export function mapAsset(item) {
   const meta = item.meta || {}
+  const type = String(item.type || '').toUpperCase()
+  const id = item.id || item._id
+  const geometry = type === 'FRAME'
+    ? {
+        asset_id: id,
+        url: item.thumbnail_url || item.url || '',
+        layout: item.layout || 'single',
+        canvas: meta.canvas || {
+          layout: item.layout === 'sheet' ? 'full_4r' : 'strip_2x6',
+          orientation: 'portrait',
+          width: item.layout === 'sheet' ? 1200 : 600,
+          height: 1800,
+          duplicate: true,
+          mirror: false,
+          frame_layer: 'background'
+        },
+        slots: Array.isArray(meta.slots) ? meta.slots : templateSlots(4)
+      }
+    : null
+
   return {
-    id: item.id,
+    id,
     name: item.name || '-',
+    type,
     category: item.tags?.[0] || meta.category || '-',
     uses: Number(meta.uses_count ?? 0),
     file: item.url || '',
     thumbnail: item.thumbnail_url || item.url || '',
+    layout: item.layout || 'single',
     active: item.is_active ?? true,
-    icon: meta.icon || 'auto_awesome'
+    icon: meta.icon || 'auto_awesome',
+    geometry
   }
 }
 
@@ -115,13 +135,11 @@ export async function loadAssets() {
   assetState.value = 'loading'
   assetError.value = ''
   try {
-    const res = await dashboardApi.getAssets()
-    const data = res?.data || {}
-    const frames = Array.isArray(data.frames) ? data.frames : []
-    const stickers = Array.isArray(data.stickers) ? data.stickers : []
-    assetFrames.value = frames.map(mapAsset)
-    assetStickers.value = stickers.map(mapAsset)
-    assetState.value = frames.length || stickers.length ? 'normal' : 'empty'
+    const res = await dashboardApi.getAdminAssets()
+    const items = Array.isArray(res?.data) ? res.data : []
+    assetFrames.value = items.filter(item => String(item.type).toUpperCase() === 'FRAME').map(mapAsset)
+    assetStickers.value = items.filter(item => String(item.type).toUpperCase() === 'STICKER').map(mapAsset)
+    assetState.value = assetFrames.value.length || assetStickers.value.length ? 'normal' : 'empty'
   } catch (err) {
     assetFrames.value = []
     assetStickers.value = []
@@ -146,7 +164,6 @@ export async function loadBoothStatus() {
     const hardware = d.hardware || {}
     const camera = hardware.camera || {}
     const printer = hardware.printer || {}
-    const payment = hardware.payment || {}
     kioskStatus.value = {
       boothId: d.booth_id || '-',
       boothName: d.booth_name || '-',
@@ -168,12 +185,6 @@ export async function loadBoothStatus() {
         totalCapacity: printer.total_capacity ?? 0,
         paperPercentage: printer.paper_percentage ?? 0,
         ribbonStatus: printer.ribbon_status || '-'
-      },
-      payment: {
-        status: payment.status || '-',
-        gateway: payment.gateway || '-',
-        pingMs: payment.ping_ms ?? 0,
-        qrisActive: Boolean(payment.qris_active)
       }
     }
     boothState.value = 'normal'

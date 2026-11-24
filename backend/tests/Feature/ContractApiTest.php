@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\AdminUser;
+use App\Models\Session;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
@@ -70,6 +72,23 @@ class ContractApiTest extends TestCase
     }
 
     #[Test]
+    public function dashboard_top_presets_accepts_hydrated_session_rows(): void
+    {
+        Sanctum::actingAs(AdminUser::factory()->create());
+        $this->clearMongoCollections(['photo_sessions', 'presets']);
+
+        Session::factory()->create([
+            'preset_id' => 'preset-top-presets',
+            'created_at' => Carbon::now('Asia/Jakarta')->utc(),
+        ]);
+
+        $this->getJson('/api/v1/dashboard?range=Harian')
+            ->assertOk()
+            ->assertJsonPath('data.top_presets.0.id', 'preset-top-presets')
+            ->assertJsonPath('data.top_presets.0.count', 1);
+    }
+
+    #[Test]
     public function supporting_endpoints_follow_openapi_contract(): void
     {
         Sanctum::actingAs(AdminUser::factory()->create());
@@ -100,10 +119,18 @@ class ContractApiTest extends TestCase
     }
 
     #[Test]
-    public function session_photos_sync_uses_env_driven_public_endpoint(): void
+    public function session_photos_sync_requires_admin_token(): void
     {
+        $this->postJson('/api/v1/session/ANGKASA-TEST', ['photos' => []])
+            ->assertUnauthorized();
+
+        Sanctum::actingAs(AdminUser::factory()->create());
+
         $this->postJson('/api/v1/session/ANGKASA-TEST', [
-            'photos' => [['url' => 'https://example.com/a.jpg']],
+            'photos' => [[
+                'cloudinary_id' => 'sync-photo-1',
+                'url' => 'https://example.com/a.jpg',
+            ]],
             'frameColor' => '#8E8AE0',
         ])
             ->assertOk()

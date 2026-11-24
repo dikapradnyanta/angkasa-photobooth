@@ -55,7 +55,7 @@ return [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
-        'simulate' => env('PAYMENT_SIMULATE', false),
+        'simulate' => env('PAYMENT_SIMULATE', false) && in_array(env('APP_ENV', 'production'), ['local', 'testing'], true),
     ],
 
     /*

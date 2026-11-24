@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\Session;
+use App\Services\AuditLogger;
+use App\Services\PaymentStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,6 +21,7 @@ use Illuminate\Http\Request;
  *   GET    /api/admin/invoices/{id}         — detail invoice lengkap
  *   GET    /api/admin/invoices/by-session/{sessionId} — invoice untuk sesi tertentu
  *   POST   /api/admin/invoices/{id}/mark-paid — tandai manual sebagai PAID (untuk CASH)
+ *   POST   /api/admin/invoices/{id}/refund   — refund invoice yang sudah PAID
  *   POST   /api/admin/invoices/{id}/cancel    — batalkan invoice PENDING
  */
 class InvoiceController extends Controller
@@ -152,7 +155,7 @@ class InvoiceController extends Controller
      * POST /api/admin/invoices/{id}/mark-paid
      * Tandai pembayaran sebagai PAID secara manual (untuk metode CASH).
      */
-    public function markPaid(string $id, Request $request): JsonResponse
+    public function markPaid(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
         $payment = Payment::find($id);
 
@@ -183,22 +186,72 @@ class InvoiceController extends Controller
             ], 422);
         }
 
-        $payment->status = 'PAID';
-        $payment->paid_at = now();
-        $payment->method = $payment->method === 'PENDING' ? 'CASH' : $payment->method;
-        $payment->save();
-
-        // Update sesi terkait
-        $session = Session::find($payment->session_id);
-        if ($session && ! $session->isTerminal()) {
-            $session->status = 'ACTIVE';
-            $session->payment_id = $payment->_id;
-            $session->save();
-        }
+        $payments->markPaid($payment, [
+            'method' => $payment->method === 'PENDING' ? 'CASH' : $payment->method,
+        ]);
 
         return response()->json([
             'data' => $this->formatInvoice($payment),
             'message' => 'Invoice berhasil ditandai sebagai PAID.',
+        ]);
+    }
+
+    /**
+     * POST /api/admin/invoices/{id}/refund
+     * Refund invoice yang sudah PAID.
+     */
+    public function refund(string $id, Request $request, PaymentStateService $payments): JsonResponse
+    {
+        $payment = Payment::find($id);
+
+        if (! $payment) {
+            return response()->json([
+                'error' => [
+                    'code' => 'INVOICE_NOT_FOUND',
+                    'message' => 'Invoice tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        if ($payment->status === 'REFUNDED') {
+            return response()->json([
+                'error' => [
+                    'code' => 'ALREADY_REFUNDED',
+                    'message' => 'Invoice sudah di-refund.',
+                ],
+            ], 409);
+        }
+
+        if (! $payment->isPaid()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_REFUND',
+                    'message' => "Invoice dengan status '{$payment->status}' tidak bisa di-refund.",
+                ],
+            ], 422);
+        }
+
+        if (! $payments->refund($payment)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_REFUND',
+                    'message' => 'Refund gagal diproses.',
+                ],
+            ], 422);
+        }
+
+        AuditLogger::record(
+            $request,
+            'invoice.refund',
+            'Invoice',
+            (string) $payment->_id,
+            ['status' => 'PAID'],
+            ['status' => 'REFUNDED'],
+        );
+
+        return response()->json([
+            'data' => $this->formatInvoice($payment),
+            'message' => 'Invoice berhasil di-refund.',
         ]);
     }
 

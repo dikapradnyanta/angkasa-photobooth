@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Events\SessionStatusChanged;
+use App\Models\Payment;
 use App\Models\Session;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -11,72 +12,80 @@ use Illuminate\Support\Facades\Log;
 /**
  * Command: sessions:expire-stale
  *
- * Tandai sesi PENDING atau ACTIVE yang sudah melampaui batas waktu sebagai EXPIRED.
+ * Tandai sesi dan pembayaran yang sudah melampaui batas waktu sebagai EXPIRED.
  *
  * Kriteria timeout default (dapat di-override via options):
- *   - PENDING  : lebih dari 30 menit sejak created_at
- *   - ACTIVE   : lebih dari 60 menit sejak started_at (atau created_at jika started_at null)
+ *   - PENDING    : 15 menit sejak created_at
+ *   - ACTIVE     : 15 menit sejak started_at (fallback created_at)
+ *   - CAPTURING  : 10 menit sejak phase_started_at (fallback created_at)
+ *   - DECORATING : 15 menit sejak phase_started_at (fallback created_at)
+ *   - Payment    : expired_at atau 15 menit sejak created_at
  *
- * Safety:
- *   - Hanya memproses status PENDING dan ACTIVE
- *   - Dispatch SessionStatusChanged event agar daily_stats ter-update
- *   - Idempoten: sesi yang sudah EXPIRED tidak akan diproses lagi
- *   - Kegagalan per-sesi dicatat di log, job tetap lanjut
- *
- * Schedule: setiap jam (atau lebih sering sesuai kebutuhan)
+ * Schedule: setiap 5 menit.
  */
 class ExpireStaleSessions extends Command
 {
     protected $signature = 'sessions:expire-stale
-        {--pending-ttl=30  : Menit batas waktu sesi PENDING (default: 30)}
-        {--active-ttl=60   : Menit batas waktu sesi ACTIVE (default: 60)}
-        {--dry-run          : Preview saja tanpa benar-benar mengubah status}';
+        {--pending-ttl=15    : Menit batas waktu sesi PENDING (default: 15)}
+        {--active-ttl=15     : Menit batas waktu sesi ACTIVE (default: 15)}
+        {--capturing-ttl=10  : Menit batas waktu sesi CAPTURING (default: 10)}
+        {--decorating-ttl=15 : Menit batas waktu sesi DECORATING (default: 15)}
+        {--payment-ttl=15    : Menit batas waktu payment PENDING (default: 15)}
+        {--dry-run           : Preview saja tanpa benar-benar mengubah status}';
 
-    protected $description = 'Tandai sesi PENDING/ACTIVE yang timeout menjadi EXPIRED.';
+    protected $description = 'Tandai sesi dan payment yang timeout menjadi EXPIRED.';
 
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');
-        $pendingTtl = (int) ($this->option('pending-ttl') ?: 30);
-        $activeTtl = (int) ($this->option('active-ttl') ?: 60);
+        $ttls = [
+            'pending' => (int) ($this->option('pending-ttl') ?: 15),
+            'active' => (int) ($this->option('active-ttl') ?: 15),
+            'capturing' => (int) ($this->option('capturing-ttl') ?: 10),
+            'decorating' => (int) ($this->option('decorating-ttl') ?: 15),
+            'payment' => (int) ($this->option('payment-ttl') ?: 15),
+        ];
 
-        $this->info("[sessions:expire-stale] Mulai. pending-ttl={$pendingTtl}m, active-ttl={$activeTtl}m");
+        $counts = [
+            'pending_expired' => $this->expireSessions('PENDING', $ttls['pending'], $dryRun, 'created_at'),
+            'active_expired' => $this->expireSessions('ACTIVE', $ttls['active'], $dryRun, 'started_at', 'created_at'),
+            'capturing_expired' => $this->expireSessions('CAPTURING', $ttls['capturing'], $dryRun, 'phase_started_at', 'created_at'),
+            'decorating_expired' => $this->expireSessions('DECORATING', $ttls['decorating'], $dryRun, 'phase_started_at', 'created_at'),
+            'payment_expired' => $this->expirePayments($ttls['payment'], $dryRun),
+        ];
 
-        if ($dryRun) {
-            $this->warn('Mode DRY-RUN: tidak ada status yang akan diubah.');
-        }
+        $total = array_sum($counts);
 
-        $pendingExpired = $this->expirePending($pendingTtl, $dryRun);
-        $activeExpired = $this->expireActive($activeTtl, $dryRun);
-
-        $total = $pendingExpired + $activeExpired;
-
-        $this->info("[sessions:expire-stale] Selesai. PENDING expired: {$pendingExpired} | ACTIVE expired: {$activeExpired} | Total: {$total}");
-
-        Log::info('[sessions:expire-stale] Selesai', [
-            'pending_expired' => $pendingExpired,
-            'active_expired' => $activeExpired,
-            'total' => $total,
-            'dry_run' => $dryRun,
-        ]);
+        $this->info('[sessions:expire-stale] Selesai. '.collect($counts)->map(fn (int $count, string $key) => "{$key}: {$count}")->implode(' | ')." | Total: {$total}");
+        Log::info('[sessions:expire-stale] Selesai', $counts + ['total' => $total, 'dry_run' => $dryRun]);
 
         return self::SUCCESS;
     }
 
-    /**
-     * Expire sesi PENDING yang sudah lebih dari $ttlMinutes menit.
-     */
-    private function expirePending(int $ttlMinutes, bool $dryRun): int
-    {
+    private function expireSessions(
+        string $status,
+        int $ttlMinutes,
+        bool $dryRun,
+        string $reference,
+        ?string $fallback = null,
+    ): int {
         $cutoff = Carbon::now()->subMinutes($ttlMinutes);
         $count = 0;
 
-        Session::where('status', 'PENDING')
-            ->where('created_at', '<=', $cutoff)
-            ->chunkById(100, function ($sessions) use ($dryRun, &$count) {
+        Session::where('status', $status)
+            ->where(function ($query) use ($cutoff, $reference, $fallback) {
+                $query->where($reference, '<=', $cutoff);
+
+                if ($fallback) {
+                    $query->orWhere(function ($q) use ($cutoff, $reference, $fallback) {
+                        $q->whereNull($reference)->where($fallback, '<=', $cutoff);
+                    });
+                }
+            })
+            ->chunkById(100, function ($sessions) use ($dryRun, &$count, $status) {
                 foreach ($sessions as $session) {
                     if ($dryRun) {
-                        $this->line("  [DRY-RUN] PENDING → EXPIRED: {$session->_id} (created_at: {$session->created_at})");
+                        $this->line("  [DRY-RUN] {$status} → EXPIRED: {$session->_id}");
                         $count++;
 
                         continue;
@@ -90,8 +99,9 @@ class ExpireStaleSessions extends Command
                         SessionStatusChanged::dispatch($session, $oldStatus, 'EXPIRED');
                         $count++;
                     } catch (\Throwable $e) {
-                        Log::error('[sessions:expire-stale] Gagal expire PENDING', [
+                        Log::error('[sessions:expire-stale] Gagal expire sesi', [
                             'session_id' => (string) $session->_id,
+                            'status' => $status,
                             'error' => $e->getMessage(),
                         ]);
                     }
@@ -101,47 +111,33 @@ class ExpireStaleSessions extends Command
         return $count;
     }
 
-    /**
-     * Expire sesi ACTIVE yang sudah lebih dari $ttlMinutes menit.
-     * Referensi waktu: started_at jika ada, fallback ke created_at.
-     */
-    private function expireActive(int $ttlMinutes, bool $dryRun): int
+    private function expirePayments(int $ttlMinutes, bool $dryRun): int
     {
         $cutoff = Carbon::now()->subMinutes($ttlMinutes);
         $count = 0;
 
-        // Ambil ACTIVE yang started_at sudah lama (atau created_at jika started_at null)
-        Session::where('status', 'ACTIVE')
+        Payment::where('status', 'PENDING')
             ->where(function ($query) use ($cutoff) {
-                $query->where('started_at', '<=', $cutoff)
+                $query->where('expired_at', '<=', now())
                     ->orWhere(function ($q) use ($cutoff) {
-                        $q->whereNull('started_at')
-                            ->where('created_at', '<=', $cutoff);
+                        $q->whereNull('expired_at')->where('created_at', '<=', $cutoff);
                     });
             })
-            ->chunkById(100, function ($sessions) use ($dryRun, &$count) {
-                foreach ($sessions as $session) {
+            ->chunkById(100, function ($payments) use ($dryRun, &$count) {
+                foreach ($payments as $payment) {
                     if ($dryRun) {
-                        $ref = $session->started_at ?? $session->created_at;
-                        $this->line("  [DRY-RUN] ACTIVE → EXPIRED: {$session->_id} (ref: {$ref})");
+                        $this->line("  [DRY-RUN] PAYMENT PENDING → EXPIRED: {$payment->_id}");
                         $count++;
 
                         continue;
                     }
 
-                    try {
-                        $oldStatus = $session->status;
-                        $session->status = 'EXPIRED';
-                        $session->save();
+                    $updated = Payment::query()
+                        ->where('_id', $payment->getKey())
+                        ->where('status', 'PENDING')
+                        ->update(['status' => 'EXPIRED']);
 
-                        SessionStatusChanged::dispatch($session, $oldStatus, 'EXPIRED');
-                        $count++;
-                    } catch (\Throwable $e) {
-                        Log::error('[sessions:expire-stale] Gagal expire ACTIVE', [
-                            'session_id' => (string) $session->_id,
-                            'error' => $e->getMessage(),
-                        ]);
-                    }
+                    $count += $updated;
                 }
             });
 

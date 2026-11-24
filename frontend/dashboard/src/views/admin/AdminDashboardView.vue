@@ -116,7 +116,7 @@
           <div class="text-2xl font-bold text-primary">{{ todaySessions }} Sesi</div>
           <div class="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-600 font-semibold">
             <span class="material-symbols-outlined text-[16px]">check_circle</span>
-            <span>{{ paymentSuccessRate }}% tingkat pembayaran sukses</span>
+            <span>{{ completionRate }}% sesi selesai</span>
           </div>
         </div>
 
@@ -225,10 +225,10 @@
                 {{ kioskStatus.isOnline ? 'Online' : 'Offline' }}
               </span>
             </div>
-            <p class="text-xs text-on-surface-variant mb-6">Status koneksi kamera, printer foto, dan terminal pembayaran.</p>
+            <p class="text-xs text-on-surface-variant mb-6">Status koneksi kamera dan printer foto.</p>
 
             <div v-if="boothState === 'loading'" class="space-y-4">
-              <div v-for="i in 3" :key="i" class="h-16 rounded-2xl bg-surface-container-low animate-pulse"></div>
+              <div v-for="i in 2" :key="i" class="h-16 rounded-2xl bg-surface-container-low animate-pulse"></div>
             </div>
 
             <div v-else-if="boothState === 'error'" class="p-4 rounded-2xl bg-error-container/40 text-center">
@@ -262,17 +262,6 @@
                   </div>
                 </div>
                 <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.printer.status }}</span>
-              </div>
-
-              <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <span class="material-symbols-outlined text-secondary text-[20px]">qr_code_scanner</span>
-                  <div>
-                    <h4 class="text-xs font-bold text-primary">Gateway Pembayaran</h4>
-                    <p class="text-[10px] text-on-surface-variant">{{ kioskStatus.payment.gateway }}</p>
-                  </div>
-                </div>
-                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.payment.status }} ({{ kioskStatus.payment.pingMs }}ms)</span>
               </div>
             </div>
           </div>
@@ -550,15 +539,6 @@
             </button>
           </div>
 
-          <div>
-            <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Alasan Penyesuaian Harga</label>
-            <input
-              v-model="overrideReason"
-              type="text"
-              placeholder="cth: Kompensasi kertas macet / Voucher Event"
-              class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
-            />
-          </div>
         </div>
 
         <div class="mt-6 pt-4 border-t border-surface-container-high/60 flex items-center justify-end gap-3">
@@ -570,9 +550,10 @@
           </button>
           <button
             @click="confirmPriceOverride"
-            class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95"
+            :disabled="isSavingPrice"
+            class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95 disabled:opacity-50"
           >
-            Terapkan Perubahan
+            {{ isSavingPrice ? 'Menyimpan...' : 'Terapkan Perubahan' }}
           </button>
         </div>
       </div>
@@ -591,8 +572,7 @@ import {
   boothError,
   loadBoothStatus,
   formatRupiah,
-  showToast,
-  showFeatureUnavailable
+  showToast
 } from '@/composables/usePhotobooth'
 import { useDashboard } from '@/composables/useDashboard'
 import { dashboardApi } from '@/api/dashboardApi'
@@ -608,7 +588,7 @@ const {
   todayRevenueFmt,
   todaySessions,
   yesterdayDeltaPct,
-  paymentSuccessRate,
+  completionRate,
   chartData,
   maxChartValue,
   peakHour,
@@ -700,12 +680,11 @@ async function processExportReport() {
 const showPriceOverrideModal = ref(false)
 const selectedSessionForOverride = ref(null)
 const newPriceInput = ref(0)
-const overrideReason = ref('')
+const isSavingPrice = ref(false)
 
 function openPriceOverride(session) {
   selectedSessionForOverride.value = session
   newPriceInput.value = session.amount
-  overrideReason.value = ''
   showPriceOverrideModal.value = true
 }
 
@@ -716,8 +695,20 @@ function applyQuickDiscount(multiplier) {
   }
 }
 
-function confirmPriceOverride() {
-  showFeatureUnavailable()
-  showPriceOverrideModal.value = false
+async function confirmPriceOverride() {
+  const session = selectedSessionForOverride.value
+  if (!session) return
+
+  isSavingPrice.value = true
+  try {
+    await dashboardApi.updateSessionPrice(session.rawId || session._id || session.id, newPriceInput.value)
+    await reload()
+    showToast(`Harga sesi ${session.id} berhasil diubah menjadi ${formatRupiah(Number(newPriceInput.value))}.`)
+    showPriceOverrideModal.value = false
+  } catch (err) {
+    showToast(err.message || 'Gagal mengubah harga sesi.', 'error')
+  } finally {
+    isSavingPrice.value = false
+  }
 }
 </script>

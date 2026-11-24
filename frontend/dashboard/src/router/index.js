@@ -5,27 +5,34 @@ import LandingView from '@/views/LandingView.vue'
 import PrivacyView from '@/views/PrivacyView.vue'
 import TermsView from '@/views/TermsView.vue'
 import AdminLoginView from '@/views/admin/AdminLoginView.vue'
+import AdminRegisterView from '@/views/admin/AdminRegisterView.vue'
 import AuthCallbackView from '@/views/admin/AuthCallbackView.vue'
 import AdminDashboardView from '@/views/admin/AdminDashboardView.vue'
 import AdminPresetView from '@/views/admin/AdminPresetView.vue'
 import AdminAsetView from '@/views/admin/AdminAsetView.vue'
 import AdminRiwayatView from '@/views/admin/AdminRiwayatView.vue'
 import AdminPengaturanView from '@/views/admin/AdminPengaturanView.vue'
-import NotFoundView from '@/views/NotFoundView.vue'
+import AuthErrorView from '@/views/AuthErrorView.vue'
+
+const LANDING_SEEN_KEY = 'angkasa_landing_seen'
 
 const routes = [
   { path: '/', name: 'landing', component: LandingView },
+  { path: '/beranda', name: 'landing-home', component: LandingView },
   { path: '/kebijakan-privasi', name: 'privacy', component: PrivacyView },
   { path: '/syarat-ketentuan', name: 'terms', component: TermsView },
+  { path: '/login', redirect: '/admin/login' },
+  { path: '/auth/error', name: 'auth-error', component: AuthErrorView },
   { path: '/admin', redirect: '/admin/ringkasan' },
   { path: '/admin/login', name: 'admin-login', component: AdminLoginView },
+  { path: '/admin/daftar', name: 'admin-register', component: AdminRegisterView },
   { path: '/auth/callback', name: 'auth-callback', component: AuthCallbackView },
   { path: '/admin/ringkasan', name: 'admin-dashboard', component: AdminDashboardView },
   { path: '/admin/preset', name: 'admin-preset', component: AdminPresetView },
   { path: '/admin/aset', name: 'admin-aset', component: AdminAsetView },
   { path: '/admin/riwayat', name: 'admin-riwayat', component: AdminRiwayatView },
   { path: '/admin/pengaturan', name: 'admin-pengaturan', component: AdminPengaturanView },
-  { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView }
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: AuthErrorView, props: { code: '404' } }
 ]
 
 const router = createRouter({
@@ -42,35 +49,59 @@ const router = createRouter({
   }
 })
 
-const publicRouteNames = new Set(['landing', 'privacy', 'terms', 'admin-login', 'auth-callback'])
+const publicRouteNames = new Set([
+  'landing',
+  'landing-home',
+  'privacy',
+  'terms',
+  'admin-login',
+  'admin-register',
+  'auth-callback',
+  'auth-error'
+])
 
-function isAdminPath(path) {
-  return path === '/admin' || path.startsWith('/admin/')
-}
-
-router.beforeEach((to, from, next) => {
-  const isPublic = Boolean(to.name && publicRouteNames.has(to.name))
-
-  if (!isPublic && !adminAuth.value.isAuthenticated) {
-    return next({ name: 'admin-login', query: { redirect: to.fullPath } })
-  }
-
-  if (to.name === 'admin-login' && adminAuth.value.isAuthenticated) {
-    return next({ name: 'admin-dashboard' })
-  }
-
-  if (to.name === 'not-found') {
+router.beforeEach(async (to, from, next) => {
+  if (to.name === 'landing') {
+    if (localStorage.getItem(LANDING_SEEN_KEY)) {
+      return next({ name: 'admin-dashboard' })
+    }
+    localStorage.setItem(LANDING_SEEN_KEY, '1')
     return next()
   }
 
-  if (isAdminPath(to.path) && !adminAuth.value.profileLoaded) {
-    fetchAdminProfile().catch(() => {
+  if (to.name === 'not-found' || to.name === 'auth-error') {
+    return next()
+  }
+
+  const isPublic = Boolean(to.name && publicRouteNames.has(to.name))
+
+  if (to.name === 'admin-login') {
+    if (adminAuth.value.isAuthenticated) {
+      return next({ name: 'admin-dashboard' })
+    }
+    return next()
+  }
+
+  if (isPublic) {
+    return next()
+  }
+
+  if (!adminAuth.value.isAuthenticated) {
+    return next({ name: 'admin-login', query: { redirect: to.fullPath } })
+  }
+
+  if (!adminAuth.value.profileLoaded) {
+    try {
+      await fetchAdminProfile()
+      return next()
+    } catch {
       clearAdminProfile()
       localStorage.removeItem('angkasa_admin_token')
-      router.replace({ name: 'admin-login', query: { redirect: to.fullPath } })
-    })
+      return next({ name: 'admin-login', query: { redirect: to.fullPath } })
+    }
   }
-  next()
+
+  return next()
 })
 
 export default router

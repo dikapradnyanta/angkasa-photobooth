@@ -11,11 +11,10 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// ─── AB-26: Expire sesi stale (PENDING/ACTIVE timeout) ────────────────────────
-// Jalankan setiap jam — tandai sesi yang timeout menjadi EXPIRED.
-// PENDING > 30 menit, ACTIVE > 60 menit.
+// ─── AB-26: Expire sesi & payment stale ───────────────────────────────────────
+// Jalankan tiap 5 menit agar kiosk tidak terkunci oleh sesi/payment mati.
 Schedule::command(ExpireStaleSessions::class)
-    ->hourly()
+    ->everyFiveMinutes()
     ->withoutOverlapping()
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/expire-stale-sessions.log'));

@@ -57,6 +57,15 @@ class EnsureClientToken
             ], Response::HTTP_FORBIDDEN);
         }
 
+        if ($session->share_link_expires_at && $session->share_link_expires_at->isPast()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'SHARE_LINK_EXPIRED',
+                    'message' => 'Tautan sesi sudah kedaluwarsa.',
+                ],
+            ], Response::HTTP_GONE);
+        }
+
         // Cek apakah sesi masih bisa diakses oleh client.
         // Terminal states (DONE, EXPIRED, CANCELLED) → 410 Gone
         // PENDING → sesi belum dimulai, belum bisa diakses client

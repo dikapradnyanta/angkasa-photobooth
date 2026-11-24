@@ -3,6 +3,8 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\AdminUser;
+use App\Models\Asset;
+use App\Models\Preset;
 use App\Models\Session;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Group;
@@ -47,6 +49,7 @@ class ClientHandoffFlowTest extends TestCase
 
         $token = $exchange->json('data.token');
 
+        // Jangan dihapus: tanpa reset guard, token booth tidak dipakai dan request jadi 403.
         auth()->forgetGuards();
 
         $this->withToken($token)
@@ -68,11 +71,64 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function booth_presets_resolve_frame_layout_from_active_frame(): void
+    {
+        $admin = AdminUser::factory()->create([
+            'password' => Hash::make('password'),
+        ]);
+
+        $login = $this->postJson('/api/auth/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertOk();
+
+        $handoff = $this->withToken($login->json('data.token'))
+            ->postJson('/api/admin/auth/handoff', [
+                'audience' => 'booth',
+                'state' => 'state-frame-layout',
+            ])->assertCreated();
+
+        $exchange = $this->withHeaders(['Origin' => config('app.booth_url')])
+            ->postJson('/api/auth/handoff/exchange', [
+                'code' => $handoff->json('data.code'),
+                'state' => 'state-frame-layout',
+                'audience' => 'booth',
+            ])->assertOk();
+
+        $frame = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $admin->_id,
+            'layout' => 'sheet',
+        ]);
+
+        Preset::factory()->create([
+            'is_active' => true,
+            'layout' => ['active_frame_ids' => [(string) $frame->_id]],
+        ]);
+
+        Preset::factory()->create([
+            'is_active' => true,
+            'layout' => [],
+        ]);
+
+        // Jangan dihapus: tanpa reset guard, token booth tidak dipakai dan request jadi 403.
+        auth()->forgetGuards();
+
+        $response = $this->withToken($exchange->json('data.token'))
+            ->getJson('/api/booth/presets')
+            ->assertOk();
+
+        $layouts = array_column($response->json('data'), 'frame_layout');
+
+        $this->assertContains('sheet', $layouts);
+        $this->assertContains('single', $layouts);
+    }
+
+    #[Test]
     public function client_can_charge_and_confirm_payment_with_share_token(): void
     {
         config(['services.midtrans.simulate' => true]);
 
-        $session = Session::factory()->active()->create([
+        $session = Session::factory()->decorating()->create([
             'amount_idr' => 50000,
             'share_token' => 'client-token-1234567890abcdef',
         ]);
@@ -113,7 +169,10 @@ class ClientHandoffFlowTest extends TestCase
 
         $this->withHeaders($headers)
             ->patchJson('/api/client/session/photos', [
-                'photos' => ['data:image/jpeg;base64,AAA'],
+                'photos' => [[
+                    'cloudinary_id' => 'session-photo-1',
+                    'url' => 'https://res.cloudinary.com/demo/image/upload/session-photo-1.jpg',
+                ]],
                 'themeId' => 'T01',
                 'frameColor' => '#ffffff',
             ])
@@ -131,5 +190,98 @@ class ClientHandoffFlowTest extends TestCase
         $this->assertSame('DECORATING', $session->status);
         $this->assertCount(1, $session->photos);
         $this->assertSame(['stickers' => ['✨']], $session->decoration_data);
+    }
+
+    #[Test]
+    public function client_session_can_store_data_url_photos_from_kiosk(): void
+    {
+        $session = Session::factory()->active()->create([
+            'share_token' => 'client-token-data-url-123456',
+        ]);
+
+        $dataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [$dataUrl],
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Foto berhasil disimpan ke sesi.');
+
+        $session->refresh();
+        $this->assertCount(1, $session->photos);
+        $this->assertSame($dataUrl, $session->photos[0]['url']);
+        $this->assertStringStartsWith('local-', $session->photos[0]['cloudinary_id']);
+    }
+
+    #[Test]
+    public function client_session_rejects_photos_exceeding_preset_snapshot(): void
+    {
+        $session = Session::factory()->active()->create([
+            'preset_snapshot' => ['photo_count' => 1, 'layout' => []],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [
+                    ['cloudinary_id' => 'photo-1', 'url' => 'https://example.com/1.jpg'],
+                    ['cloudinary_id' => 'photo-2', 'url' => 'https://example.com/2.jpg'],
+                ],
+            ])
+            ->assertStatus(422);
+    }
+
+    #[Test]
+    public function client_session_rejects_duplicate_cloudinary_ids(): void
+    {
+        $session = Session::factory()->active()->create([
+            'preset_snapshot' => ['photo_count' => 4, 'layout' => []],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [
+                    ['cloudinary_id' => 'photo-same', 'url' => 'https://example.com/1.jpg'],
+                    ['cloudinary_id' => 'photo-same', 'url' => 'https://example.com/2.jpg'],
+                ],
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'DUPLICATE_PHOTO');
+    }
+
+    #[Test]
+    public function qr_handoff_token_can_be_exchanged_once_for_client_token(): void
+    {
+        $session = Session::factory()->active()->create([
+            'handoff_token' => 'handoff-token-1234567890abcdef',
+            'handoff_expires_at' => now()->addMinutes(5),
+        ]);
+
+        $this->postJson('/api/client/handoff/exchange', [
+            'handoff_token' => 'handoff-token-1234567890abcdef',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.client_token', $session->share_token);
+
+        $this->postJson('/api/client/handoff/exchange', [
+            'handoff_token' => 'handoff-token-1234567890abcdef',
+        ])
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'HANDOFF_INVALID');
+    }
+
+    #[Test]
+    public function expired_handoff_token_is_rejected(): void
+    {
+        Session::factory()->active()->create([
+            'handoff_token' => 'handoff-expired-1234567890',
+            'handoff_expires_at' => now()->subMinute(),
+        ]);
+
+        $this->postJson('/api/client/handoff/exchange', [
+            'handoff_token' => 'handoff-expired-1234567890',
+        ])
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'HANDOFF_INVALID');
     }
 }

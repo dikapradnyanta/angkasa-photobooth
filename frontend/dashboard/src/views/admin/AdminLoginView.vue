@@ -103,9 +103,19 @@
         <span>{{ isGoogleLoading ? 'Menghubungkan Akun Google...' : 'Masuk dengan Google (OAuth 2.0)' }}</span>
       </button>
 
+      <!-- Register Link -->
+      <div class="text-center mt-5">
+        <p class="text-xs text-on-surface-variant">
+          Belum punya akun booth?
+          <router-link to="/admin/daftar" class="text-secondary font-bold hover:underline ml-1">
+            Daftar Operator
+          </router-link>
+        </p>
+      </div>
+
       <!-- Back Link -->
-      <div class="text-center mt-8 pt-6 border-t border-surface-container-high/60">
-        <router-link to="/" class="inline-flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary transition-colors">
+      <div class="text-center mt-6 pt-5 border-t border-surface-container-high/60">
+        <router-link to="/beranda" class="inline-flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary transition-colors">
           <span class="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Kembali ke Beranda Publik</span>
         </router-link>
@@ -129,7 +139,14 @@ const rememberMe = ref(true)
 const isLoading = ref(false)
 const isGoogleLoading = ref(false)
 
-if (route.query.error === 'google_callback_failed') {
+if (route.query.error === 'google_cancelled') {
+  showToast('Login Google dibatalkan.', 'info')
+} else if (route.query.error === 'account_inactive') {
+  showToast('Akun admin Anda dinonaktifkan. Hubungi pengelola sistem.', 'error')
+} else if (route.query.error === 'not_authorized') {
+  const emailQuery = route.query.email ? ` (${route.query.email})` : ''
+  showToast(`Akun Google${emailQuery} tidak terdaftar sebagai admin.`, 'error')
+} else if (route.query.error === 'google_callback_failed') {
   showToast('Login Google gagal. Silakan coba lagi.', 'error')
 }
 
@@ -162,6 +179,10 @@ async function handleLogin() {
     showToast(adminAuth.value.user?.name ? `Selamat datang kembali, ${adminAuth.value.user.name}!` : 'Login berhasil.')
     router.push(safeRedirect())
   } catch (err) {
+    if (err.status === 429 || err.status >= 500) {
+      router.push({ name: 'auth-error', query: { code: String(err.status), message: err.message } })
+      return
+    }
     showToast(err.message || 'Login gagal. Silakan coba lagi.', 'error')
   } finally {
     isLoading.value = false
@@ -169,6 +190,7 @@ async function handleLogin() {
 }
 
 function handleGoogleLogin() {
-  showToast('Login Google belum tersedia. Gunakan email dan password admin.', 'info')
+  isGoogleLoading.value = true
+  window.location.href = dashboardApi.getGoogleLoginUrl()
 }
 </script>

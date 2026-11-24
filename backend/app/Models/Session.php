@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Database\Factories\SessionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Log;
 use MongoDB\Laravel\Eloquent\Model as MongoModel;
 
 /**
@@ -19,14 +20,23 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property int $session_number Nomor urut sesi (dari Counter, Int64)
  * @property string $kiosk_id Referensi ke kiosks._id
  * @property string $preset_id Referensi ke presets._id
+ * @property array $preset_snapshot Salinan preset saat sesi dibuat
  * @property string $share_token Token unik 32 char untuk akses client
+ * @property string $share_token Token unik 32 char untuk akses client/unduh
+ * @property string|null $handoff_token Token QR sekali pakai untuk ponsel (TTL 5 menit)
+ * @property Carbon|null $handoff_expires_at Masa berlaku handoff token
+ * @property Carbon|null $handoff_used_at Waktu handoff token ditukar
+ * @property Carbon|null $booth_release_pending_at Penanda sesi baru yang wajib dilepas via kasir
+ * @property Carbon|null $booth_released_at Waktu bilik dilepas untuk antrean berikutnya
  * @property string $status PENDING|ACTIVE|CAPTURING|DECORATING|DONE|EXPIRED|CANCELLED
  * @property int $amount_idr Harga sesi dalam rupiah (Int64, dari preset)
+ * @property int $print_retry_count Jumlah cetak ulang yang tercatat
  * @property array $photos Embedded: [{cloudinary_id, url, thumbnail_url, taken_at}]
  * @property array $decoration_data Embedded: [{type, asset_id, x, y, scale, rotation, ...}]
  * @property string|null $final_image_url URL foto final setelah merge dengan dekorasi
  * @property string|null $payment_id Referensi ke payments._id
  * @property Carbon|null $started_at Waktu sesi mulai aktif (UTC)
+ * @property Carbon|null $phase_started_at Waktu masuk status saat ini (UTC)
  * @property Carbon|null $completed_at Waktu sesi selesai (UTC)
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -38,26 +48,37 @@ class Session extends MongoModel
 
     protected $connection = 'mongodb';
 
+    protected $table = 'photo_sessions';
+
     protected $collection = 'photo_sessions';
 
     protected $fillable = [
         'session_number',
         'kiosk_id',
         'preset_id',
+        'preset_snapshot',
         'share_token',
+        'handoff_token',
+        'handoff_expires_at',
+        'handoff_used_at',
+        'booth_release_pending_at',
+        'booth_released_at',
         'status',
         'amount_idr',
+        'print_retry_count',
         'photos',
         'decoration_data',
         'final_image_url',
         'payment_id',
         'started_at',
+        'phase_started_at',
         'completed_at',
         'share_link_expires_at',  // TTL tautan unduh foto (default 24 jam dari completed_at)
     ];
 
     protected $attributes = [
         'status' => 'PENDING',
+        'print_retry_count' => 0,
         'photos' => [],
         'decoration_data' => [],
     ];
@@ -67,11 +88,18 @@ class Session extends MongoModel
         return [
             'session_number' => 'integer',
             'amount_idr' => 'integer',   // Int64 rupiah
+            'print_retry_count' => 'integer',
             'photos' => 'array',
             'decoration_data' => 'array',
+            'preset_snapshot' => 'array',
             'started_at' => 'datetime',
+            'phase_started_at' => 'datetime',
             'completed_at' => 'datetime',
             'share_link_expires_at' => 'datetime',
+            'handoff_expires_at' => 'datetime',
+            'handoff_used_at' => 'datetime',
+            'booth_release_pending_at' => 'datetime',
+            'booth_released_at' => 'datetime',
         ];
     }
 
@@ -103,11 +131,87 @@ class Session extends MongoModel
         return $query->where('share_token', $token);
     }
 
+    /** Scope: cari sesi berdasarkan handoff token QR. */
+    public function scopeByHandoffToken($query, string $token)
+    {
+        return $query->where('handoff_token', $token);
+    }
+
+    /** @return array<string, mixed> */
+    public static function presetSnapshot(Preset $preset, ?string $adminUserId = null, ?string $selectedFrameId = null): array
+    {
+        $layout = $preset->layout ?? [];
+        $photoCount = (int) $preset->photo_count;
+        $frameIds = array_values(array_unique(array_filter(array_map('strval', array_merge(
+            (array) ($layout['active_frame_ids'] ?? []),
+            isset($layout['frame_asset_id']) ? [(string) $layout['frame_asset_id']] : []
+        )))));
+        $frameOptions = [];
+
+        if ($frameIds) {
+            $ownerId = (string) ($adminUserId ?? $preset->admin_user_id ?? '');
+            $frames = Asset::query()
+                ->where('admin_user_id', $ownerId)
+                ->where('type', 'FRAME')
+                ->where('is_active', true)
+                ->whereIn('_id', $frameIds)
+                ->get()
+                ->sortBy(fn (Asset $asset): int => (int) array_search((string) $asset->_id, $frameIds, true))
+                ->values();
+
+            foreach ($frames as $frame) {
+                $framePhotoCount = $frame->framePhotoCount();
+
+                if ($framePhotoCount !== null && $framePhotoCount !== $photoCount) {
+                    continue;
+                }
+
+                $geometry = $frame->frameGeometry($photoCount);
+                $geometry['name'] = $frame->name;
+                $frameOptions[] = $geometry;
+            }
+        }
+
+        $selectedIndex = 0;
+
+        if ($selectedFrameId) {
+            $index = array_search((string) $selectedFrameId, array_column($frameOptions, 'asset_id'), true);
+            $selectedIndex = $index === false ? 0 : $index;
+        }
+
+        $stickers = $adminUserId
+            ? Asset::query()
+                ->where('admin_user_id', $adminUserId)
+                ->where('type', 'STICKER')
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get()
+            : collect();
+
+        return [
+            'preset_id' => (string) $preset->getKey(),
+            'name' => $preset->name,
+            'price_idr' => (int) $preset->price_idr,
+            'photo_count' => $photoCount,
+            'duration_sec' => (int) $preset->duration_sec,
+            'layout' => $layout,
+            'allowed_filters' => $preset->allowed_filters ?? [],
+            'selected_frame_id' => $frameOptions[$selectedIndex]['asset_id'] ?? null,
+            'frame_geometry' => $frameOptions[$selectedIndex] ?? null,
+            'frame_options' => array_values($frameOptions),
+            'stickers' => Asset::resolveStickerAssets($stickers, $preset),
+        ];
+    }
+
     /** Scope: sesi yang sedang aktif di kiosk tertentu */
     public function scopeActiveForKiosk($query, string $kioskId)
     {
         return $query->where('kiosk_id', $kioskId)
-            ->whereIn('status', ['ACTIVE', 'CAPTURING', 'DECORATING']);
+            ->where(function ($query) {
+                $query->whereIn('status', ['ACTIVE', 'CAPTURING', 'DECORATING'])
+                    ->orWhereNotNull('booth_release_pending_at');
+            })
+            ->whereNull('booth_released_at');
     }
 
     /** Apakah sesi masih bisa diakses client? */
@@ -151,6 +255,7 @@ class Session extends MongoModel
         }
 
         $this->status = $newStatus;
+        $this->phase_started_at = now();
 
         // Set timestamp otomatis berdasarkan status baru
         match ($newStatus) {
@@ -159,6 +264,7 @@ class Session extends MongoModel
                 $this->completed_at = now();
                 $this->activateShareLink(); // aktifkan tautan unduh 24 jam
             })(),
+            'CANCELLED', 'EXPIRED' => $this->booth_released_at = now(),
             default => null,
         };
     }
@@ -174,6 +280,12 @@ class Session extends MongoModel
         $targetIndex = array_search($target, $flow, true);
 
         if ($currentIndex === false || $targetIndex === false || $targetIndex <= $currentIndex) {
+            Log::warning('Session advanceTo skipped', [
+                'session_id' => (string) $this->getKey(),
+                'from' => $this->status,
+                'target' => $target,
+            ]);
+
             return;
         }
 
@@ -182,6 +294,12 @@ class Session extends MongoModel
 
             if ($this->canTransitionTo($nextStatus)) {
                 $this->transitionTo($nextStatus);
+            } else {
+                Log::warning('Session advanceTo illegal transition', [
+                    'session_id' => (string) $this->getKey(),
+                    'from' => $this->status,
+                    'to' => $nextStatus,
+                ]);
             }
         }
     }

@@ -24,10 +24,14 @@ const route = useRoute()
 const router = useRouter()
 const hasError = ref(false)
 
-function fail() {
+function fail(error) {
   hasError.value = true
   clearAdminProfile()
   localStorage.removeItem('angkasa_admin_token')
+  if (error?.status === 429 || error?.status >= 500) {
+    router.replace({ name: 'auth-error', query: { code: String(error.status), message: error.message } })
+    return
+  }
   router.replace({ name: 'admin-login', query: { error: 'google_callback_failed' } })
 }
 
@@ -54,7 +58,7 @@ onMounted(async () => {
     await dashboardApi.exchangeHandoff({ code, state, audience: 'dashboard' })
   } catch (error) {
     console.warn('Failed to exchange handoff code:', error)
-    fail()
+    fail(error)
     return
   }
 
@@ -65,8 +69,8 @@ onMounted(async () => {
     await fetchAdminProfile()
     showToast('Login Google berhasil.')
     router.replace(safeRedirect())
-  } catch {
-    fail()
+  } catch (error) {
+    fail(error)
   }
 })
 </script>

@@ -12,11 +12,53 @@ use Illuminate\Validation\ValidationException;
 /**
  * Controller untuk autentikasi admin AngkasaBooth.
  *
- * POST /api/auth/login  — login, return Sanctum token
- * POST /api/admin/logout — logout, revoke token aktif
+ * POST /api/auth/register — registrasi admin booth baru
+ * POST /api/auth/login    — login, return Sanctum token
+ * POST /api/admin/logout  — logout, revoke token aktif
  */
 class AdminLoginController extends Controller
 {
+    /**
+     * Registrasi admin booth baru.
+     *
+     * POST /api/auth/register (FR-001)
+     */
+    public function register(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150', 'unique:admin_users,email'],
+            'password' => ['required', 'string', 'min:6'],
+        ]);
+
+        $admin = AdminUser::create([
+            'name' => $validated['name'],
+            'email' => strtolower($validated['email']),
+            'password' => Hash::make($validated['password']),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $token = $admin->createToken(
+            name: 'admin-token',
+            abilities: [$admin->role],
+        )->plainTextToken;
+
+        return response()->json([
+            'data' => [
+                'token' => $token,
+                'token_type' => 'Bearer',
+                'admin' => [
+                    'id' => $admin->_id,
+                    'name' => $admin->name,
+                    'email' => $admin->email,
+                    'role' => $admin->role,
+                ],
+            ],
+            'message' => 'Registrasi admin berhasil.',
+        ], 201);
+    }
+
     /**
      * Login admin dan kembalikan Sanctum access token.
      *
