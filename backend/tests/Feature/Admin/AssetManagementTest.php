@@ -135,6 +135,36 @@ class AssetManagementTest extends TestCase
     }
 
     #[Test]
+    public function booth_presets_hide_frames_with_different_photo_count(): void
+    {
+        $threePose = $this->makeAsset($this->admin, [
+            'name' => 'Frame 3 Pose',
+            'layout' => 'single',
+            'meta' => ['slots' => Asset::defaultFrameSlots(3, 'strip_2x6')],
+        ]);
+        $fourPose = $this->makeAsset($this->admin, [
+            'name' => 'Frame 4 Pose',
+            'layout' => 'single',
+            'meta' => ['slots' => Asset::defaultFrameSlots(4, 'strip_2x6')],
+        ]);
+
+        Preset::factory()->create([
+            'is_active' => true,
+            'photo_count' => 3,
+            'layout' => ['active_frame_ids' => [(string) $threePose->_id, (string) $fourPose->_id]],
+        ]);
+
+        auth()->forgetGuards();
+        Sanctum::actingAs($this->admin, ['booth']);
+
+        $this->getJson('/api/booth/presets')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.0.frames')
+            ->assertJsonPath('data.0.frames.0.asset_id', (string) $threePose->_id)
+            ->assertJsonMissing(['name' => 'Frame 4 Pose']);
+    }
+
+    #[Test]
     public function booth_presets_resolve_exclusive_stickers_with_preset_ids_first(): void
     {
         $presetSticker = $this->makeAsset($this->admin, [

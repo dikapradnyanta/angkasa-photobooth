@@ -240,6 +240,34 @@ class SessionManagementTest extends TestCase
     }
 
     #[Test]
+    public function booth_store_rejects_frame_with_different_photo_count(): void
+    {
+        $threePose = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'meta' => ['slots' => Asset::defaultFrameSlots(3, 'strip_2x6')],
+        ]);
+        $fourPose = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'meta' => ['slots' => Asset::defaultFrameSlots(4, 'strip_2x6')],
+        ]);
+        $preset = Preset::factory()->create([
+            'is_active' => true,
+            'photo_count' => 3,
+            'layout' => ['active_frame_ids' => [(string) $threePose->_id, (string) $fourPose->_id]],
+        ]);
+
+        auth()->forgetGuards();
+        Sanctum::actingAs($this->admin, ['booth']);
+
+        $this->postJson('/api/booth/sessions', [
+            'preset_id' => (string) $preset->_id,
+            'frame_id' => (string) $fourPose->_id,
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'FRAME_NOT_IN_PRESET');
+    }
+
+    #[Test]
     public function store_returns_404_when_kiosk_not_found(): void
     {
         $response = $this->postJson('/api/admin/sessions', [

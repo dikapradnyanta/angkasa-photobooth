@@ -47,7 +47,7 @@ class BoothController extends Controller
                 $frameOptions = [];
 
                 foreach ($frameIds as $frameId) {
-                    if (! isset($frames[$frameId])) {
+                    if (! isset($frames[$frameId]) || ! $this->frameMatchesPhotoCount($frames[$frameId], $photoCount)) {
                         continue;
                     }
 
@@ -116,8 +116,9 @@ class BoothController extends Controller
 
         $selectedFrameId = $validated['frame_id'] ?? null;
         $frameIds = array_map('strval', (array) ($preset->layout['active_frame_ids'] ?? []));
+        $compatibleFrameIds = $this->compatibleFrameIds($frameIds, (int) $preset->photo_count);
 
-        if ($selectedFrameId && ! in_array((string) $selectedFrameId, $frameIds, true)) {
+        if ($selectedFrameId && ! in_array((string) $selectedFrameId, $compatibleFrameIds, true)) {
             return response()->json([
                 'error' => ['code' => 'FRAME_NOT_IN_PRESET', 'message' => 'Frame tidak tersedia untuk preset ini.'],
             ], 422);
@@ -164,5 +165,33 @@ class BoothController extends Controller
                 'handoff_url' => '/editor?handoff_token='.$session->handoff_token,
             ],
         ], 201);
+    }
+
+    /**
+     * @param  array<int, string>  $frameIds
+     * @return array<int, string>
+     */
+    private function compatibleFrameIds(array $frameIds, int $photoCount): array
+    {
+        if (! $frameIds) {
+            return [];
+        }
+
+        return Asset::query()
+            ->whereIn('_id', $frameIds)
+            ->where('type', 'FRAME')
+            ->where('is_active', true)
+            ->get()
+            ->filter(fn (Asset $frame): bool => $this->frameMatchesPhotoCount($frame, $photoCount))
+            ->map(fn (Asset $frame): string => (string) $frame->_id)
+            ->values()
+            ->all();
+    }
+
+    private function frameMatchesPhotoCount(Asset $frame, int $photoCount): bool
+    {
+        $framePhotoCount = $frame->framePhotoCount();
+
+        return $framePhotoCount === null || $framePhotoCount === $photoCount;
     }
 }

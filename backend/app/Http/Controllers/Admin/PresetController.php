@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Asset;
 use App\Models\Preset;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
@@ -79,6 +80,11 @@ class PresetController extends Controller
             $validated['slug'] = $this->generateUniqueSlug($validated['name']);
         }
 
+        $validated['layout'] = $this->sanitizeFrameIds(
+            $validated['layout'] ?? [],
+            (int) $validated['photo_count']
+        );
+
         $preset = Preset::create($validated);
 
         AuditLogger::record($request, 'preset.create', 'Preset', (string) $preset->_id, [], $this->auditSnapshot($preset));
@@ -125,6 +131,13 @@ class PresetController extends Controller
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
         ]);
+
+        if (array_key_exists('layout', $validated) || array_key_exists('photo_count', $validated)) {
+            $validated['layout'] = $this->sanitizeFrameIds(
+                $validated['layout'] ?? ($preset->layout ?? []),
+                (int) ($validated['photo_count'] ?? $preset->photo_count)
+            );
+        }
 
         $before = $this->auditSnapshot($preset);
 
@@ -240,6 +253,36 @@ class PresetController extends Controller
                 'message' => 'Preset tidak ditemukan.',
             ],
         ], 404);
+    }
+
+    /**
+     * @param  array<string, mixed>  $layout
+     * @return array<string, mixed>
+     */
+    private function sanitizeFrameIds(array $layout, int $photoCount): array
+    {
+        if (! isset($layout['active_frame_ids']) || ! is_array($layout['active_frame_ids'])) {
+            return $layout;
+        }
+
+        $frameIds = array_values(array_unique(array_map('strval', $layout['active_frame_ids'])));
+        $frames = Asset::query()
+            ->whereIn('_id', $frameIds)
+            ->where('type', 'FRAME')
+            ->get()
+            ->keyBy(fn (Asset $asset): string => (string) $asset->_id);
+
+        $layout['active_frame_ids'] = array_values(array_filter(
+            $frameIds,
+            function (string $frameId) use ($frames, $photoCount): bool {
+                $frame = $frames->get($frameId);
+                $framePhotoCount = $frame?->framePhotoCount();
+
+                return $frame !== null && ($framePhotoCount === null || $framePhotoCount === $photoCount);
+            }
+        ));
+
+        return $layout;
     }
 
     private function generateUniqueSlug(string $name): string

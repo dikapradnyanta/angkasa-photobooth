@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\AdminUser;
+use App\Models\Asset;
 use App\Models\Preset;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -288,6 +289,30 @@ class PresetManagementTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonPath('data.name', 'Updated Name')
             ->assertJsonPath('data.price_idr', 50000);
+    }
+
+    #[Test]
+    public function update_preset_removes_frames_that_do_not_match_photo_count(): void
+    {
+        $threePose = Asset::factory()->ofType('FRAME')->create([
+            'meta' => ['slots' => Asset::defaultFrameSlots(3, 'strip_2x6')],
+        ]);
+        $fourPose = Asset::factory()->ofType('FRAME')->create([
+            'meta' => ['slots' => Asset::defaultFrameSlots(4, 'strip_2x6')],
+        ]);
+        $preset = Preset::factory()->create([
+            'photo_count' => 4,
+            'layout' => ['active_frame_ids' => [(string) $threePose->_id, (string) $fourPose->_id]],
+        ]);
+
+        $response = $this->putJson("/api/admin/presets/{$preset->_id}", [
+            'photo_count' => 3,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.photo_count', 3)
+            ->assertJsonCount(1, 'data.layout.active_frame_ids')
+            ->assertJsonPath('data.layout.active_frame_ids.0', (string) $threePose->_id);
     }
 
     #[Test]

@@ -212,7 +212,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
 import FramePreview from '@shared/components/FramePreview.vue'
 import { showToast, formatRupiah, assetFrames, loadAssets } from '@/composables/usePhotobooth'
@@ -225,8 +225,6 @@ onMounted(async () => {
     await loadAssets()
   }
 })
-
-const activeAssetFrames = computed(() => assetFrames.value.filter(frame => frame.active))
 
 async function loadPresets() {
   try {
@@ -261,6 +259,21 @@ const presetForm = ref({
   prints: 2,
   is_active: true,
   frameIds: []
+})
+
+function framePhotoCount(frame) {
+  const slots = frame.geometry?.slots
+  return Array.isArray(slots) && slots.length ? slots.length / 2 : 4
+}
+
+const activeAssetFrames = computed(() => assetFrames.value.filter(
+  frame => frame.active && framePhotoCount(frame) === Number(presetForm.value.photo_count)
+))
+
+watch(() => presetForm.value.photo_count, () => {
+  presetForm.value.frameIds = presetForm.value.frameIds.filter(
+    id => activeAssetFrames.value.some(frame => frame.id === id)
+  )
 })
 
 const previewFrame = computed(() => activeAssetFrames.value.find(frame => presetForm.value.frameIds?.includes(frame.id)) || null)
@@ -304,6 +317,9 @@ async function openEdit(item) {
       is_active: raw.is_active ?? item.active,
       frameIds: (editingLayout.active_frame_ids || []).map(String)
     }
+    presetForm.value.frameIds = presetForm.value.frameIds.filter(
+      id => activeAssetFrames.value.some(frame => frame.id === id)
+    )
     showModal.value = true
   } catch (err) {
     showToast(err.message || 'Gagal memuat preset.', 'error')
