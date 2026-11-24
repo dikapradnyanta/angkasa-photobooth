@@ -61,7 +61,7 @@ export function buildSlots(count = 4) {
 }
 
 export function legacyLayoutToCanvas(layout) {
-  return layout === 'sheet' ? 'full_4r' : 'strip_2x6'
+  return layout === 'sheet' || layout === 'full_4r' ? 'full_4r' : 'strip_2x6'
 }
 
 export function canvasLabel(canvas, orientation = 'portrait') {
