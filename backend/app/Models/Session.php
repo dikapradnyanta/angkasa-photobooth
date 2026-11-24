@@ -154,6 +154,12 @@ class Session extends MongoModel
                 ->values();
 
             foreach ($frames as $frame) {
+                $framePhotoCount = $frame->framePhotoCount();
+
+                if ($framePhotoCount !== null && $framePhotoCount !== $photoCount) {
+                    continue;
+                }
+
                 $geometry = $frame->frameGeometry($photoCount);
                 $geometry['name'] = $frame->name;
                 $frameOptions[] = $geometry;

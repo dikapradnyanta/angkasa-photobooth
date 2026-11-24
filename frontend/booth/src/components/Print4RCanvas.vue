@@ -39,10 +39,19 @@
           @touchend="rect.stripIndex === 0 ? $emit('drag-end') : undefined"
         >
           <img
-            :src="photos[rect.photoIndex] || ''"
+            v-if="photos[rect.photoIndex]"
+            :src="photos[rect.photoIndex]"
             class="w-full h-full pointer-events-none"
             :style="photoImageStyle(rect.slot)"
           />
+          <div
+            v-else
+            class="flex h-full w-full flex-col items-center justify-center gap-1 border border-dashed border-white/40 text-center"
+            :style="{ backgroundColor: photoFitStyle(rect.slot, frameColor).backgroundColor }"
+          >
+            <span class="material-symbols-outlined text-[18px]" :class="isDarkFrame ? 'text-white/70' : 'text-primary/50'">photo_camera</span>
+            <span class="text-[8px] font-semibold" :class="isDarkFrame ? 'text-white/70' : 'text-primary/50'">Pose {{ rect.photoIndex + 1 }}</span>
+          </div>
         </div>
 
         <div v-if="stripText" class="absolute bottom-1 left-0 right-0 z-30 text-center select-none pointer-events-none">

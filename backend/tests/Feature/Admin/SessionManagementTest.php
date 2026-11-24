@@ -191,12 +191,12 @@ class SessionManagementTest extends TestCase
             ->assertJsonPath('data.preset_snapshot.layout.active_frame_ids.0', (string) $frame->_id)
             ->assertJsonPath('data.preset_snapshot.frame_geometry.canvas.layout', 'strip_2x6')
             ->assertJsonPath('data.preset_snapshot.frame_geometry.canvas.frame_layer', 'foreground')
-            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.anchor', 'top')
-            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.x', 0.0436)
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.anchor', 'top-left')
+            ->assertJsonPath('data.preset_snapshot.frame_geometry.slots.0.x', 0.1)
             ->assertJsonPath('data.preset_snapshot.stickers.0.id', (string) $presetSticker->_id)
             ->assertJsonPath('data.preset_snapshot.stickers.0.name', 'Stiker Preset');
 
-        $this->assertCount(6, $response->json('data.preset_snapshot.frame_geometry.slots'));
+        $this->assertCount(1, $response->json('data.preset_snapshot.frame_geometry.slots'));
         $this->assertCount(1, $response->json('data.preset_snapshot.stickers'));
 
         $token = $response->json('data.share_token');
@@ -210,8 +210,8 @@ class SessionManagementTest extends TestCase
         $this->assertSame(3, $snapshot['photo_count']);
         $this->assertSame('strip_2x6', $snapshot['frame_geometry']['canvas']['layout']);
         $this->assertSame('foreground', $snapshot['frame_geometry']['canvas']['frame_layer']);
-        $this->assertSame('top', $snapshot['frame_geometry']['slots'][0]['anchor']);
-        $this->assertCount(6, $snapshot['frame_geometry']['slots']);
+        $this->assertSame('top-left', $snapshot['frame_geometry']['slots'][0]['anchor']);
+        $this->assertCount(1, $snapshot['frame_geometry']['slots']);
     }
 
     #[Test]
@@ -237,6 +237,34 @@ class SessionManagementTest extends TestCase
         $this->assertSame((string) $first->_id, $snapshot['frame_options'][0]['asset_id']);
         $this->assertSame((string) $second->_id, $snapshot['selected_frame_id']);
         $this->assertSame((string) $second->_id, $snapshot['frame_geometry']['asset_id']);
+    }
+
+    #[Test]
+    public function booth_store_rejects_frame_with_different_photo_count(): void
+    {
+        $threePose = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'meta' => ['slots' => Asset::defaultFrameSlots(3, 'strip_2x6')],
+        ]);
+        $fourPose = Asset::factory()->ofType('FRAME')->create([
+            'admin_user_id' => (string) $this->admin->_id,
+            'meta' => ['slots' => Asset::defaultFrameSlots(4, 'strip_2x6')],
+        ]);
+        $preset = Preset::factory()->create([
+            'is_active' => true,
+            'photo_count' => 3,
+            'layout' => ['active_frame_ids' => [(string) $threePose->_id, (string) $fourPose->_id]],
+        ]);
+
+        auth()->forgetGuards();
+        Sanctum::actingAs($this->admin, ['booth']);
+
+        $this->postJson('/api/booth/sessions', [
+            'preset_id' => (string) $preset->_id,
+            'frame_id' => (string) $fourPose->_id,
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'FRAME_NOT_IN_PRESET');
     }
 
     #[Test]

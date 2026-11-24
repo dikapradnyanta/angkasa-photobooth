@@ -91,6 +91,17 @@ class Asset extends MongoModel
         ],
     ];
 
+    public function framePhotoCount(): ?int
+    {
+        $slots = is_array($this->meta) ? ($this->meta['slots'] ?? null) : null;
+
+        if (! is_array($slots) || count($slots) < 2 || count($slots) % 2 !== 0) {
+            return null;
+        }
+
+        return intdiv(count($slots), 2);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -119,7 +130,10 @@ class Asset extends MongoModel
         $frameLayer = $canvas['frame_layer'] ?? 'background';
         $canvas['frame_layer'] = in_array($frameLayer, ['background', 'foreground'], true) ? $frameLayer : 'background';
 
-        $slots = self::defaultFrameSlots($photoCount, (string) ($canvas['layout'] ?? 'strip_2x6'));
+        $storedSlots = $meta['slots'] ?? null;
+        $slots = is_array($storedSlots) && $storedSlots !== []
+            ? array_values(array_filter($storedSlots, fn ($slot): bool => is_array($slot)))
+            : self::defaultFrameSlots($photoCount, (string) ($canvas['layout'] ?? 'strip_2x6'));
 
         return [
             'asset_id' => (string) $this->_id,
