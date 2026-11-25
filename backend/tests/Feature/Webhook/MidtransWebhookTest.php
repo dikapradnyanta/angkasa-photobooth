@@ -289,6 +289,23 @@ class MidtransWebhookTest extends TestCase
     }
 
     #[Test]
+    public function settlement_marks_expired_payment_as_paid(): void
+    {
+        $payment = Payment::factory()->expired()->create(['amount_idr' => 35000]);
+
+        $response = $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'transaction_status' => 'settlement',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'processed');
+
+        $payment->refresh();
+        $this->assertSame('PAID', $payment->status);
+        $this->assertNotNull($payment->paid_at);
+    }
+
+    #[Test]
     public function capture_with_fraud_accept_marks_payment_as_paid(): void
     {
         $payment = Payment::factory()->create(['amount_idr' => 50000]);
