@@ -68,12 +68,22 @@
               <td class="py-4 px-6 text-on-surface-variant font-medium">{{ item.paymentMethod }}</td>
               <td class="py-4 px-6 font-bold text-primary">{{ formatRupiah(item.amount) }}</td>
               <td class="py-4 px-6">
-                <span
-                  class="px-3 py-1 rounded-full text-[10px] font-bold"
-                  :class="item.status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
-                >
-                  {{ item.status }}
-                </span>
+                <div class="flex items-center gap-2">
+                  <span
+                    class="px-3 py-1 rounded-full text-[10px] font-bold"
+                    :class="item.status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                  >
+                    {{ item.status }}
+                  </span>
+                  <button
+                    v-if="item.invoiceId && item.paymentStatus !== 'PAID'"
+                    @click.stop="markPaid(item)"
+                    :disabled="isMarkingPaid"
+                    class="px-2 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-semibold transition-colors disabled:opacity-50"
+                  >
+                    Tandai Lunas
+                  </button>
+                </div>
               </td>
               <td class="py-4 px-6 text-on-surface-variant">{{ item.printStatus }}</td>
               <td class="py-4 px-6 text-right">
@@ -259,12 +269,14 @@ const {
   selectedStatus,
   isLoading,
   isCancelling,
+  isMarkingPaid,
   errorMessage,
   fetchSessions,
   handleSearch,
   handleStatusChange,
   goToPage,
   cancelSession,
+  markInvoicePaid,
 } = useRiwayat()
 
 const selectedSession = ref(null)
@@ -285,6 +297,15 @@ async function cancelSelectedSession() {
     showToast(`Sesi ${cancelled.id} berhasil dibatalkan.`, 'success')
   } catch (err) {
     showToast(err.message || 'Gagal membatalkan sesi.', 'error')
+  }
+}
+
+async function markPaid(item) {
+  try {
+    await markInvoicePaid(item)
+    showToast(`Invoice sesi ${item.id} berhasil ditandai lunas.`, 'success')
+  } catch (err) {
+    showToast(err.message || 'Gagal menandai invoice lunas.', 'error')
   }
 }
 

@@ -7,7 +7,6 @@ use App\Models\Counter;
 use App\Models\Payment;
 use App\Services\MidtransApiException;
 use App\Services\MidtransService;
-use App\Services\PaymentStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -115,48 +114,6 @@ class ClientPaymentController extends Controller
 
         return response()->json([
             'data' => $this->paymentPayload($payment, $payment->isPaid(), $midtransStatus),
-        ]);
-    }
-
-    public function confirm(Request $request, MidtransService $midtrans, PaymentStateService $payments): JsonResponse
-    {
-        $session = $request->attributes->get('client_session') ?? $request->input('client_session');
-        $payment = Payment::forSession((string) $session->_id)->where('status', 'PENDING')->first();
-
-        if (! $payment) {
-            $paid = Payment::forSession((string) $session->_id)->where('status', 'PAID')->first();
-
-            if ($paid) {
-                return response()->json(['data' => $this->paymentPayload($paid, true)]);
-            }
-
-            return $this->error('PAYMENT_NOT_FOUND', 'Tagihan aktif tidak ditemukan.', 404);
-        }
-
-        $midtransStatus = [];
-
-        if (! config('services.midtrans.simulate')) {
-            try {
-                $midtransStatus = $midtrans->getStatus($payment->midtrans_order_id);
-            } catch (\Throwable $e) {
-                return $this->error('MIDTRANS_ERROR', $e->getMessage(), 502);
-            }
-
-            $transactionStatus = $midtransStatus['transaction_status'] ?? null;
-            $fraudStatus = $midtransStatus['fraud_status'] ?? 'accept';
-
-            if (! in_array($transactionStatus, ['capture', 'settlement'], true) || $fraudStatus !== 'accept') {
-                return $this->error('PAYMENT_NOT_SETTLED', 'Pembayaran belum terkonfirmasi gateway.', 422);
-            }
-        }
-
-        $payments->markPaid($payment, [
-            'midtrans_payload' => $midtransStatus ?: ($payment->midtrans_payload ?? []),
-        ]);
-
-        return response()->json([
-            'data' => $this->paymentPayload($payment->fresh(), true, $midtransStatus),
-            'message' => 'Pembayaran berhasil diverifikasi.',
         ]);
     }
 

@@ -84,7 +84,7 @@ class Payment extends MongoModel
     const FINAL_STATUSES = ['PAID', 'REFUNDED'];
 
     /** Metode pembayaran yang didukung */
-    const METHODS = ['QRIS', 'GOPAY', 'OVO', 'DANA', 'SHOPEEPAY', 'CASH'];
+    const METHODS = ['QRIS', 'GOPAY', 'SHOPEEPAY', 'CASH'];
 
     /** Scope: pembayaran berhasil */
     public function scopePaid($query)

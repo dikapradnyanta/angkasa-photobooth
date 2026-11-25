@@ -113,6 +113,17 @@ class MidtransWebhookController extends Controller
         $transactionStatus = $request->input('transaction_status');
         $fraudStatus = $request->input('fraud_status', 'accept');
         $hasSuccessCode = in_array((string) $statusCode, ['200', '201'], true);
+        $isSettlement = in_array($transactionStatus, ['capture', 'settlement'], true) && $hasSuccessCode && $fraudStatus === 'accept';
+
+        // Job expire bisa mendahului notifikasi settlement yang sebenarnya berhasil.
+        if ($isSettlement && in_array($payment->status, ['EXPIRED', 'FAILED'], true)) {
+            Payment::query()
+                ->where('_id', $payment->getKey())
+                ->where('status', $payment->status)
+                ->update(['status' => 'PENDING']);
+
+            $payment->status = 'PENDING';
+        }
 
         // ── 5. Idempotensi: abaikan notifikasi duplikat jika sudah final ──────
         // Mencegah double-update apabila Midtrans mengirim notifikasi lebih dari sekali.
@@ -129,7 +140,7 @@ class MidtransWebhookController extends Controller
         }
 
         // ── 6. Update status berdasarkan transaction_status Midtrans ──────────
-        if (in_array($transactionStatus, ['capture', 'settlement'], true) && $hasSuccessCode && $fraudStatus === 'accept') {
+        if ($isSettlement) {
             $processed = $payments->markPaid($payment, [
                 'midtrans_txn_id' => $request->input('transaction_id') ?? $payment->midtrans_txn_id,
                 'midtrans_payload' => $request->all(),

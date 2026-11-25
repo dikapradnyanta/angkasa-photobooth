@@ -2,13 +2,29 @@ import { apiUrl, stripTrailingSlash } from '@/config/urls'
 
 const API_ROOT_URL = stripTrailingSlash(import.meta.env.VITE_API_URL || apiUrl()).replace(/\/v1\/?$/, '')
 
-async function request(path, { token, method = 'GET', body } = {}) {
+const idempotencyKeys = new Map()
+
+function withIdempotency(action, send) {
+  const key = idempotencyKeys.get(action) || crypto.randomUUID()
+  idempotencyKeys.set(action, key)
+  return Promise.resolve()
+    .then(() => send(key))
+    .then((result) => {
+      idempotencyKeys.delete(action)
+      return result
+    })
+}
+
+async function request(path, { token, method = 'GET', body, idempotencyKey } = {}) {
   const headers = {
     Accept: 'application/json',
     'Content-Type': 'application/json'
   }
   if (token) {
     headers['X-Client-Token'] = token
+  }
+  if (idempotencyKey) {
+    headers['Idempotency-Key'] = idempotencyKey
   }
 
   const res = await fetch(`${API_ROOT_URL}${path}`, {
@@ -53,15 +69,19 @@ export const clientApi = {
   },
 
   charge(token, method = 'QRIS') {
-    return request('/client/payments/charge', { token, method: 'POST', body: { method } })
+    return withIdempotency(`charge:${token}`, (idempotencyKey) =>
+      request('/client/payments/charge', { token, method: 'POST', body: { method }, idempotencyKey })
+    )
   },
 
   paymentStatus(token) {
     return request('/client/payments/status', { token })
   },
 
-  confirmPayment(token) {
-    return request('/client/payments/confirm', { token, method: 'POST' })
+  lockDecoration(token) {
+    return withIdempotency(`lock:${token}`, (idempotencyKey) =>
+      request('/client/session/decoration/lock', { token, method: 'POST', idempotencyKey })
+    )
   },
 
   invoice(token) {

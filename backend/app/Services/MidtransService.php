@@ -111,9 +111,7 @@ class MidtransService
         switch (strtoupper($method)) {
             case 'QRIS':
                 $payload['payment_type'] = 'qris';
-                $payload['qris'] = [
-                    'acquirer' => 'gopay', // QRIS acquirer default: GoPay
-                ];
+                $payload['qris'] = [];
                 break;
 
             case 'GOPAY':
@@ -131,12 +129,7 @@ class MidtransService
                 break;
 
             default:
-                // Fallback ke QRIS untuk metode lain
-                $payload['payment_type'] = 'qris';
-                $payload['qris'] = [
-                    'acquirer' => 'gopay',
-                ];
-                break;
+                throw new MidtransApiException('Metode pembayaran tidak didukung.', 422);
         }
 
         return $payload;
