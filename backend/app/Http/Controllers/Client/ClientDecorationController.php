@@ -33,12 +33,22 @@ class ClientDecorationController extends Controller
     {
         $session = $request->attributes->get('client_session') ?? $request->input('client_session');
 
+        if ($session->decoration_locked) {
+            return response()->json([
+                'error' => [
+                    'code' => 'DECORATION_LOCKED',
+                    'message' => 'Dekorasi sudah dikunci. Minta admin untuk membuka kembali.',
+                ],
+            ], 423);
+        }
+
         $validated = $request->validate([
             'decoration_data' => ['required', 'array', 'max:200'],
         ]);
 
         $session->decoration_data = $validated['decoration_data'];
         $session->advanceTo('DECORATING');
+        $session->phase_started_at = now();
         $session->save();
 
         return response()->json([
@@ -47,6 +57,23 @@ class ClientDecorationController extends Controller
                 'status' => $session->status,
             ],
             'message' => 'Dekorasi berhasil disimpan.',
+        ]);
+    }
+
+    /**
+     * POST /api/client/session/decoration/lock
+     * Kunci dekorasi sesi client saat ini.
+     */
+    public function lock(Request $request): JsonResponse
+    {
+        $session = $request->attributes->get('client_session') ?? $request->input('client_session');
+        $session->decoration_locked = true;
+        $session->save();
+
+        return response()->json([
+            'data' => [
+                'decoration_locked' => $session->decoration_locked,
+            ],
         ]);
     }
 }

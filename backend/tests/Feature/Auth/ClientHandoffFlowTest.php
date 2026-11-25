@@ -124,7 +124,7 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
-    public function client_can_charge_and_confirm_payment_with_share_token(): void
+    public function client_can_charge_and_settle_payment_via_webhook_with_share_token(): void
     {
         config(['services.midtrans.simulate' => true]);
 
@@ -143,8 +143,26 @@ class ClientHandoffFlowTest extends TestCase
 
         $this->assertNotNull($charge->json('data.invoice_ref'));
 
+        $orderId = $charge->json('data.order_id');
+        $grossAmount = '50000';
+        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.server_key'));
+
+        $this->postJson('/api/webhooks/midtrans', [
+            'order_id' => $orderId,
+            'status_code' => '200',
+            'gross_amount' => $grossAmount,
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+            'signature_key' => $signature,
+        ])->assertOk();
+
         $this->withHeaders($headers)
-            ->postJson('/api/client/payments/confirm', [])
+            ->getJson('/api/client/payments/status')
+            ->assertOk()
+            ->assertJsonPath('data.is_paid', true);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/client/session/invoice')
             ->assertOk()
             ->assertJsonPath('data.is_paid', true);
 
@@ -156,6 +174,48 @@ class ClientHandoffFlowTest extends TestCase
         $session->refresh();
         $this->assertSame('DONE', $session->status);
         $this->assertNotNull($session->share_link_expires_at);
+    }
+
+    #[Test]
+    public function paid_session_keeps_status_readable_but_blocks_decoration_writes(): void
+    {
+        config(['services.midtrans.simulate' => true]);
+
+        $session = Session::factory()->decorating()->create(['amount_idr' => 50000]);
+        $headers = ['X-Client-Token' => $session->share_token];
+
+        $charge = $this->withHeaders($headers)
+            ->postJson('/api/client/payments/charge')
+            ->assertCreated();
+
+        $orderId = $charge->json('data.order_id');
+        $grossAmount = '50000';
+        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.server_key'));
+
+        $this->postJson('/api/webhooks/midtrans', [
+            'order_id' => $orderId,
+            'status_code' => '200',
+            'gross_amount' => $grossAmount,
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+            'signature_key' => $signature,
+        ])->assertOk();
+
+        $this->assertSame('DONE', $session->fresh()->status);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/client/payments/status')
+            ->assertOk()
+            ->assertJsonPath('data.is_paid', true);
+
+        $this->withHeaders($headers)
+            ->patchJson('/api/client/session/decoration', [
+                'decoration_data' => ['sticker' => 'new'],
+            ])
+            ->assertStatus(410)
+            ->assertJsonPath('error.code', 'SESSION_ENDED');
+
+        $this->assertSame([], $session->fresh()->decoration_data);
     }
 
     #[Test]
@@ -190,6 +250,43 @@ class ClientHandoffFlowTest extends TestCase
         $this->assertSame('DECORATING', $session->status);
         $this->assertCount(1, $session->photos);
         $this->assertSame(['stickers' => ['✨']], $session->decoration_data);
+    }
+
+    #[Test]
+    public function client_cannot_update_decoration_when_session_is_locked(): void
+    {
+        $session = Session::factory()->decorating()->create([
+            'decoration_data' => ['sticker' => 'old'],
+            'decoration_locked' => true,
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/decoration', [
+                'decoration_data' => ['sticker' => 'new'],
+            ])
+            ->assertStatus(423)
+            ->assertJson([
+                'error' => [
+                    'code' => 'DECORATION_LOCKED',
+                    'message' => 'Dekorasi sudah dikunci. Minta admin untuk membuka kembali.',
+                ],
+            ]);
+
+        $session->refresh();
+        $this->assertSame(['sticker' => 'old'], $session->decoration_data);
+    }
+
+    #[Test]
+    public function client_can_lock_decoration(): void
+    {
+        $session = Session::factory()->decorating()->create();
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->postJson('/api/client/session/decoration/lock')
+            ->assertOk()
+            ->assertJsonPath('data.decoration_locked', true);
+
+        $this->assertTrue($session->fresh()->decoration_locked);
     }
 
     #[Test]

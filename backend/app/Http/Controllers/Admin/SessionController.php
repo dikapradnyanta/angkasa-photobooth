@@ -494,6 +494,54 @@ class SessionController extends Controller
     }
 
     // =========================================================================
+    // KUNCI DEKORASI
+    // =========================================================================
+
+    /**
+     * PATCH /api/admin/sessions/{id}/decoration-lock
+     * Kunci/buka kunci dekorasi sesi.
+     *
+     * Body: { "locked": true | false }
+     */
+    public function updateDecorationLock(string $id, Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'locked' => ['required', 'boolean'],
+        ]);
+
+        $session = Session::find($id);
+
+        if (! $session) {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_NOT_FOUND',
+                    'message' => 'Sesi tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        $before = ['decoration_locked' => (bool) $session->decoration_locked];
+        $session->decoration_locked = $validated['locked'];
+        $session->save();
+
+        AuditLogger::record(
+            $request,
+            'session.decoration_lock',
+            'Session',
+            (string) $session->_id,
+            $before,
+            ['decoration_locked' => (bool) $session->decoration_locked]
+        );
+
+        return response()->json([
+            'data' => [
+                'decoration_locked' => (bool) $session->decoration_locked,
+            ],
+            'message' => 'Status kunci dekorasi berhasil diubah.',
+        ]);
+    }
+
+    // =========================================================================
     // CANCEL (DELETE)
     // =========================================================================
 

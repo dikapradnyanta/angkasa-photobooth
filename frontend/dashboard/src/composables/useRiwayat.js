@@ -15,6 +15,7 @@ export function useRiwayat() {
   const selectedStatus = ref('Semua')
   const isLoading = ref(false)
   const isCancelling = ref(false)
+  const isMarkingPaid = ref(false)
   const errorMessage = ref(null)
 
   let searchTimeout = null
@@ -39,6 +40,8 @@ export function useRiwayat() {
         preset: item.preset?.name || '-',
         timestamp: item.created_at_formatted || '-',
         paymentMethod: item.payment?.method || '-',
+        invoiceId: item.payment?.id || null,
+        paymentStatus: item.payment?.status || null,
         amount: item.amount || 0,
         status: item.status_label || (item.status === 'COMPLETED' ? 'Lunas' : item.status === 'EXPIRED' ? 'Kedaluwarsa' : 'Menunggu'),
         statusCode: item.status,
@@ -95,6 +98,18 @@ export function useRiwayat() {
     }
   }
 
+  async function markInvoicePaid(item) {
+    if (!item.invoiceId || item.paymentStatus === 'PAID') return
+
+    isMarkingPaid.value = true
+    try {
+      await dashboardApi.markInvoicePaid(item.invoiceId)
+      await fetchSessions(pagination.value.currentPage)
+    } finally {
+      isMarkingPaid.value = false
+    }
+  }
+
   return {
     sessions,
     pagination,
@@ -102,11 +117,13 @@ export function useRiwayat() {
     selectedStatus,
     isLoading,
     isCancelling,
+    isMarkingPaid,
     errorMessage,
     fetchSessions,
     handleSearch,
     handleStatusChange,
     goToPage,
     cancelSession,
+    markInvoicePaid,
   }
 }
