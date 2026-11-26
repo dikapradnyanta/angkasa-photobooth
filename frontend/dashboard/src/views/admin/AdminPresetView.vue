@@ -16,68 +16,109 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div
-          v-for="item in presets"
+          v-for="(item, index) in presets"
           :key="item.id"
-          class="bg-surface-container-lowest rounded-3xl p-5 border border-surface-container-high/60 shadow-soft-sm flex flex-col"
+          class="bg-surface-container-lowest rounded-[20px] p-5 border border-surface-container-high/70 shadow-soft-sm hover:shadow-soft-md hover:border-secondary/40 transition-all flex flex-col justify-between group"
         >
-          <div class="flex justify-between items-start mb-4">
-            <div class="w-12 h-12 rounded-2xl bg-secondary-fixed flex items-center justify-center">
-              <span class="material-symbols-outlined text-secondary">view_carousel</span>
+          <div>
+            <!-- Visual Mockup: Pinterest Stacked Photo Prints -->
+            <div class="relative w-full h-44 rounded-xl bg-gradient-to-b from-surface-container-low/90 to-surface-container/50 border border-surface-container-high/60 flex items-center justify-center p-3 overflow-hidden">
+              <!-- Category / Preset Tag (Top Left) -->
+              <div class="absolute top-2.5 left-2.5 z-20">
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono tracking-wider bg-surface-container-lowest/90 text-primary border border-surface-container-high shadow-xs backdrop-blur-md">
+                  #{{ item.id }}
+                </span>
+              </div>
+
+              <!-- Status Badge (Top Right) -->
+              <div class="absolute top-2.5 right-2.5 z-20">
+                <span
+                  class="px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1.5 shadow-xs backdrop-blur-md border"
+                  :class="item.active ? 'bg-emerald-50/95 text-emerald-700 border-emerald-200' : 'bg-slate-100/95 text-slate-600 border-slate-200'"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full" :class="item.active ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'"></span>
+                  <span>{{ item.active ? 'Aktif' : 'Nonaktif' }}</span>
+                </span>
+              </div>
+
+              <!-- Stacked Polaroid Photos (Pinterest Aesthetic) -->
+              <div class="relative flex items-center justify-center mt-1">
+                <!-- Layer 1: Back Card (Tilted Left) -->
+                <div class="absolute w-24 h-32 bg-white rounded-lg shadow-sm border border-surface-container-high/60 -rotate-6 transform transition-transform duration-300 group-hover:-rotate-8 group-hover:-translate-x-2"></div>
+
+                <!-- Layer 2: Middle Card (Tilted Right) -->
+                <div class="absolute w-24 h-32 bg-white rounded-lg shadow-sm border border-surface-container-high/60 rotate-6 transform transition-transform duration-300 group-hover:rotate-8 group-hover:translate-x-2"></div>
+
+                <!-- Layer 3: Front Main Photo Card -->
+                <div class="relative w-28 h-36 bg-white p-1.5 pb-3 rounded-lg shadow-soft-lg rotate-[-1deg] border border-surface-container-high/80 transform transition-transform duration-300 group-hover:scale-105 group-hover:-translate-y-1">
+                  <div class="w-full h-24 rounded overflow-hidden bg-surface-container relative">
+                    <img :src="getPresetThumbnail(item, index)" :alt="item.name" class="w-full h-full object-cover" />
+                  </div>
+                  <div class="mt-1 flex items-center justify-between px-0.5">
+                    <span class="text-[7.5px] font-bold font-mono text-primary tracking-wider">ANGKASA</span>
+                    <span class="text-[7px] font-mono font-bold text-secondary bg-secondary-fixed/50 px-1 rounded">{{ item.poses }}P • {{ item.prints }}C</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <span
-              class="px-2.5 py-1 rounded-full text-[10px] font-bold"
-              :class="item.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'"
-            >
-              {{ item.active ? 'Aktif' : 'Nonaktif' }}
-            </span>
+
+            <!-- Preset Title & Description -->
+            <h3 class="font-bold text-primary text-base group-hover:text-secondary transition-colors line-clamp-1 mt-4">{{ item.name }}</h3>
+            <p class="text-xs text-on-surface-variant line-clamp-2 mt-1 min-h-[32px]">{{ item.description || 'Paket preset photobooth dengan tata letak cetak dan frame khusus.' }}</p>
           </div>
 
-          <h3 class="font-bold text-primary text-lg">{{ item.name }}</h3>
-          <p class="text-xs text-on-surface-variant mt-1 flex-1">{{ item.description || '-' }}</p>
-
-          <div class="grid grid-cols-2 gap-3 my-5">
-            <div class="p-3 rounded-2xl bg-surface-container-low">
-              <p class="text-[10px] text-on-surface-variant uppercase font-bold">Harga</p>
-              <p class="text-sm font-bold text-primary">{{ formatRupiah(item.price) }}</p>
+          <!-- Specs & Pricing Row -->
+          <div>
+            <div class="flex items-center justify-between py-2.5 px-3 rounded-xl bg-surface-container-low/70 border border-surface-container-high/60 my-4">
+              <div>
+                <p class="text-[9px] uppercase tracking-wider font-bold text-on-surface-variant">Harga Sesi</p>
+                <p class="text-sm font-bold text-primary">{{ formatRupiah(item.price) }}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[9px] uppercase tracking-wider font-bold text-on-surface-variant">Format</p>
+                <p class="text-xs font-bold text-secondary flex items-center justify-end gap-1">
+                  <span class="material-symbols-outlined text-[14px]">auto_awesome</span>
+                  <span>{{ item.poses }} Foto / {{ item.prints }} Cetak</span>
+                </p>
+              </div>
             </div>
-            <div class="p-3 rounded-2xl bg-surface-container-low">
-              <p class="text-[10px] text-on-surface-variant uppercase font-bold">Foto / Cetak</p>
-              <p class="text-sm font-bold text-primary">{{ item.poses }} / {{ item.prints }}</p>
-            </div>
-          </div>
 
-          <div class="flex flex-wrap gap-2">
-            <button
-              @click="openEdit(item)"
-              class="flex-1 py-2 rounded-xl bg-surface-container text-primary font-semibold text-[11px] hover:bg-secondary-fixed transition-colors flex items-center justify-center gap-1"
-            >
-              <span class="material-symbols-outlined text-[14px]">edit</span> Ubah
-            </button>
-            <button
-              @click="duplicatePreset(item)"
-              :disabled="isSaving"
-              class="flex-1 py-2 rounded-xl bg-surface-container text-primary font-semibold text-[11px] hover:bg-secondary-fixed transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
-            >
-              <span class="material-symbols-outlined text-[14px]">content_copy</span> Duplikat
-            </button>
-            <button
-              @click="togglePreset(item)"
-              :disabled="isSaving"
-              class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-secondary hover:bg-secondary-fixed transition-colors disabled:opacity-50"
-              :title="item.active ? 'Nonaktifkan' : 'Aktifkan'"
-            >
-              <span class="material-symbols-outlined text-[16px]">
-                {{ item.active ? 'visibility_off' : 'visibility' }}
-              </span>
-            </button>
-            <button
-              @click="confirmDelete(item)"
-              :disabled="isSaving"
-              class="w-9 h-9 rounded-xl bg-error-container/30 flex items-center justify-center text-error hover:bg-error-container/60 transition-colors disabled:opacity-50"
-              title="Hapus"
-            >
-              <span class="material-symbols-outlined text-[16px]">delete</span>
-            </button>
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2 pt-2 border-t border-surface-container-high/50">
+              <button
+                @click="openEdit(item)"
+                class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary font-bold text-xs border border-surface-container-high/60 transition-all flex items-center justify-center gap-1.5 shadow-xs"
+              >
+                <span class="material-symbols-outlined text-[15px]">edit</span>
+                <span>Ubah</span>
+              </button>
+              <button
+                @click="duplicatePreset(item)"
+                :disabled="isSaving"
+                class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary font-bold text-xs border border-surface-container-high/60 transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
+              >
+                <span class="material-symbols-outlined text-[15px]">content_copy</span>
+                <span>Duplikat</span>
+              </button>
+              <button
+                @click="togglePreset(item)"
+                :disabled="isSaving"
+                class="w-9 h-9 rounded-xl bg-surface-container hover:bg-secondary-fixed text-secondary flex items-center justify-center border border-surface-container-high/60 transition-all disabled:opacity-50 shrink-0"
+                :title="item.active ? 'Nonaktifkan' : 'Aktifkan'"
+              >
+                <span class="material-symbols-outlined text-[16px]">
+                  {{ item.active ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+              <button
+                @click="confirmDelete(item)"
+                :disabled="isSaving"
+                class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center border border-rose-200/60 transition-all disabled:opacity-50 shrink-0"
+                title="Hapus"
+              >
+                <span class="material-symbols-outlined text-[16px]">delete</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -219,6 +260,19 @@ import { showToast, formatRupiah, assetFrames, loadAssets } from '@/composables/
 import { dashboardApi } from '@/api/dashboardApi'
 
 const presets = ref([])
+
+const PRESET_MOCKUP_PHOTOS = [
+  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
+  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
+  'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80',
+  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80'
+]
+
+function getPresetThumbnail(item, index) {
+  if (item?.thumbnail) return item.thumbnail
+  return PRESET_MOCKUP_PHOTOS[index % PRESET_MOCKUP_PHOTOS.length]
+}
 
 onMounted(async () => {
   if (!assetFrames.value.length) {
