@@ -120,7 +120,8 @@ class MidtransService
         switch (strtoupper($method)) {
             case 'QRIS':
                 $payload['payment_type'] = 'qris';
-                $payload['qris'] = [];
+                // Midtrans menolak qris=[] (JSON array); harus dikirim sebagai objek JSON {}.
+                $payload['qris'] = (object) [];
                 break;
 
             case 'GOPAY':
