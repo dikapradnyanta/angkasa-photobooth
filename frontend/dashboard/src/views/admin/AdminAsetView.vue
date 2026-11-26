@@ -79,7 +79,7 @@
         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
         @click.self="closeUpload"
       >
-        <div class="bg-surface-container-lowest w-full max-w-md rounded-3xl p-6 shadow-2xl border border-surface-container-high/60">
+        <div class="bg-surface-container-lowest w-full max-w-md rounded-[20px] p-6 shadow-2xl border border-surface-container-high/60">
           <h3 class="text-xl font-bold text-primary mb-1">Unggah Aset</h3>
           <p class="text-xs text-on-surface-variant mb-5">Berkas tersimpan di storage dan langsung dipakai booth.</p>
 

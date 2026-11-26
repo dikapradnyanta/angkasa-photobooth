@@ -11,18 +11,6 @@
             <span class="text-[10px] uppercase font-bold text-secondary tracking-widest block -mt-0.5">Admin Studio</span>
           </div>
         </router-link>
-
-        <!-- Kiosk Status Chip -->
-        <div class="mt-4 px-3 py-2 rounded-xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
-          <div class="flex items-center gap-2 min-w-0">
-            <span
-              class="w-2 h-2 rounded-full shrink-0"
-              :class="kioskStatus?.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
-            ></span>
-            <span class="text-xs font-semibold text-primary truncate">{{ kioskStatus?.boothName || kioskStatus?.boothId || 'Booth' }}</span>
-          </div>
-          <span class="text-[10px] text-on-surface-variant font-medium">{{ boothState === 'normal' ? (kioskStatus?.isOnline ? 'Online' : 'Offline') : '...' }}</span>
-        </div>
       </div>
 
       <!-- Navigation Links -->
@@ -89,12 +77,27 @@
           </p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5">
+          <!-- Kiosk Terminal Status Chip (Moved from Sidebar to Top Header for cleaner layout) -->
+          <div class="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-surface-container-high/70 text-xs">
+            <span
+              class="w-2 h-2 rounded-full shrink-0"
+              :class="kioskStatus?.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
+            ></span>
+            <span class="font-semibold text-primary max-w-[140px] truncate">{{ kioskStatus?.boothName || kioskStatus?.boothId || 'Booth' }}</span>
+            <span 
+              class="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
+              :class="kioskStatus?.isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+            >
+              {{ kioskStatus?.isOnline ? 'Online' : 'Offline' }}
+            </span>
+          </div>
+
           <!-- Live Sync Badge with 60s Auto Refresh -->
-          <div class="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-surface-container-high/70 text-xs">
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-surface-container-high/70 text-xs">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span class="font-semibold text-primary">Tersinkron Live</span>
-            <span class="text-on-surface-variant font-mono text-[11px] bg-surface-container px-1.5 py-0.5 rounded-md">
+            <span class="text-on-surface-variant font-mono text-[10px] bg-surface-container px-1.5 py-0.5 rounded-md font-bold">
               {{ autoRefreshSeconds }}s
             </span>
           </div>
@@ -118,7 +121,7 @@
             <!-- Notification Dropdown Panel -->
             <div 
               v-if="showNotifications"
-              class="absolute right-0 mt-2 w-80 sm:w-96 rounded-3xl bg-surface-container-lowest border border-surface-container-high/80 shadow-soft-xl p-4 z-50 animate-fade"
+              class="absolute right-0 mt-2 w-80 sm:w-96 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/80 shadow-soft-xl p-4 z-50 animate-fade"
             >
               <div class="flex items-center justify-between pb-3 mb-3 border-b border-surface-container-high/60">
                 <div class="flex items-center gap-2">

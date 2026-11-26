@@ -62,10 +62,6 @@
         @click="stage = 'select-preset'"
       >
         <div class="mb-6">
-          <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-lowest/80 backdrop-blur-md text-xs font-bold text-secondary shadow-soft-sm border border-secondary-fixed mb-4">
-            <span class="material-symbols-outlined text-[16px]">stars</span>
-            <span>Sentuh Layar Mana Saja untuk Memulai</span>
-          </span>
           <h1 class="text-4xl lg:text-6xl font-light text-primary tracking-tight max-w-3xl leading-tight">
             Abadikan Momen Manismu <br />
             <span class="text-secondary font-normal">di Angkasa Photobooth</span>
@@ -74,7 +70,7 @@
 
         <!-- Floating Photostrip Display -->
         <div class="relative w-full max-w-xl h-72 flex items-center justify-center my-6">
-          <div class="absolute -left-4 sm:left-12 top-2 w-44 bg-white p-3 rounded-2xl shadow-soft-xl -rotate-6 transform transition-transform duration-500 border border-surface-container-high">
+          <div class="absolute -left-4 sm:left-12 top-2 w-44 bg-white p-3 rounded-[20px] shadow-soft-xl -rotate-6 transform transition-transform duration-500 border border-surface-container-high">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-secondary-fixed/80 -rotate-2 rounded-xs shadow-xs"></div>
             <div class="space-y-1.5">
               <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
@@ -86,7 +82,7 @@
             </div>
           </div>
 
-          <div class="absolute right-0 sm:right-16 top-6 w-44 bg-white p-3 rounded-2xl shadow-soft-xl rotate-6 transform transition-transform duration-500 border border-secondary/30 z-10">
+          <div class="absolute right-0 sm:right-16 top-6 w-44 bg-white p-3 rounded-[20px] shadow-soft-xl rotate-6 transform transition-transform duration-500 border border-secondary/30 z-10">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-primary-fixed/80 rotate-2 rounded-xs shadow-xs"></div>
             <div class="space-y-1.5">
               <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
@@ -101,7 +97,7 @@
 
         <!-- Big Pulsing Touch CTA -->
         <button
-          class="mt-6 px-10 py-5 rounded-full bg-primary-container text-on-primary font-bold text-base shadow-soft-xl hover:scale-105 transition-all flex items-center gap-3 animate-pulse"
+          class="mt-6 px-10 py-5 rounded-full bg-primary-container text-on-primary font-bold text-base shadow-soft-xl hover:scale-105 transition-all flex items-center gap-3 animate-pulse cursor-pointer"
         >
           <span class="material-symbols-outlined text-[24px]">touch_app</span>
           <span>Sentuh Layar untuk Mulai Foto</span>
@@ -111,23 +107,18 @@
       <!-- ================= 2. STAGE: SELECT PRESET & FRAME ================= -->
       <div v-else-if="stage === 'select-preset'" class="w-full max-w-5xl">
         <div class="text-center mb-6">
-          <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 1 dari 4</span>
-          <h2 class="text-3xl font-light text-primary">Pilih Bentuk & Paket Foto</h2>
-          <p class="text-xs text-on-surface-variant mt-1">Tentukan paket foto dan jumlah cetakan sebelum kamera dimulai</p>
+          <h2 class="text-3xl font-light text-primary">Pilih Paket & Desain Frame</h2>
+          <p class="text-xs text-on-surface-variant mt-1">Tentukan paket foto, durasi timer shutter, dan frame sebelum kamera dimulai</p>
         </div>
 
-        <!-- 1. Pilihan Bentuk & Paket Format Foto -->
+        <!-- Pilihan Bentuk & Paket Format Foto -->
         <div class="mb-6">
-          <div class="flex items-center gap-2 mb-3">
-            <span class="material-symbols-outlined text-secondary text-[18px]">aspect_ratio</span>
-            <h3 class="text-xs uppercase font-bold tracking-wider text-primary">1. Bentuk & Format Cetak</h3>
-          </div>
           <div v-if="presets.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div
               v-for="item in presets"
               :key="item.id"
               @click="selectPreset(item)"
-              class="p-4 rounded-3xl bg-surface-container-lowest border transition-all cursor-pointer flex flex-col justify-between group"
+              class="p-4 rounded-[20px] bg-surface-container-lowest border transition-all cursor-pointer flex flex-col justify-between group"
               :class="selectedPreset?.id === item.id ? 'ring-2 ring-secondary border-secondary bg-secondary-fixed/15 shadow-soft-md' : 'border-surface-container-high/60 shadow-soft-sm hover:border-secondary/60'"
             >
               <div>
@@ -159,7 +150,7 @@
               </div>
             </div>
           </div>
-          <div v-else class="p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 text-center text-xs text-on-surface-variant">
+          <div v-else class="p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 text-center text-xs text-on-surface-variant">
             <span class="material-symbols-outlined text-3xl text-secondary block mb-2">inventory_2</span>
             <p class="font-semibold text-primary mb-1">Belum ada preset dari server</p>
             <p class="mb-3">Muat ulang setelah koneksi ke API tersedia.</p>
@@ -167,14 +158,37 @@
           </div>
         </div>
 
-        <!-- 2. Frame aktif dari dashboard -->
-        <div class="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6">
-          <div class="flex items-center justify-between gap-4">
+        <!-- Pilihan Durasi Shutter Timer -->
+        <div class="p-4 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-secondary text-[20px]">timer</span>
+            <div>
+              <h3 class="text-xs font-bold text-primary">Durasi Timer Shutter</h3>
+              <p class="text-[11px] text-on-surface-variant">Pilih jeda hitung mundur sebelum kamera menjepret</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 p-1 bg-surface-container-low rounded-full border border-surface-container-high/60">
+            <button
+              v-for="opt in shutterDurationOptions"
+              :key="opt.value"
+              type="button"
+              @click="selectedShutterDuration = opt.value"
+              class="px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer"
+              :class="selectedShutterDuration === opt.value ? 'bg-secondary text-white shadow-soft-xs' : 'text-primary hover:bg-surface-container'"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Pilihan Frame Aktif -->
+        <div class="p-5 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6">
+          <div class="flex items-center justify-between gap-4 mb-3">
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-secondary text-[20px]">auto_fix_high</span>
+              <span class="material-symbols-outlined text-secondary text-[20px]">palette</span>
               <div>
-                <h3 class="text-xs uppercase font-bold tracking-wider text-primary">2. Frame Aktif dari Dashboard</h3>
-                <p class="text-[11px] text-on-surface-variant">Pilih frame yang ingin dipakai untuk paket ini.</p>
+                <h3 class="text-xs font-bold text-primary">Pilih Desain Frame</h3>
+                <p class="text-[11px] text-on-surface-variant">Pilih template frame yang ingin digunakan</p>
               </div>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold bg-secondary-fixed text-primary">
@@ -182,27 +196,27 @@
             </span>
           </div>
 
-          <div v-if="frameOptions.length > 1" class="mt-4 flex gap-2 overflow-x-auto pb-1">
+          <div v-if="frameOptions.length > 1" class="flex gap-2 overflow-x-auto pb-2 mb-3">
             <button
               v-for="option in frameOptions"
               :key="option.asset_id"
               type="button"
               @click="selectedFrameId = option.asset_id"
-              class="flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-colors"
-              :class="selectedFrameId === option.asset_id ? 'border-secondary bg-secondary-fixed/20' : 'border-surface-container-high hover:border-secondary/60'"
+              class="flex shrink-0 items-center gap-2.5 rounded-[14px] border px-3 py-2 text-left transition-all cursor-pointer"
+              :class="selectedFrameId === option.asset_id ? 'border-secondary bg-secondary-fixed/20 shadow-soft-xs' : 'border-surface-container-high/60 bg-surface-container-lowest hover:border-secondary/60'"
             >
               <img :src="option.url" :alt="option.name" class="h-10 w-8 rounded-lg object-cover" />
-              <span class="text-[11px] font-bold text-primary">{{ option.name }}</span>
+              <span class="text-xs font-bold text-primary">{{ option.name }}</span>
             </button>
           </div>
 
-          <div class="mt-4 rounded-2xl border border-surface-container-high bg-primary p-3">
+          <div class="rounded-[16px] border border-surface-container-high/60 bg-surface-container-low p-3 flex justify-center">
             <FramePreview
               v-if="frameGeometry?.url"
               :image-url="frameGeometry.url"
               :geometry="frameGeometry"
             />
-            <p v-else class="py-10 text-center text-[11px] text-white/70">Belum ada frame aktif pada preset ini.</p>
+            <p v-else class="py-8 text-center text-xs text-on-surface-variant">Belum ada frame aktif pada preset ini.</p>
           </div>
         </div>
 
@@ -225,7 +239,7 @@
         </div>
       </div>
 
-      <!-- ================= 3. STAGE: CAMERA REAL-TIME COUNTDOWN ================= -->
+      <!-- ================= 3. STAGE: CAMERA REAL-TIME COUNTDOWN & REVIEW ================= -->
       <div v-else-if="stage === 'camera'" class="w-full max-w-5xl flex flex-col items-center">
         <!-- Flash Effect Overlay -->
         <div
@@ -251,6 +265,7 @@
           <div class="flex items-center gap-4">
             <span class="text-sm font-bold text-secondary">Pose {{ currentPose }} dari {{ selectedPreset.poses }}</span>
             <button
+              v-if="!isReviewingPose"
               @click="toggleCameraSource"
               class="px-3 py-1 rounded-full bg-surface-container text-[11px] font-semibold text-primary hover:bg-surface-container-high transition-colors flex items-center gap-1.5 cursor-pointer"
               title="Nyalakan atau matikan kamera"
@@ -264,11 +279,11 @@
         <!-- Side-by-Side: Big Camera Preview on Left, 1-Strip Preview on Right -->
         <div class="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
           <!-- Camera Viewfinder Box -->
-          <div class="relative flex-1 w-full aspect-[16/9] min-h-[340px] max-h-[480px] rounded-3xl overflow-hidden bg-slate-950 shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center">
+          <div class="relative flex-1 w-full aspect-[16/9] min-h-[340px] max-h-[480px] rounded-[20px] overflow-hidden bg-slate-950 shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center">
 
             <!-- Real-Time Video Element (Mirrored horizontally like a selfie mirror) -->
             <video
-              v-show="isWebcamActive"
+              v-show="isWebcamActive && !isReviewingPose"
               ref="videoElement"
               autoplay
               playsinline
@@ -276,13 +291,22 @@
               class="w-full h-full object-cover transform -scale-x-100"
             ></video>
 
-            <div v-if="!isWebcamActive" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
+            <!-- Review Mode Frozen Frame -->
+            <div v-if="isReviewingPose && currentCapturedPosePhoto" class="relative w-full h-full flex items-center justify-center bg-black">
+              <img :src="currentCapturedPosePhoto" alt="Hasil Foto Pose" class="w-full h-full object-contain" />
+              <div class="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-secondary text-white text-xs font-bold shadow-soft-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                <span>Pose {{ currentPose }} Berhasil Diambil</span>
+              </div>
+            </div>
+
+            <div v-if="!isWebcamActive && !isReviewingPose" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
               <span class="material-symbols-outlined text-on-surface-variant/50 text-5xl">videocam_off</span>
               <p class="text-xs text-on-surface-variant">Kamera belum tersedia. Tekan <strong class="text-primary">Buka Webcam</strong> untuk mulai mengambil pose.</p>
             </div>
 
             <!-- Viewfinder Rule of Thirds Grid Overlay -->
-            <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25 border border-white/20">
+            <div v-if="!isReviewingPose" class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25 border border-white/20">
               <div class="border-r border-b border-white/30"></div>
               <div class="border-r border-b border-white/30"></div>
               <div class="border-b border-white/30"></div>
@@ -295,14 +319,25 @@
             </div>
 
             <!-- Camera Status Badge -->
-            <div class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[10px] font-mono flex items-center gap-2">
+            <div v-if="!isReviewingPose" class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[10px] font-mono flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
               <span>REC 60FPS</span>
             </div>
 
-            <!-- Big Animated Countdown Number -->
+            <!-- Gentle Countdown Breathing Pulse (> 3 seconds) -->
             <div
-              v-if="countdown > 0"
+              v-if="countdown > 3 && !isReviewingPose"
+              class="absolute inset-0 flex items-center justify-center bg-black/25 backdrop-blur-xs z-30"
+            >
+              <div class="px-6 py-3 rounded-full bg-surface-container-lowest/90 backdrop-blur-md border border-secondary shadow-soft-xl flex items-center gap-3 animate-pulse">
+                <span class="material-symbols-outlined text-secondary text-[22px]">photo_camera</span>
+                <span class="text-sm font-bold text-primary">Siap-siap berpose... ({{ countdown }}s)</span>
+              </div>
+            </div>
+
+            <!-- Big Bold Bouncy Countdown (<= 3 seconds) -->
+            <div
+              v-if="countdown > 0 && countdown <= 3 && !isReviewingPose"
               class="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-xs z-30"
             >
               <div class="w-32 h-32 rounded-full bg-primary-container/95 text-on-primary flex items-center justify-center text-6xl font-bold shadow-soft-xl border-4 border-secondary animate-bounce">
@@ -311,7 +346,7 @@
             </div>
 
             <div
-              v-if="countdown === 0 && !isFlashing"
+              v-if="countdown === 0 && !isFlashing && !isReviewingPose"
               class="absolute bottom-6 px-6 py-2 rounded-full bg-black/60 text-white text-xs font-semibold backdrop-blur-md"
             >
               Bersiap untuk jepretan... Senyum ke arah lensa! ✨
@@ -320,7 +355,7 @@
 
           <!-- Pratinjau 1 Strip Card (Right) -->
           <div
-            class="w-full sm:w-[180px] shrink-0 rounded-3xl bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60 flex flex-col items-center"
+            class="w-full sm:w-[180px] shrink-0 rounded-[20px] bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60 flex flex-col items-center"
           >
             <div class="w-full text-center mb-1.5 pb-1.5 border-b border-surface-container-high/60">
               <p class="text-[10px] font-bold tracking-wider text-secondary">Preview</p>
@@ -342,39 +377,61 @@
         </div>
 
         <!-- Controls below camera -->
-        <div class="mt-5 flex items-center gap-4">
-          <button
-            @click="takeManualPhoto"
-            class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
-          >
-            <span class="material-symbols-outlined text-[20px]">shutter_speed</span>
-            <span>Ambil Pose {{ currentPose }} Sekarang</span>
-          </button>
+        <div class="mt-5 flex items-center justify-center gap-4">
+          <!-- In Review Mode: Retake or Confirm -->
+          <template v-if="isReviewingPose">
+            <button
+              @click="retakeCurrentPose"
+              class="px-6 py-3.5 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold border border-surface-container-high/60 transition-all flex items-center gap-2 cursor-pointer shadow-soft-sm hover:scale-102"
+            >
+              <span class="material-symbols-outlined text-[18px]">replay</span>
+              <span>Foto Ulang Pose {{ currentPose }}</span>
+            </button>
+
+            <button
+              @click="confirmCurrentPose"
+              class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
+            >
+              <span>{{ currentPose < selectedPreset.poses ? `Lanjut ke Pose ${currentPose + 1}` : 'Simpan & Selesai' }}</span>
+              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+            </button>
+          </template>
+
+          <!-- In Live Mode: Snap Now button -->
+          <template v-else>
+            <button
+              @click="takeManualPhoto"
+              class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-[20px]">shutter_speed</span>
+              <span>Ambil Pose {{ currentPose }} Sekarang</span>
+            </button>
+          </template>
         </div>
       </div>
 
       <!-- ================= 4. STAGE: QR CONNECT / PILIH JALUR ================= -->
       <div v-else-if="stage === 'qr-connect'" class="w-full max-w-3xl text-center">
-        <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 2 dari 4</span>
-        <h2 class="text-3xl font-light text-primary mb-2">Seluruh Pose Berhasil Diambil!</h2>
-        <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Scan QR dengan HP kamu untuk mendekorasi foto di luar bilik, atau langsung hias di layar booth ini.</p>
+        <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Foto Berhasil Diambil</span>
+        <h2 class="text-3xl font-light text-primary mb-2">Pilih Jalur Cetak & Dekorasi</h2>
+        <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Scan QR di bawah ini dengan HP kamu atau lanjutkan dekorasi langsung di layar kiosk.</p>
 
         <!-- QR dengan URL dinamis ke IP lokal & QR bayar QRIS -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto mb-6">
-          <div class="p-6 sm:p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
+          <div class="p-6 sm:p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
             <div class="mb-3 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Scan dari HP — Jaringan WiFi yang Sama</span>
+              <span>Scan dari HP (WiFi yang Sama)</span>
             </div>
             <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
               <img :src="mobileEditorQR" alt="QR Code Editor Mobile" class="w-44 h-44" />
             </div>
             <span class="text-[10px] font-mono bg-surface-container px-3 py-1.5 rounded-full text-primary break-all mb-1">{{ mobileEditorUrl }}</span>
             <span class="text-[11px] font-bold text-secondary">Kode Sesi: {{ sessionCode }}</span>
-            <span class="text-[10px] text-on-surface-variant mt-1">Buka di browser HP → dekorasi → bayar di HP / kasir</span>
+            <span class="text-[10px] text-on-surface-variant mt-1">Buka di HP → dekorasi → bayar di HP / kasir</span>
           </div>
 
-          <div class="p-6 sm:p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
+          <div class="p-6 sm:p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
             <div class="mb-3 px-4 py-2 rounded-full bg-secondary-fixed text-primary text-xs font-bold flex items-center gap-2">
               <span class="material-symbols-outlined text-[16px]">qr_code_2</span>
               <span>Scan untuk Bayar QRIS</span>
@@ -394,18 +451,9 @@
           </div>
         </div>
 
-        <!-- Info Card: Bebaskan Bilik untuk Antrean -->
-        <div class="p-4 rounded-2xl bg-secondary-fixed/20 border border-secondary-fixed/60 max-w-md mx-auto mb-6 flex items-start gap-3 text-left">
-          <span class="material-symbols-outlined text-secondary text-[22px] shrink-0 mt-0.5">storefront</span>
-          <div class="text-xs text-on-surface-variant">
-            <p class="font-bold text-primary mb-0.5">Bebaskan Bilik untuk Antrean Berikutnya</p>
-            <p class="text-[11px] leading-relaxed">Sudah scan QR di HP? Tekan tombol <strong>"Lanjut ke Kasir & Antrean Baru"</strong> agar pengunjung berikutnya bisa langsung masuk foto, sementara kamu bisa santai menghias di HP atau meja kasir.</p>
-          </div>
-        </div>
-
         <!-- Validasi kasir sebelum bilik dilepas -->
         <div class="max-w-md mx-auto mb-6 text-left">
-          <label for="invoice-ref" class="block text-[11px] font-bold text-primary mb-1.5">Kode Invoice dari Kasir</label>
+          <label for="invoice-ref" class="block text-[11px] font-bold text-primary mb-1.5">Kode Invoice Kasir (Opsional)</label>
           <input
             id="invoice-ref"
             v-model.trim="invoiceRef"
@@ -415,21 +463,10 @@
             :disabled="isReleasing"
             class="w-full px-4 py-2.5 rounded-full bg-surface-container-lowest border border-surface-container-high text-xs font-mono text-primary placeholder:text-outline focus:outline-none focus:border-secondary shadow-soft-sm disabled:opacity-50"
           />
-          <p class="text-[10px] text-on-surface-variant mt-1.5">Pastikan QR sudah di-scan dan pembayaran lunas sebelum membebaskan bilik.</p>
         </div>
 
         <!-- Action Buttons -->
         <div class="flex flex-wrap items-center justify-center gap-3">
-          <!-- Tombol Prioritas: Validasi kasir, bebaskan bilik, kembali ke antrean baru -->
-          <button
-            @click="finishAndFreeBooth"
-            :disabled="isReleasing"
-            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:hover:scale-100"
-          >
-            <span class="material-symbols-outlined text-[18px]">person_add</span>
-            <span>{{ isReleasing ? 'Memvalidasi...' : 'Lanjut ke Kasir & Antrean Baru' }}</span>
-          </button>
-
           <!-- Tombol Hias di Layar Kiosk Ini -->
           <button
             @click="openKioskDecorator"
@@ -439,13 +476,23 @@
             <span>Hias di Layar Kiosk Ini</span>
           </button>
 
+          <!-- Tombol Prioritas: Bebaskan bilik, kembali ke antrean baru -->
+          <button
+            @click="finishAndFreeBooth"
+            :disabled="isReleasing"
+            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:hover:scale-100"
+          >
+            <span class="material-symbols-outlined text-[18px]">person_add</span>
+            <span>{{ isReleasing ? 'Memvalidasi...' : 'Lanjut ke Kasir & Antrean Baru' }}</span>
+          </button>
+
           <!-- Tombol Foto Ulang / Retake -->
           <button
             @click="retakePhotos"
             class="px-5 py-3 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold border border-surface-container-high/60 transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <span class="material-symbols-outlined text-[16px]">replay</span>
-            <span>Foto Ulang</span>
+            <span>Foto Ulang Semua</span>
           </button>
         </div>
       </div>
@@ -460,7 +507,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start mb-6">
           <div class="md:col-span-1 flex flex-col items-center">
-            <div class="rounded-3xl bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60">
+            <div class="rounded-[20px] bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60">
               <Print4RCanvas
                 :photos="displayPhotos"
                 :frame-color="frameBg"
@@ -484,7 +531,7 @@
           </div>
 
           <div class="md:col-span-2 space-y-4">
-            <div class="p-4 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+            <div class="p-4 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
               <div class="grid grid-cols-3 gap-2 mb-4">
                 <button
                   v-for="tab in [
@@ -621,7 +668,7 @@
         <h2 class="text-3xl font-light text-primary mb-2">Pembayaran Digital QRIS</h2>
         <p class="text-xs text-on-surface-variant mb-6">Pindai kode QRIS menggunakan aplikasi e-wallet atau mobile banking apa saja.</p>
 
-        <div class="p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-xl mb-6">
+        <div class="p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-xl mb-6">
           <div class="flex items-center justify-between pb-4 border-b border-surface-container-high/60 mb-6 text-xs">
             <div>
               <span class="text-on-surface-variant block">Paket:</span>
@@ -746,7 +793,7 @@
         </div>
 
         <!-- Print Progress Box -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6 space-y-4">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6 space-y-4">
           <div class="flex items-center justify-between text-xs">
             <span class="font-bold text-primary flex items-center gap-2">
               <span class="material-symbols-outlined text-secondary text-[18px] animate-spin">sync</span>
@@ -888,11 +935,20 @@ const dashboardUrl = computed(() => `${dashboardOrigin.value}/`)
 const mobileEditorQR = ref('')
 const selectedPreset = ref(null)
 const selectedFrameId = ref('')
+const selectedShutterDuration = ref(3)
+const shutterDurationOptions = [
+  { label: '3 Detik', value: 3 },
+  { label: '5 Detik', value: 5 },
+  { label: '10 Detik', value: 10 }
+]
 const currentPose = ref(1)
 const countdown = ref(0)
 const isFlashing = ref(false)
+const isReviewingPose = ref(false)
+const currentCapturedPosePhoto = ref(null)
 const capturedPhotos = ref([])
 const printProgress = ref(0)
+let poseCountdownInterval = null
 
 // Real-Time Camera State
 const videoElement = ref(null)
@@ -1090,6 +1146,8 @@ async function startCameraStage() {
   if (!selectedPreset.value) return
   capturedPhotos.value = []
   currentPose.value = 1
+  isReviewingPose.value = false
+  currentCapturedPosePhoto.value = null
   stage.value = 'camera'
 
   await startWebcam()
@@ -1104,11 +1162,16 @@ async function startCameraStage() {
 }
 
 function startPoseCountdown() {
-  countdown.value = 3
-  const interval = setInterval(() => {
+  if (poseCountdownInterval) {
+    clearInterval(poseCountdownInterval)
+    poseCountdownInterval = null
+  }
+  countdown.value = selectedShutterDuration.value
+  poseCountdownInterval = setInterval(() => {
     countdown.value--
-    if (countdown.value === 0) {
-      clearInterval(interval)
+    if (countdown.value <= 0) {
+      clearInterval(poseCountdownInterval)
+      poseCountdownInterval = null
       triggerShutterFlash()
     }
   }, 1000)
@@ -1130,6 +1193,12 @@ function captureFrameFromWebcam() {
 }
 
 function triggerShutterFlash() {
+  if (poseCountdownInterval) {
+    clearInterval(poseCountdownInterval)
+    poseCountdownInterval = null
+  }
+  countdown.value = 0
+
   const photo = captureFrameFromWebcam()
   if (!photo) {
     showToast('Tidak ada hasil kamera. Buka webcam terlebih dahulu.', 'error')
@@ -1140,44 +1209,65 @@ function triggerShutterFlash() {
 
   setTimeout(() => {
     isFlashing.value = false
-    capturedPhotos.value.push(photo)
-
-    if (currentPose.value < selectedPreset.value.poses) {
-      currentPose.value++
-      setTimeout(() => {
-        startPoseCountdown()
-      }, 1500)
-    } else {
-      setTimeout(async () => {
-        stopWebcam()
-        stage.value = 'qr-connect'
-        showToast('Semua pose berhasil diambil!')
-
-        try {
-          const response = await boothApi.createSession(selectedPreset.value.id, selectedFrameId.value || null)
-          sessionToken.value = response?.data?.share_token || ''
-          sessionId.value = response?.data?.id || ''
-          sessionNumber.value = response?.data?.session_number ?? null
-
-          if (sessionToken.value) {
-            await clientApi.savePhotos(sessionToken.value, {
-              preset: selectedPreset.value?.name,
-              photos: capturedPhotos.value
-            })
-          }
-        } catch (e) {
-          console.warn('Failed to create/sync session:', e)
-          showToast('Sesi tersimpan lokal, tapi gagal sinkron ke server.', 'error')
-        }
-      }, 1200)
-    }
+    currentCapturedPosePhoto.value = photo
+    isReviewingPose.value = true
   }, 200)
 }
 
-function takeManualPhoto() {
-  if (countdown.value > 0) {
-    countdown.value = 0
+function retakeCurrentPose() {
+  currentCapturedPosePhoto.value = null
+  isReviewingPose.value = false
+  showToast(`Mengulang pose ${currentPose.value}. Bersiap!`, 'info', 1500)
+  setTimeout(() => {
+    startPoseCountdown()
+  }, 600)
+}
+
+async function confirmCurrentPose() {
+  if (!currentCapturedPosePhoto.value) return
+
+  const poseIndex = currentPose.value - 1
+  capturedPhotos.value[poseIndex] = currentCapturedPosePhoto.value
+  currentCapturedPosePhoto.value = null
+  isReviewingPose.value = false
+
+  if (currentPose.value < selectedPreset.value.poses) {
+    currentPose.value++
+    showToast(`Pose ${currentPose.value - 1} tersimpan! Bersiap pose ${currentPose.value}...`, 'success', 1500)
+    setTimeout(() => {
+      startPoseCountdown()
+    }, 1000)
+  } else {
+    // Selesai seluruh pose -> lanjut ke QR connect
+    stopWebcam()
+    stage.value = 'qr-connect'
+    showToast('Semua pose berhasil diambil!')
+
+    try {
+      const response = await boothApi.createSession(selectedPreset.value.id, selectedFrameId.value || null)
+      sessionToken.value = response?.data?.share_token || ''
+      sessionId.value = response?.data?.id || ''
+      sessionNumber.value = response?.data?.session_number ?? null
+
+      if (sessionToken.value) {
+        await clientApi.savePhotos(sessionToken.value, {
+          preset: selectedPreset.value?.name,
+          photos: capturedPhotos.value
+        })
+      }
+    } catch (e) {
+      console.warn('Failed to create/sync session:', e)
+      showToast('Sesi tersimpan lokal, tapi gagal sinkron ke server.', 'error')
+    }
   }
+}
+
+function takeManualPhoto() {
+  if (poseCountdownInterval) {
+    clearInterval(poseCountdownInterval)
+    poseCountdownInterval = null
+  }
+  countdown.value = 0
   triggerShutterFlash()
 }
 
@@ -1447,7 +1537,13 @@ function downloadCapturedStrip() {
 }
 
 function resetSession() {
+  if (poseCountdownInterval) {
+    clearInterval(poseCountdownInterval)
+    poseCountdownInterval = null
+  }
   stopWebcam()
+  isReviewingPose.value = false
+  currentCapturedPosePhoto.value = null
   stage.value = 'idle'
   printProgress.value = 0
   printRequestedAt.value = null
@@ -1499,6 +1595,14 @@ async function finishAndFreeBooth() {
 }
 
 function retakePhotos() {
+  if (poseCountdownInterval) {
+    clearInterval(poseCountdownInterval)
+    poseCountdownInterval = null
+  }
+  capturedPhotos.value = []
+  currentPose.value = 1
+  currentCapturedPosePhoto.value = null
+  isReviewingPose.value = false
   startCameraStage()
   showToast('Mengulang sesi foto. Bersiap untuk pose 1!', 'info', 2500)
 }
@@ -1593,6 +1697,7 @@ onUnmounted(() => {
   window.removeEventListener('beforeprint', onBeforePrint)
   window.removeEventListener('afterprint', onAfterPrint)
   if (paymentTimer) clearInterval(paymentTimer)
+  if (poseCountdownInterval) clearInterval(poseCountdownInterval)
   stopWebcam()
 })
 </script>
