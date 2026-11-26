@@ -36,9 +36,15 @@ class InvoiceController extends Controller
             ->whereNotNull('invoice_number')
             ->orderBy('created_at', 'desc');
 
+        if ($forbidden = $this->applyKioskScope($query, $request)) {
+            return $forbidden;
+        }
+
         // Filter: status
         if ($request->filled('status')) {
             $query->where('status', strtoupper($request->status));
+        } else {
+            $query->whereNull('cancelled_at');
         }
 
         // Filter: method
@@ -84,17 +90,12 @@ class InvoiceController extends Controller
      * GET /api/admin/invoices/{id}
      * Detail invoice lengkap beserta data sesi terkait.
      */
-    public function show(string $id): JsonResponse
+    public function show(string $id, Request $request): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVOICE_NOT_FOUND',
-                    'message' => 'Invoice tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         // Ambil data sesi terkait
@@ -119,7 +120,7 @@ class InvoiceController extends Controller
      * GET /api/admin/invoices/by-session/{sessionId}
      * Ambil semua invoice (payment) untuk sesi tertentu.
      */
-    public function bySession(string $sessionId): JsonResponse
+    public function bySession(string $sessionId, Request $request): JsonResponse
     {
         $session = Session::find($sessionId);
 
@@ -130,6 +131,10 @@ class InvoiceController extends Controller
                     'message' => 'Sesi tidak ditemukan.',
                 ],
             ], 404);
+        }
+
+        if (! $request->user()->canAccessKiosk($session->kiosk_id ? (string) $session->kiosk_id : null)) {
+            return $this->forbidden();
         }
 
         $payments = Payment::forSession($sessionId)
@@ -157,15 +162,10 @@ class InvoiceController extends Controller
      */
     public function markPaid(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVOICE_NOT_FOUND',
-                    'message' => 'Invoice tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         if ($payment->isPaid()) {
@@ -202,15 +202,10 @@ class InvoiceController extends Controller
      */
     public function refund(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVOICE_NOT_FOUND',
-                    'message' => 'Invoice tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         if ($payment->status === 'REFUNDED') {
@@ -261,15 +256,10 @@ class InvoiceController extends Controller
      */
     public function cancel(string $id, Request $request): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVOICE_NOT_FOUND',
-                    'message' => 'Invoice tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         if (! $payment->isCancellable()) {
@@ -295,6 +285,49 @@ class InvoiceController extends Controller
     // =========================================================================
     // PRIVATE HELPERS
     // =========================================================================
+
+    private function applyKioskScope($query, Request $request): ?JsonResponse
+    {
+        $kioskId = $request->user()->scopedKioskId();
+
+        if ($kioskId === null) {
+            return null;
+        }
+
+        $query->where('kiosk_id', $kioskId);
+
+        return null;
+    }
+
+    private function resolvePayment(Request $request, string $id): Payment|JsonResponse
+    {
+        $payment = Payment::find($id);
+
+        if (! $payment) {
+            return response()->json([
+                'error' => [
+                    'code' => 'INVOICE_NOT_FOUND',
+                    'message' => 'Invoice tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        if (! $request->user()->canAccessKiosk($payment->kiosk_id ? (string) $payment->kiosk_id : null)) {
+            return $this->forbidden();
+        }
+
+        return $payment;
+    }
+
+    private function forbidden(): JsonResponse
+    {
+        return response()->json([
+            'error' => [
+                'code' => 'FORBIDDEN',
+                'message' => 'Akses ke kiosk lain tidak diizinkan.',
+            ],
+        ], 403);
+    }
 
     /**
      * Format Payment menjadi response invoice yang lengkap.

@@ -17,7 +17,7 @@
         <!-- Status Filter Pills -->
         <div class="hidden md:flex items-center gap-1 p-1 bg-surface-container-low rounded-full border border-surface-container-high/60">
           <button
-            v-for="st in ['Semua', 'Lunas', 'Kedaluwarsa']"
+            v-for="st in ['Semua', 'Lunas', 'Kedaluwarsa', 'Dibatalkan']"
             :key="st"
             @click="handleStatusChange(st)"
             class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all"

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminUser;
+use App\Models\Kiosk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,6 +74,8 @@ class GoogleAuthController extends Controller
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
             ]);
+
+            Kiosk::forAdmin($admin);
         } else {
             if (! $admin->is_active) {
                 $frontendUrl = rtrim((string) config('app.frontend_url', 'http://localhost:5174'), '/');
