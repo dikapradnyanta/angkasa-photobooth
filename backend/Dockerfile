@@ -55,7 +55,9 @@ COPY docker/php/php-prod.ini /usr/local/etc/php/conf.d/php-custom.ini
 COPY . .
 
 # Install production dependencies only
-RUN composer install \
+# storage/ tidak ikut saat deploy (di-exclude rsync), jadi buat dulu sebelum view:cache.
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+    && composer install \
         --no-dev \
         --no-interaction \
         --no-progress \
@@ -63,8 +65,7 @@ RUN composer install \
     && php artisan view:cache
 
 # Fix permissions
-RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
-    && chown -R www-data:www-data storage bootstrap/cache \
+RUN chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
 CMD ["php-fpm"]
