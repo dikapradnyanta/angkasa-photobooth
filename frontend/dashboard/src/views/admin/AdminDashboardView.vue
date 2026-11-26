@@ -388,6 +388,15 @@
                       <span class="material-symbols-outlined text-[14px] align-middle mr-1">tune</span>
                       <span>Ubah Harga</span>
                     </button>
+                    <button
+                      @click="unlockDecoration(item)"
+                      :disabled="isUnlockingDecoration"
+                      class="ml-2 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-semibold border border-amber-200 transition-colors disabled:opacity-50"
+                      title="Buka Kunci Dekorasi"
+                    >
+                      <span class="material-symbols-outlined text-[14px] align-middle mr-1">lock_open</span>
+                      <span>Buka Kunci Dekorasi</span>
+                    </button>
                   </td>
                 </tr>
                 <!-- Empty sessions -->
@@ -673,6 +682,22 @@ async function processExportReport() {
       showExportModal.value = false
       exportProgress.value = 0
     }, 300)
+  }
+}
+
+// ── Decoration Lock ───────────────────────────────────────────────────────────
+const isUnlockingDecoration = ref(false)
+
+async function unlockDecoration(session) {
+  isUnlockingDecoration.value = true
+  try {
+    await dashboardApi.setDecorationLock(session.rawId || session.id, false)
+    await reload()
+    showToast(`Kunci dekorasi sesi ${session.id} dibuka.`, 'success')
+  } catch (err) {
+    showToast(err.message || 'Gagal membuka kunci dekorasi.', 'error')
+  } finally {
+    isUnlockingDecoration.value = false
   }
 }
 

@@ -58,15 +58,19 @@
           </div>
         </div>
 
-        <button @click="screen = 'editor'" class="btn-primary w-full mb-3">
+        <button @click="screen = 'editor'" :disabled="isLocked" class="btn-primary w-full mb-3">
           <span class="material-symbols-outlined text-[20px]">brush</span>
-          <span>Mulai Menghias 4R</span>
+          <span>{{ isLocked ? 'Dekorasi Terkunci' : 'Mulai Menghias 4R' }}</span>
         </button>
         <p class="text-[10px] text-on-surface-variant">Hasil dekorasi otomatis tersinkron ke mesin cetak booth</p>
       </div>
 
       <!-- ================= SCREEN 2: EDITOR / HIAS ================= -->
       <div v-else-if="screen === 'editor'" class="flex flex-col h-full min-h-0 flex-1">
+        <div v-if="isLocked" class="mx-4 mt-2 rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2 text-[10px] font-semibold text-amber-800">
+          Dekorasi dikunci. Minta admin booth untuk membuka kembali.
+        </div>
+
         <!-- Editor Top Subheader -->
         <div class="px-4 pt-3 pb-2 flex items-center justify-between flex-shrink-0 bg-surface/95">
           <div class="flex items-center gap-2">
@@ -312,7 +316,7 @@
 
           <!-- Bottom Sticky Action Bar -->
           <div class="flex-shrink-0 px-4 py-3 border-t border-surface-container-high/70 bg-surface-container-lowest/95 backdrop-blur-sm">
-            <button @click="screen = 'preview'" class="btn-primary w-full">
+            <button @click="screen = 'preview'" :disabled="isLocked" class="btn-primary w-full">
               <span class="material-symbols-outlined text-[18px]">visibility</span>
               <span>Pratinjau Hasil Cetak 4R</span>
             </button>
@@ -361,13 +365,48 @@
           </div>
         </div>
 
-        <button @click="sendToKiosk" class="btn-primary w-full">
-          <span class="material-symbols-outlined text-[18px]">print</span>
-          <span>Kirim ke Mesin Cetak Kiosk</span>
+        <button @click="sendToKiosk" :disabled="isLocked" class="btn-primary w-full">
+          <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+          <span>Lanjut ke Pembayaran QRIS</span>
         </button>
       </div>
 
-      <!-- ================= SCREEN 4: SUCCESS ================= -->
+      <!-- ================= SCREEN 4: PEMBAYARAN QRIS ================= -->
+      <div v-else-if="screen === 'payment'" class="flex flex-col h-full overflow-y-auto p-4 space-y-4">
+        <div class="flex items-center gap-3">
+          <button @click="screen = 'preview'" class="btn-back">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+            <span>Edit Lagi</span>
+          </button>
+          <div>
+            <h2 class="text-sm font-bold text-primary">Pembayaran QRIS</h2>
+            <p class="text-[10px] text-on-surface-variant">Pindai QR untuk membayar cetakan fotomu</p>
+          </div>
+        </div>
+
+        <div class="glass-card p-5 flex flex-col items-center space-y-3 text-center">
+          <div class="p-4 bg-white rounded-2xl border border-surface-container-high">
+            <img v-if="paymentQrUrl" :src="paymentQrUrl" alt="QRIS Angkasa" class="w-56 h-56" />
+            <span v-else class="text-xs text-on-surface-variant block w-56 h-56">Menyiapkan tagihan…</span>
+          </div>
+          <div class="text-lg font-bold text-primary">
+            {{ paymentData?.formatted_amount || formatRupiah(paymentData?.amount_idr || 0) }}
+          </div>
+          <span
+            class="px-3 py-1 rounded-full text-[11px] font-bold"
+            :class="isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-surface-container text-on-surface-variant'"
+          >
+            {{ isPaid ? 'Lunas' : 'Menunggu pembayaran' }}
+          </span>
+          <p v-if="paymentError" class="text-[10px] font-semibold text-rose-700">{{ paymentError }}</p>
+        </div>
+
+        <button v-if="isPaid" @click="screen = 'success'" class="btn-primary w-full">
+          <span>Selesai</span>
+        </button>
+      </div>
+
+      <!-- ================= SCREEN 5: SUCCESS ================= -->
       <div v-else-if="screen === 'success'" class="screen-center px-6 text-center">
         <div class="w-16 h-16 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center mx-auto mb-4 text-emerald-600 shadow-soft-sm">
           <span class="material-symbols-outlined text-[32px]">check_circle</span>
@@ -376,9 +415,13 @@
         <p class="text-xs text-on-surface-variant max-w-xs mb-6">
           File cetak 4R dengan 2 strip identik sedang diproses oleh bilik foto. Silakan ambil hasil cetakan di baki printer.
         </p>
+        <p v-if="isLocked" class="text-[11px] font-bold text-amber-700 mb-4">
+          Dekorasi dikunci. Minta admin booth untuk membuka kembali.
+        </p>
+        <p v-if="paymentError" class="text-[10px] font-semibold text-rose-700 mb-4">{{ paymentError }}</p>
 
-        <button @click="screen = 'welcome'" class="btn-secondary w-full">
-          <span>Selesai</span>
+        <button @click="finishDecoration" :disabled="isLocked || isLocking" class="btn-secondary w-full">
+          <span>{{ isLocking ? 'Mengunci...' : isLocked ? 'Dekorasi Terkunci' : 'Selesai' }}</span>
         </button>
       </div>
     </div>
@@ -386,11 +429,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
 import { migrateDecorationElements } from '@/composables/useFrameSlots'
+import { formatRupiah, showToast } from '@/composables/usePhotobooth'
+import { qrDataUrl } from '@shared/composables/qrImage'
 import clientApi from '@/api/clientApi'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import InvalidSessionState from '@/components/InvalidSessionState.vue'
@@ -431,8 +476,17 @@ function handleSessionExpired() {
 }
 
 // 2. Navigation screens
-const screen = ref('welcome') // welcome, editor, preview, success
+const screen = ref('welcome') // welcome, editor, preview, payment, success
 const showCropGuide = ref(true)
+
+const paymentData = ref(null)
+const paymentQrUrl = ref('')
+const paymentError = ref('')
+const isPaid = ref(false)
+const isLocked = ref(false)
+const isLocking = ref(false)
+const decorationSaved = ref(false)
+const paymentPollingTimer = ref(null)
 
 // 3. Editor Tabs
 const activeTab = ref('stiker')
@@ -607,22 +661,94 @@ async function selectFrame(option) {
   await persistFrameChoice()
 }
 
+async function saveCurrentDecoration() {
+  if (!shareToken.value) throw new Error('Sesi tidak ditemukan.')
+  await clientApi.saveDecoration(shareToken.value, {
+    decor_elements: decorElements.value,
+    strip_text: stripText.value,
+    filter: selectedFilter.value,
+    frame_asset_id: selectedFrameId.value || undefined
+  })
+  decorationSaved.value = true
+}
+
 async function sendToKiosk() {
-  if (shareToken.value) {
+  if (isLocked.value) return
+  try {
+    await saveCurrentDecoration()
+  } catch (e) {
+    console.warn('Could not sync decoration:', e)
+    showToast(e?.message || 'Gagal menyimpan dekorasi. Coba lagi.', 'error')
+    return
+  }
+  screen.value = 'payment'
+}
+
+async function finishDecoration() {
+  if (isLocked.value || isLocking.value) return
+  isLocking.value = true
+  paymentError.value = ''
+  try {
+    if (!decorationSaved.value) await saveCurrentDecoration()
+    await clientApi.lockDecoration(shareToken.value)
+    isLocked.value = true
+    showToast('Dekorasi dikunci. Minta admin booth untuk membuka kembali.', 'success', 5000)
+  } catch (e) {
+    paymentError.value = e?.message || 'Gagal mengunci dekorasi. Coba lagi.'
+    showToast(paymentError.value, 'error')
+  } finally {
+    isLocking.value = false
+  }
+}
+
+async function pollPaymentStatus() {
+  if (!shareToken.value || isPaid.value) return
+  try {
+    const response = await clientApi.paymentStatus(shareToken.value)
+    if (response?.data?.is_paid === true || response?.data?.status === 'PAID') {
+      isPaid.value = true
+      if (paymentPollingTimer.value) {
+        clearInterval(paymentPollingTimer.value)
+        paymentPollingTimer.value = null
+      }
+    }
+  } catch (e) {
+    console.warn('Gagal memeriksa status pembayaran:', e)
+  }
+}
+
+watch(() => paymentData.value?.qr_string || paymentData.value?.qr_url || paymentData.value?.invoice_ref, async (value) => {
+  paymentQrUrl.value = value ? await qrDataUrl(value, 224) : ''
+}, { immediate: true })
+
+watch(screen, async (value) => {
+  if (paymentPollingTimer.value) {
+    clearInterval(paymentPollingTimer.value)
+    paymentPollingTimer.value = null
+  }
+  if (value !== 'payment') return
+
+  paymentError.value = ''
+  if (!shareToken.value) {
+    paymentError.value = 'Sesi tidak ditemukan.'
+    return
+  }
+
+  if (!paymentData.value) {
     try {
-      await clientApi.saveDecoration(shareToken.value, {
-        decor_elements: decorElements.value,
-        strip_text: stripText.value,
-        filter: selectedFilter.value,
-        frame_asset_id: selectedFrameId.value || undefined
-      })
+      const response = await clientApi.charge(shareToken.value, 'QRIS')
+      paymentData.value = response?.data || null
     } catch (e) {
-      console.warn('Could not sync decoration:', e)
+      paymentError.value = e?.message || 'Gagal membuat tagihan QRIS.'
+      showToast(paymentError.value, 'error')
     }
   }
 
-  screen.value = 'success'
-}
+  await pollPaymentStatus()
+  if (!isPaid.value) {
+    paymentPollingTimer.value = setInterval(pollPaymentStatus, 3000)
+  }
+})
 
 // Anti zoom & mobile gesture prevention
 let lastTouchEnd = 0
@@ -679,6 +805,7 @@ onMounted(async () => {
       if (data.share_link_expires_at || data.expires_at) {
         sessionExpiresAt.value = data.share_link_expires_at || data.expires_at
       }
+      if (data.decoration_locked) isLocked.value = true
     } catch (e) {
       console.warn('Could not fetch client session:', e)
     }
@@ -718,6 +845,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  if (paymentPollingTimer.value) clearInterval(paymentPollingTimer.value)
   window.removeEventListener('touchstart', handleTouchStart)
   window.removeEventListener('touchmove', handleTouchMove)
   window.removeEventListener('touchend', handleTouchEnd)
@@ -809,6 +937,7 @@ onUnmounted(() => {
   box-shadow: 0 4px 15px rgba(42, 37, 69, 0.25);
 }
 .btn-primary:active { transform: scale(0.97); }
+.btn-primary:disabled, .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .btn-secondary {
   display: flex; align-items: center; justify-content: center; gap: 8px;

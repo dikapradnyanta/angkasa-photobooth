@@ -27,6 +27,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   410 Gone — jika sesi tidak bisa diakses:
  *              - SESSION_NOT_STARTED : status PENDING (sesi belum dimulai)
  *              - SESSION_ENDED       : status DONE / EXPIRED / CANCELLED
+ *              (kecuali GET status pembayaran/invoice: ini tetap readable
+ *               setelah sesi terminal agar client bisa melihat "lunas")
  */
 class EnsureClientToken
 {
@@ -67,9 +69,14 @@ class EnsureClientToken
         }
 
         // Cek apakah sesi masih bisa diakses oleh client.
-        // Terminal states (DONE, EXPIRED, CANCELLED) → 410 Gone
+        // Terminal states (DONE, EXPIRED, CANCELLED) → 410 Gone, kecuali
+        // endpoint pembayaran yang hanya membaca status sesi milik sendiri.
         // PENDING → sesi belum dimulai, belum bisa diakses client
-        if (! $session->isAccessible()) {
+        $isPaymentStatusRead = $session->isTerminal()
+            && $request->isMethod('GET')
+            && $request->is('api/client/payments/status', 'api/client/session/invoice');
+
+        if (! $isPaymentStatusRead && ! $session->isAccessible()) {
             $code = $session->isTerminal() ? 'SESSION_ENDED' : 'SESSION_NOT_STARTED';
             $message = $session->isTerminal()
                 ? 'Sesi sudah berakhir dan tidak bisa diakses.'

@@ -140,6 +140,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
     Route::get('sessions/{id}', [SessionController::class, 'show']);
     Route::patch('sessions/{id}/status', [SessionController::class, 'updateStatus']);
     Route::patch('sessions/{id}/price', [SessionController::class, 'updatePrice']);
+    Route::patch('sessions/{id}/decoration-lock', [SessionController::class, 'updateDecorationLock']);
     Route::post('sessions/{id}/print-retry', [SessionController::class, 'printRetry'])->middleware('idempotency');
     Route::delete('sessions/{id}', [SessionController::class, 'destroy']);
     // Assets management (AB-12 / FR-004)
@@ -205,11 +206,11 @@ Route::middleware(['throttle:client', 'client.token'])->prefix('client')->group(
     // Payment client — tetap memakai share_token yang sama
     Route::post('/payments/charge', [ClientPaymentController::class, 'charge'])->middleware('idempotency');
     Route::get('/payments/status', [ClientPaymentController::class, 'status']);
-    Route::post('/payments/confirm', [ClientPaymentController::class, 'confirm']);
 
     // Decoration
     Route::get('/session/decoration', [ClientDecorationController::class, 'show']);
     Route::patch('/session/decoration', [ClientDecorationController::class, 'update']);
+    Route::post('/session/decoration/lock', [ClientDecorationController::class, 'lock']);
 
     // Invoice status (AB-14) — client cek status tagihan sesi mereka
     Route::get('/session/invoice', [ClientInvoiceController::class, 'show']);

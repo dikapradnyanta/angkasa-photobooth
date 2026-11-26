@@ -875,6 +875,34 @@ class SessionManagementTest extends TestCase
     }
 
     // =========================================================================
+    // D3. KUNCI DEKORASI
+    // =========================================================================
+
+    #[Test]
+    public function admin_can_set_and_clear_decoration_lock(): void
+    {
+        $session = Session::factory()->decorating()->create();
+
+        $this->patchJson("/api/admin/sessions/{$session->_id}/decoration-lock", ['locked' => true])
+            ->assertOk()
+            ->assertJsonPath('data.decoration_locked', true);
+
+        $this->assertTrue($session->fresh()->decoration_locked);
+
+        $this->patchJson("/api/admin/sessions/{$session->_id}/decoration-lock", ['locked' => false])
+            ->assertOk()
+            ->assertJsonPath('data.decoration_locked', false);
+
+        $this->assertFalse($session->fresh()->decoration_locked);
+
+        $auditLog = AuditLog::forAction('session.decoration_lock')->first();
+
+        $this->assertNotNull($auditLog);
+        $this->assertSame('Session', $auditLog->resource_type);
+        $this->assertSame((string) $session->_id, $auditLog->resource_id);
+    }
+
+    // =========================================================================
     // E. CANCEL SESI (DELETE)
     // =========================================================================
 

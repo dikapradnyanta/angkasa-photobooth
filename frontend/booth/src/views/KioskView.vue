@@ -359,19 +359,39 @@
         <h2 class="text-3xl font-light text-primary mb-2">Seluruh Pose Berhasil Diambil!</h2>
         <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Scan QR dengan HP kamu untuk mendekorasi foto di luar bilik, atau langsung hias di layar booth ini.</p>
 
-        <!-- QR dengan URL dinamis ke IP lokal -->
-        <div class="p-6 sm:p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md max-w-sm mx-auto flex flex-col items-center mb-6">
-          <div class="mb-3 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>Scan dari HP — Jaringan WiFi yang Sama</span>
+        <!-- QR dengan URL dinamis ke IP lokal & QR bayar QRIS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto mb-6">
+          <div class="p-6 sm:p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
+            <div class="mb-3 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Scan dari HP — Jaringan WiFi yang Sama</span>
+            </div>
+            <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
+              <img :src="mobileEditorQR" alt="QR Code Editor Mobile" class="w-44 h-44" />
+            </div>
+            <span class="text-[10px] font-mono bg-surface-container px-3 py-1.5 rounded-full text-primary break-all mb-1">{{ mobileEditorUrl }}</span>
+            <span class="text-[11px] font-bold text-secondary">Kode Sesi: {{ sessionCode }}</span>
+            <span class="text-[10px] text-on-surface-variant mt-1">Buka di browser HP → dekorasi → bayar di HP / kasir</span>
           </div>
-          <!-- QR Mockup -->
-          <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
-            <img :src="mobileEditorQR" alt="QR Code Editor Mobile" class="w-44 h-44" />
+
+          <div class="p-6 sm:p-8 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
+            <div class="mb-3 px-4 py-2 rounded-full bg-secondary-fixed text-primary text-xs font-bold flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px]">qr_code_2</span>
+              <span>Scan untuk Bayar QRIS</span>
+            </div>
+            <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
+              <img v-if="paymentQrUrl" :src="paymentQrUrl" alt="QRIS Angkasa" class="w-44 h-44" />
+              <span v-else class="text-xs text-on-surface-variant block w-44 h-44">Menyiapkan tagihan…</span>
+            </div>
+            <span class="text-lg font-bold text-primary">{{ formatRupiah(selectedPreset.price) }}</span>
+            <span
+              class="text-[11px] font-bold mt-1"
+              :class="paymentStatusLabel === 'Lunas' ? 'text-emerald-700' : 'text-secondary'"
+            >
+              {{ paymentStatusLabel === 'Lunas' ? 'Lunas' : 'Menunggu pembayaran' }}
+            </span>
+            <span v-if="!paymentData" class="text-[10px] text-on-surface-variant mt-1">Bayar juga bisa lewat HP</span>
           </div>
-          <span class="text-[10px] font-mono bg-surface-container px-3 py-1.5 rounded-full text-primary break-all mb-1">{{ mobileEditorUrl }}</span>
-          <span class="text-[11px] font-bold text-secondary">Kode Sesi: {{ sessionCode }}</span>
-          <span class="text-[10px] text-on-surface-variant mt-1">Buka di browser HP → dekorasi → bayar di HP / kasir</span>
         </div>
 
         <!-- Info Card: Bebaskan Bilik untuk Antrean -->
@@ -619,19 +639,11 @@
             <span v-else class="text-xs text-on-surface-variant">Menyiapkan tagihan…</span>
           </div>
 
-          <div class="flex items-center justify-center gap-2 text-xs font-semibold text-secondary">
-            <span class="material-symbols-outlined text-[18px]">timer</span>
-            <span>Menunggu pembayaran... (04:48)</span>
+          <div class="flex items-center justify-center gap-2 text-xs font-semibold" :class="paymentStatusLabel === 'Lunas' ? 'text-emerald-700' : 'text-secondary'">
+            <span class="material-symbols-outlined text-[18px]">{{ paymentStatusLabel === 'Lunas' ? 'verified' : 'timer' }}</span>
+            <span>{{ paymentStatusLabel === 'Lunas' ? 'Lunas' : `Menunggu pembayaran... (${paymentCountdown})` }}</span>
           </div>
         </div>
-
-        <button
-          @click="simulatePaymentSuccess"
-          class="px-8 py-3.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-soft-md hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 mx-auto cursor-pointer"
-        >
-          <span class="material-symbols-outlined text-[18px]">verified</span>
-          <span>Simulasikan Pembayaran Berhasil</span>
-        </button>
       </div>
 
       <!-- ================= 7. STAGE: PRINTING SUCCESS ================= -->
@@ -802,6 +814,7 @@ import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import FramePreview from '@shared/components/FramePreview.vue'
+import { qrDataUrl } from '@shared/composables/qrImage'
 import {
   migrateDecorationElements,
   photoFitStyle,
@@ -827,11 +840,14 @@ const isReleasing = ref(false)
 const sessionCode = computed(() => sessionNumber.value ? `ANGKASA-${String(sessionNumber.value).padStart(4, '0')}` : 'ANGKASA--')
 const paymentData = ref(null)
 const authRequired = ref(false)
-const paymentQrUrl = computed(() => {
-  const value = paymentData.value?.qr_string || paymentData.value?.qr_url || paymentData.value?.invoice_ref
-  if (!value) return ''
-  return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(value)}`
+const paymentQrUrl = ref('')
+const paymentStatusLabel = ref('Menunggu')
+const paymentCountdown = computed(() => {
+  if (!paymentData.value?.expired_at) return '--:--'
+  const seconds = Math.max(0, Math.floor((new Date(paymentData.value.expired_at).getTime() - paymentNow.value) / 1000))
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 })
+const paymentNow = ref(Date.now())
 const isLocalNetwork = computed(() => {
   const hostnameValue = window.location.hostname
   return hostnameValue === 'localhost' || hostnameValue === '127.0.0.1' || /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(hostnameValue)
@@ -869,10 +885,7 @@ const dashboardOrigin = computed(() => {
   return appUrl('dashboard')
 })
 const dashboardUrl = computed(() => `${dashboardOrigin.value}/`)
-const mobileEditorQR = computed(() => {
-  if (!mobileEditorUrl.value) return ''
-  return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(mobileEditorUrl.value)}`
-})
+const mobileEditorQR = ref('')
 const selectedPreset = ref(null)
 const selectedFrameId = ref('')
 const currentPose = ref(1)
@@ -1362,19 +1375,11 @@ async function startPayment() {
   }
 }
 
-async function simulatePaymentSuccess() {
-  if (!sessionToken.value) {
-    showToast('Sesi tidak ditemukan. Ulangi dari awal.', 'error')
-    return
-  }
+let isCompletingPayment = false
 
-  try {
-    await clientApi.confirmPayment(sessionToken.value)
-  } catch (e) {
-    console.warn('Failed to confirm payment:', e)
-    showToast(e?.message || 'Gagal mengonfirmasi pembayaran.', 'error')
-    return
-  }
+async function completePaidSession() {
+  if (isCompletingPayment || stage.value !== 'payment') return
+  isCompletingPayment = true
 
   try {
     const current = await clientApi.getDecoration(sessionToken.value)
@@ -1395,6 +1400,7 @@ async function simulatePaymentSuccess() {
   }
 
   stage.value = 'print-success'
+  isCompletingPayment = false
   printProgress.value = 10
   showToast('Pembayaran berhasil diverifikasi!')
 
@@ -1459,6 +1465,7 @@ function resetSession() {
   sessionNumber.value = null
   invoiceRef.value = ''
   paymentData.value = null
+  paymentStatusLabel.value = 'Menunggu'
 }
 
 function finishSession() {
@@ -1519,6 +1526,58 @@ async function loadKioskData() {
   }
 }
 
+watch(mobileEditorUrl, async (url) => {
+  mobileEditorQR.value = await qrDataUrl(url)
+}, { immediate: true })
+
+watch(() => paymentData.value?.qr_string || paymentData.value?.qr_url || paymentData.value?.invoice_ref, async (value) => {
+  paymentQrUrl.value = await qrDataUrl(value)
+}, { immediate: true })
+
+watch([stage, sessionToken], async ([currentStage, token]) => {
+  if (currentStage !== 'qr-connect' || !token || paymentData.value) return
+  try {
+    const response = await clientApi.charge(token, 'QRIS')
+    paymentData.value = response?.data || null
+    paymentStatusLabel.value = 'Menunggu'
+  } catch (e) {
+    console.warn('Gagal membuat tagihan QRIS:', e)
+    showToast('Bayar juga bisa lewat HP', 'info')
+  }
+})
+
+let paymentTimer = null
+let paymentTick = 0
+
+async function pollPaymentStatus() {
+  if (!sessionToken.value) return
+  try {
+    const response = await clientApi.paymentStatus(sessionToken.value)
+    const paid = response?.data?.is_paid === true || response?.data?.status === 'PAID'
+    paymentStatusLabel.value = paid ? 'Lunas' : 'Menunggu'
+    if (paid) await completePaidSession()
+  } catch (e) {
+    console.warn('Gagal memeriksa status pembayaran:', e)
+  }
+}
+
+watch(stage, (value) => {
+  if (paymentTimer) {
+    clearInterval(paymentTimer)
+    paymentTimer = null
+  }
+  paymentTick = 0
+  if (value !== 'payment') return
+
+  paymentNow.value = Date.now()
+  pollPaymentStatus()
+  paymentTimer = setInterval(() => {
+    paymentNow.value = Date.now()
+    paymentTick += 1
+    if (paymentTick % 3 === 0) pollPaymentStatus()
+  }, 1000)
+})
+
 onMounted(() => {
   window.addEventListener('beforeprint', onBeforePrint)
   window.addEventListener('afterprint', onAfterPrint)
@@ -1533,6 +1592,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('beforeprint', onBeforePrint)
   window.removeEventListener('afterprint', onAfterPrint)
+  if (paymentTimer) clearInterval(paymentTimer)
   stopWebcam()
 })
 </script>

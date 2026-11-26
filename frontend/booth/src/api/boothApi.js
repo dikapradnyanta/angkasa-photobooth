@@ -2,6 +2,18 @@ import { apiUrl, stripTrailingSlash } from '@/config/urls'
 
 const API_ROOT_URL = stripTrailingSlash(import.meta.env.VITE_API_URL || apiUrl()).replace(/\/v1\/?$/, '')
 const BOOTH_TOKEN_KEY = 'angkasa_booth_token'
+const idempotencyKeys = new Map()
+
+function withIdempotency(action, send) {
+  const key = idempotencyKeys.get(action) || crypto.randomUUID()
+  idempotencyKeys.set(action, key)
+  return Promise.resolve()
+    .then(() => send(key))
+    .then((result) => {
+      idempotencyKeys.delete(action)
+      return result
+    })
+}
 
 function getHeaders() {
   const headers = {
@@ -16,9 +28,14 @@ function getHeaders() {
 }
 
 async function request(path, options = {}, baseUrl = API_ROOT_URL) {
+  const { idempotencyKey, ...fetchOptions } = options
   const res = await fetch(`${baseUrl}${path}`, {
-    ...options,
-    headers: { ...getHeaders(), ...(options.headers || {}) }
+    ...fetchOptions,
+    headers: {
+      ...getHeaders(),
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+      ...(options.headers || {})
+    }
   })
 
   let body = null
@@ -59,10 +76,13 @@ export const boothApi = {
   },
 
   releaseSession(sessionId, invoiceRef) {
-    return request(`/booth/sessions/${encodeURIComponent(sessionId)}/release`, {
-      method: 'POST',
-      body: JSON.stringify({ invoice_ref: invoiceRef })
-    })
+    return withIdempotency(`release:${sessionId}`, (idempotencyKey) =>
+      request(`/booth/sessions/${encodeURIComponent(sessionId)}/release`, {
+        method: 'POST',
+        body: JSON.stringify({ invoice_ref: invoiceRef }),
+        idempotencyKey
+      })
+    )
   },
 
   logout() {
