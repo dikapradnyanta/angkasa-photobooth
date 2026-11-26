@@ -68,6 +68,7 @@ class Session extends MongoModel
         'print_retry_count',
         'photos',
         'decoration_data',
+        'decoration_locked',
         'final_image_url',
         'payment_id',
         'started_at',
@@ -81,6 +82,7 @@ class Session extends MongoModel
         'print_retry_count' => 0,
         'photos' => [],
         'decoration_data' => [],
+        'decoration_locked' => false,
     ];
 
     protected function casts(): array
@@ -91,6 +93,7 @@ class Session extends MongoModel
             'print_retry_count' => 'integer',
             'photos' => 'array',
             'decoration_data' => 'array',
+            'decoration_locked' => 'boolean',
             'preset_snapshot' => 'array',
             'started_at' => 'datetime',
             'phase_started_at' => 'datetime',

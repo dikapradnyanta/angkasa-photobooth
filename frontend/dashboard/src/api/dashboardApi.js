@@ -4,6 +4,19 @@ const API_BASE_URL = stripTrailingSlash(import.meta.env.VITE_API_URL || apiUrl()
 const API_ROOT_URL = API_BASE_URL.replace(/\/v1\/?$/, '')
 const TOKEN_KEY = 'angkasa_admin_token'
 
+const idempotencyKeys = new Map()
+
+function withIdempotency(action, send) {
+  const key = idempotencyKeys.get(action) || crypto.randomUUID()
+  idempotencyKeys.set(action, key)
+  return Promise.resolve()
+    .then(() => send(key))
+    .then((result) => {
+      idempotencyKeys.delete(action)
+      return result
+    })
+}
+
 function apiError(message, status) {
   const err = new Error(message)
   err.status = status
@@ -23,13 +36,18 @@ function getAuthHeader() {
 }
 
 async function request(path, options = {}, baseUrl = API_BASE_URL) {
-  const headers = { ...getAuthHeader(), ...(options.headers || {}) }
+  const { idempotencyKey, ...fetchOptions } = options
+  const headers = {
+    ...getAuthHeader(),
+    ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    ...(options.headers || {})
+  }
   if (options.body instanceof FormData) {
     delete headers['Content-Type']
   }
 
   const res = await fetch(`${baseUrl}${path}`, {
-    ...options,
+    ...fetchOptions,
     headers
   })
 
@@ -143,12 +161,26 @@ export const dashboardApi = {
     return request(`/dashboard?range=${encodeURIComponent(range)}`)
   },
 
-  getSessions({ page = 1, limit = 10, search = '', status = 'Semua', from = '', to = '' } = {}) {
+  async getSessions({ page = 1, limit = 10, search = '', status = 'Semua', from = '', to = '' } = {}) {
     const params = { page, limit, search, status }
     if (from) params.from = from
     if (to) params.to = to
     const query = new URLSearchParams(params).toString()
-    return request(`/sessions?${query}`)
+    const res = await request(`/sessions?${query}`)
+
+    // id/status invoice lengkap hanya ada di listCursor admin, bukan /v1/sessions.
+    try {
+      const admin = await request('/admin/sessions/list?limit=100', {}, API_ROOT_URL)
+      const payments = new Map((admin?.data || []).map((session) => [session.id, session.payment]))
+      res.data = (res.data || []).map((session) => {
+        const payment = payments.get(session._id)
+        return payment ? { ...session, payment: { ...(session.payment || {}), ...payment } } : session
+      })
+    } catch {
+      // Enrichment opsional: data sesi tetap dipakai jika lookup admin gagal.
+    }
+
+    return res
   },
 
   getSessionDetail(sessionId) {
@@ -157,6 +189,25 @@ export const dashboardApi = {
 
   cancelSession(sessionId) {
     return request(`/admin/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
+  markInvoicePaid(id) {
+    return withIdempotency(`invoice:paid:${id}`, (idempotencyKey) =>
+      request(`/admin/invoices/${encodeURIComponent(id)}/mark-paid`, {
+        method: 'POST',
+        idempotencyKey
+      }, API_ROOT_URL)
+    )
+  },
+
+  setDecorationLock(sessionId, locked) {
+    return withIdempotency(`session:decoration-lock:${sessionId}:${locked}`, (idempotencyKey) =>
+      request(`/admin/sessions/${encodeURIComponent(sessionId)}/decoration-lock`, {
+        method: 'PATCH',
+        body: JSON.stringify({ locked }),
+        idempotencyKey
+      }, API_ROOT_URL)
+    )
   },
 
   getPresets() {

@@ -58,15 +58,24 @@ class MidtransService
             'method' => $method,
         ]);
 
-        $response = Http::withBasicAuth($this->serverKey, '')
-            ->acceptJson()
-            ->post("{$this->baseUrl}/v2/charge", $payload);
+        // Sandbox Midtrans kadang membalas 500 sesaat; coba ulang sebelum menyerah.
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $response = Http::withBasicAuth($this->serverKey, '')
+                ->acceptJson()
+                ->post("{$this->baseUrl}/v2/charge", $payload);
 
-        $body = $response->json();
+            $body = $response->json();
 
-        // Midtrans mengembalikan status_code sebagai string "201" untuk charge berhasil dibuat,
-        // "200" untuk settlement, atau "4xx" / "5xx" untuk error.
-        $statusCode = $body['status_code'] ?? '500';
+            // Midtrans mengembalikan status_code sebagai string "201" untuk charge berhasil dibuat,
+            // "200" untuk settlement, atau "4xx" / "5xx" untuk error.
+            $statusCode = $body['status_code'] ?? '500';
+
+            if ($statusCode !== '500' || $attempt === 3) {
+                break;
+            }
+
+            usleep(250_000);
+        }
 
         if (! in_array($statusCode, ['200', '201'])) {
             Log::warning('Midtrans: charge failed', [
@@ -111,9 +120,7 @@ class MidtransService
         switch (strtoupper($method)) {
             case 'QRIS':
                 $payload['payment_type'] = 'qris';
-                $payload['qris'] = [
-                    'acquirer' => 'gopay', // QRIS acquirer default: GoPay
-                ];
+                $payload['qris'] = [];
                 break;
 
             case 'GOPAY':
@@ -131,12 +138,7 @@ class MidtransService
                 break;
 
             default:
-                // Fallback ke QRIS untuk metode lain
-                $payload['payment_type'] = 'qris';
-                $payload['qris'] = [
-                    'acquirer' => 'gopay',
-                ];
-                break;
+                throw new MidtransApiException('Metode pembayaran tidak didukung.', 422);
         }
 
         return $payload;

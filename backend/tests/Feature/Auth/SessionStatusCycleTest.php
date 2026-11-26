@@ -14,7 +14,7 @@ use Tests\TestCase;
  * Memastikan:
  * 1. Hanya sesi ACTIVE / CAPTURING / DECORATING yang bisa diakses client
  * 2. Sesi PENDING → 410 (SESSION_NOT_STARTED)
- * 3. Sesi DONE / EXPIRED / CANCELLED → 410 (SESSION_ENDED)
+ * 3. Sesi DONE / EXPIRED / CANCELLED → 410 (SESSION_ENDED), kecuali GET status pembayaran/invoice
  * 4. Token hilang → 401, token tidak valid → 403
  * 5. Session di-inject ke request setelah token valid
  * 6. Isolasi antar sesi — token A tidak bisa membaca sesi B
