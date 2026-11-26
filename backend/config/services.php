@@ -48,11 +48,13 @@ return [
     | Midtrans
     |--------------------------------------------------------------------------
     | Konfigurasi payment gateway Midtrans untuk QRIS.
-    | server_key digunakan untuk verifikasi signature webhook (SHA-512).
+    | signature_key (Signature Secret Key) dipakai untuk verifikasi signature webhook (SHA-512).
+    | server_key dipakai untuk Basic Auth Core API (/v2/*).
     | is_production menentukan apakah menggunakan sandbox atau production.
     */
     'midtrans' => [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'signature_key' => env('MIDTRANS_SIGNATURE_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
         'simulate' => env('PAYMENT_SIMULATE', false) && in_array(env('APP_ENV', 'production'), ['local', 'testing'], true),

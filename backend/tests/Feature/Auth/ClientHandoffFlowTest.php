@@ -7,6 +7,7 @@ use App\Models\Asset;
 use App\Models\Preset;
 use App\Models\Session;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\RefreshMongoDatabase;
@@ -126,7 +127,10 @@ class ClientHandoffFlowTest extends TestCase
     #[Test]
     public function client_can_charge_and_settle_payment_via_webhook_with_share_token(): void
     {
-        config(['services.midtrans.simulate' => true]);
+        config([
+            'services.midtrans.simulate' => true,
+            'services.midtrans.signature_key' => 'Mid-server-test-signature',
+        ]);
 
         $session = Session::factory()->decorating()->create([
             'amount_idr' => 50000,
@@ -145,7 +149,7 @@ class ClientHandoffFlowTest extends TestCase
 
         $orderId = $charge->json('data.order_id');
         $grossAmount = '50000';
-        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.server_key'));
+        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.signature_key'));
 
         $this->postJson('/api/webhooks/midtrans', [
             'order_id' => $orderId,
@@ -177,9 +181,53 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function polling_status_settles_payment_when_webhook_is_missing(): void
+    {
+        config(['services.midtrans.simulate' => false]);
+
+        Http::fake([
+            '*/v2/charge' => Http::response([
+                'status_code' => '201',
+                'transaction_id' => 'TXN-POLL-001',
+            ], 200),
+            '*/v2/*/status' => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+            ], 200),
+        ]);
+
+        $session = Session::factory()->decorating()->create([
+            'amount_idr' => 50000,
+            'share_token' => 'client-token-poll-1234567890',
+        ]);
+        $headers = ['X-Client-Token' => $session->share_token];
+
+        $this->withHeaders($headers)
+            ->postJson('/api/client/payments/charge', ['method' => 'QRIS'])
+            ->assertCreated()
+            ->assertJsonPath('data.is_paid', false);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/client/payments/status')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'PAID')
+            ->assertJsonPath('data.is_paid', true);
+
+        $this->assertDatabaseHas('payments', [
+            'session_id' => (string) $session->_id,
+            'status' => 'PAID',
+        ]);
+        $this->assertSame('DONE', $session->fresh()->status);
+    }
+
+    #[Test]
     public function paid_session_keeps_status_readable_but_blocks_decoration_writes(): void
     {
-        config(['services.midtrans.simulate' => true]);
+        config([
+            'services.midtrans.simulate' => true,
+            'services.midtrans.signature_key' => 'Mid-server-test-signature',
+        ]);
 
         $session = Session::factory()->decorating()->create(['amount_idr' => 50000]);
         $headers = ['X-Client-Token' => $session->share_token];
@@ -190,7 +238,7 @@ class ClientHandoffFlowTest extends TestCase
 
         $orderId = $charge->json('data.order_id');
         $grossAmount = '50000';
-        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.server_key'));
+        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.signature_key'));
 
         $this->postJson('/api/webhooks/midtrans', [
             'order_id' => $orderId,

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Services\MidtransApiException;
 use App\Services\MidtransService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -56,5 +57,67 @@ class MidtransServiceTest extends TestCase
                 && $payload['item_details'] === $itemDetails
                 && is_object($objectPayload->qris);
         });
+    }
+
+    #[Test]
+    public function charge_retries_when_http_500_without_status_code_in_body(): void
+    {
+        Http::fakeSequence()
+            ->push(['status_message' => 'Gateway sedang bermasalah'], 500)
+            ->push([
+                'status_code' => '201',
+                'status_message' => 'OK',
+                'transaction_id' => 'TXN-RETRY-002',
+            ], 200);
+
+        $result = app(MidtransService::class)->createCharge('AB-RETRY-002', 10000, 'QRIS');
+
+        $this->assertSame('201', $result['status_code']);
+        Http::assertSentCount(2);
+    }
+
+    #[Test]
+    public function get_status_retries_on_http_500(): void
+    {
+        Http::fakeSequence()
+            ->push(['status_message' => 'Gateway sedang bermasalah'], 500)
+            ->push(['status_code' => '200', 'transaction_status' => 'settlement'], 200);
+
+        $result = app(MidtransService::class)->getStatus('AB-STATUS-RETRY');
+
+        $this->assertSame('settlement', $result['transaction_status']);
+        Http::assertSentCount(2);
+    }
+
+    #[Test]
+    public function get_status_throws_on_midtrans_server_error(): void
+    {
+        Http::fake(['*/v2/*/status' => Http::response([], 500)]);
+
+        $this->expectException(MidtransApiException::class);
+        $this->expectExceptionMessage('HTTP 500');
+
+        app(MidtransService::class)->getStatus('AB-STATUS-500');
+    }
+
+    #[Test]
+    public function get_status_throws_when_response_body_is_empty(): void
+    {
+        Http::fake(['*/v2/*/status' => Http::response([], 200)]);
+
+        $this->expectException(MidtransApiException::class);
+        $this->expectExceptionMessage('Respons Midtrans tidak memuat status transaksi.');
+
+        app(MidtransService::class)->getStatus('AB-STATUS-EMPTY');
+    }
+
+    #[Test]
+    public function get_status_throws_when_transaction_status_is_missing(): void
+    {
+        Http::fake(['*/v2/*/status' => Http::response(['status_code' => '200'], 200)]);
+
+        $this->expectException(MidtransApiException::class);
+
+        app(MidtransService::class)->getStatus('AB-STATUS-NO-FIELD');
     }
 }
