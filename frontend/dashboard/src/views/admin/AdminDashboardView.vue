@@ -415,7 +415,7 @@
 
     <!-- ==================== MODAL: EXPORT REPORT ==================== -->
     <div v-if="showExportModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade">
-      <div class="w-full max-w-md bg-surface-container-lowest rounded-3xl border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
+      <div class="w-full max-w-md bg-surface-container-lowest rounded-[20px] border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
         <div class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container-high/60">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-2xl bg-secondary-fixed text-primary flex items-center justify-center">
@@ -494,7 +494,7 @@
 
     <!-- ==================== MODAL: PRICE OVERRIDE ==================== -->
     <div v-if="showPriceOverrideModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade">
-      <div class="w-full max-w-md bg-surface-container-lowest rounded-3xl border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
+      <div class="w-full max-w-md bg-surface-container-lowest rounded-[20px] border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
         <div class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container-high/60">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">

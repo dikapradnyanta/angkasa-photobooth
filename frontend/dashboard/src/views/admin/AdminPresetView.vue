@@ -87,7 +87,7 @@
         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
         @click.self="closeModal"
       >
-        <div class="bg-surface-container-lowest w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-surface-container-high/60">
+        <div class="bg-surface-container-lowest w-full max-w-lg rounded-[20px] p-6 shadow-2xl border border-surface-container-high/60">
           <h3 class="text-xl font-bold text-primary mb-1">{{ editingPresetId ? 'Ubah Preset' : 'Tambah Preset' }}</h3>
           <p class="text-xs text-on-surface-variant mb-5">Perubahan langsung tersedia untuk booth dan pesanan baru.</p>
 

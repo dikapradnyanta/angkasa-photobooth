@@ -118,7 +118,7 @@
             <!-- Notification Dropdown Panel -->
             <div 
               v-if="showNotifications"
-              class="absolute right-0 mt-2 w-80 sm:w-96 rounded-3xl bg-surface-container-lowest border border-surface-container-high/80 shadow-soft-xl p-4 z-50 animate-fade"
+              class="absolute right-0 mt-2 w-80 sm:w-96 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/80 shadow-soft-xl p-4 z-50 animate-fade"
             >
               <div class="flex items-center justify-between pb-3 mb-3 border-b border-surface-container-high/60">
                 <div class="flex items-center gap-2">
