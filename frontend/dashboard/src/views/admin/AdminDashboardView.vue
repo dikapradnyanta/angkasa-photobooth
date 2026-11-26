@@ -2,15 +2,7 @@
   <AdminLayout title="Ringkasan Operasional" subtitle="Pantau performa sesi, pendapatan, dan kesehatan perangkat photobooth">
 
     <!-- Top Action Bar -->
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-surface-container-high/60">
-      <!-- Auto-refresh badge -->
-      <div class="flex items-center gap-2 text-[11px] text-on-surface-variant">
-        <span v-if="isRefreshing" class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
-        <span v-else class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
-        <span>{{ isRefreshing ? 'Menyinkronkan data…' : 'Auto-refresh setiap 60 detik' }}</span>
-        <span v-if="loadedAtLabel" class="text-[10px] opacity-60">· Terakhir: {{ loadedAtLabel }}</span>
-      </div>
-
+    <div class="flex items-center justify-end mb-6 pb-2">
       <!-- Export Report Button -->
       <button
         @click="showExportModal = true"
@@ -90,7 +82,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
         <!-- Card 1: Pendapatan Hari Ini -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Pendapatan Hari Ini</span>
             <div class="w-9 h-9 rounded-xl bg-secondary-fixed/50 text-secondary flex items-center justify-center">
@@ -106,7 +98,7 @@
         </div>
 
         <!-- Card 2: Total Sesi Foto -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Total Sesi Foto</span>
             <div class="w-9 h-9 rounded-xl bg-primary-fixed/50 text-primary flex items-center justify-center">
@@ -121,7 +113,7 @@
         </div>
 
         <!-- Card 3: Jam Puncak Sesi -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Jam Puncak Hari Ini</span>
             <div class="w-9 h-9 rounded-xl bg-secondary-container/40 text-on-secondary-container flex items-center justify-center">
@@ -136,7 +128,7 @@
         </div>
 
         <!-- Card 4: Kapasitas Kertas DNP -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Kapasitas Kertas DNP</span>
             <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
@@ -161,7 +153,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
         <!-- Widget Trend Chart -->
-        <div class="lg:col-span-2 p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
+        <div class="lg:col-span-2 p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
           <div class="flex items-center justify-between mb-6">
             <div>
               <h3 class="text-base font-bold text-primary">Aktivitas Sesi &amp; Tren Pendapatan</h3>
@@ -182,24 +174,26 @@
             </div>
           </div>
 
-          <!-- Bar Chart dari data API -->
-          <div class="h-56 flex items-end justify-between gap-3 pt-6 px-2 border-b border-surface-container-high/50">
-            <div
-              v-for="(bar, idx) in chartData"
-              :key="idx"
-              class="flex-1 flex flex-col items-center gap-2 group cursor-pointer"
-            >
-              <div class="relative w-full flex justify-center">
-                <span class="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-primary-container text-on-primary text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs pointer-events-none whitespace-nowrap">
-                  {{ bar.value }} sesi
-                </span>
-                <div
-                  class="w-full max-w-[36px] rounded-t-xl transition-all duration-500 group-hover:brightness-95"
-                  :style="{ height: `${(bar.value / maxChartValue) * 160}px` }"
-                  :class="idx === chartData.length - 1 ? 'bg-secondary' : 'bg-secondary-fixed'"
-                ></div>
+          <!-- Bar Chart dari data API (With Horizontal Scroll to Prevent Offside) -->
+          <div class="w-full overflow-x-auto pb-2 -mx-2 px-2">
+            <div class="h-56 min-w-[560px] flex items-end justify-between gap-2.5 pt-6 px-2 border-b border-surface-container-high/50">
+              <div
+                v-for="(bar, idx) in chartData"
+                :key="idx"
+                class="flex-1 flex flex-col items-center gap-2 group cursor-pointer"
+              >
+                <div class="relative w-full flex justify-center">
+                  <span class="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-primary-container text-on-primary text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs pointer-events-none whitespace-nowrap z-10">
+                    {{ bar.value }} sesi
+                  </span>
+                  <div
+                    class="w-full max-w-[28px] rounded-t-xl transition-all duration-500 group-hover:brightness-95"
+                    :style="{ height: `${(bar.value / maxChartValue) * 160}px` }"
+                    :class="idx === chartData.length - 1 ? 'bg-secondary' : 'bg-secondary-fixed'"
+                  ></div>
+                </div>
+                <span class="text-[10px] font-semibold text-on-surface-variant whitespace-nowrap">{{ bar.label }}</span>
               </div>
-              <span class="text-[11px] font-semibold text-on-surface-variant">{{ bar.label }}</span>
             </div>
           </div>
 
@@ -213,7 +207,7 @@
         </div>
 
         <!-- Hardware & Terminal Health -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-base font-bold text-primary">Kesehatan Perangkat</h3>
@@ -225,7 +219,7 @@
                 {{ kioskStatus.isOnline ? 'Online' : 'Offline' }}
               </span>
             </div>
-            <p class="text-xs text-on-surface-variant mb-6">Status koneksi kamera dan printer foto.</p>
+            <p class="text-xs text-on-surface-variant mb-5">Status koneksi kamera dan printer foto.</p>
 
             <div v-if="boothState === 'loading'" class="space-y-4">
               <div v-for="i in 2" :key="i" class="h-16 rounded-2xl bg-surface-container-low animate-pulse"></div>
@@ -241,34 +235,72 @@
               </button>
             </div>
 
-            <div v-else-if="kioskStatus" class="space-y-4">
-              <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
+            <div v-else-if="kioskStatus" class="space-y-3.5">
+              <!-- Kamera Hardware Card -->
+              <div 
+                class="p-4 rounded-2xl border transition-all flex items-center justify-between"
+                :class="isCameraOnline ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/30 border-rose-200'"
+              >
                 <div class="flex items-center gap-3">
-                  <span class="material-symbols-outlined text-secondary text-[20px]">photo_camera</span>
+                  <div 
+                    class="w-10 h-10 rounded-xl flex items-center justify-center relative shrink-0 shadow-xs"
+                    :class="isCameraOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                  >
+                    <span class="material-symbols-outlined text-[22px]">photo_camera</span>
+                    <span 
+                      class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ring-2 ring-white"
+                      :class="isCameraOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
+                    ></span>
+                  </div>
                   <div>
                     <h4 class="text-xs font-bold text-primary">{{ kioskStatus.camera.name }}</h4>
                     <p class="text-[10px] text-on-surface-variant">{{ kioskStatus.camera.resolution }} • {{ kioskStatus.camera.fps }} FPS</p>
                   </div>
                 </div>
-                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.camera.status }}</span>
+                <span 
+                  class="px-2 py-0.5 rounded-full text-[9px] font-bold border flex items-center gap-1"
+                  :class="isCameraOnline ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-rose-100 text-rose-800 border-rose-300'"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full" :class="isCameraOnline ? 'bg-emerald-600 animate-pulse' : 'bg-rose-600'"></span>
+                  <span>{{ isCameraOnline ? 'ON' : 'OFF' }}</span>
+                </span>
               </div>
 
-              <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
+              <!-- Printer Hardware Card -->
+              <div 
+                class="p-4 rounded-2xl border transition-all flex items-center justify-between"
+                :class="isPrinterOnline ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/30 border-rose-200'"
+              >
                 <div class="flex items-center gap-3">
-                  <span class="material-symbols-outlined text-primary text-[20px]">print</span>
+                  <div 
+                    class="w-10 h-10 rounded-xl flex items-center justify-center relative shrink-0 shadow-xs"
+                    :class="isPrinterOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                  >
+                    <span class="material-symbols-outlined text-[22px]">print</span>
+                    <span 
+                      class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ring-2 ring-white"
+                      :class="isPrinterOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
+                    ></span>
+                  </div>
                   <div>
                     <h4 class="text-xs font-bold text-primary">{{ kioskStatus.printer.name }}</h4>
                     <p class="text-[10px] text-on-surface-variant">Sisa Kertas: {{ kioskStatus.printer.paperRemaining }} lembar</p>
                   </div>
                 </div>
-                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.printer.status }}</span>
+                <span 
+                  class="px-2 py-0.5 rounded-full text-[9px] font-bold border flex items-center gap-1"
+                  :class="isPrinterOnline ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-rose-100 text-rose-800 border-rose-300'"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full" :class="isPrinterOnline ? 'bg-emerald-600 animate-pulse' : 'bg-rose-600'"></span>
+                  <span>{{ isPrinterOnline ? 'ON' : 'OFF' }}</span>
+                </span>
               </div>
             </div>
           </div>
 
           <router-link
             to="/admin/pengaturan"
-            class="w-full mt-6 py-2.5 rounded-2xl bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold text-center border border-surface-container-high/60 transition-colors"
+            class="w-full mt-6 py-2.5 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-semibold text-center border border-surface-container-high/60 transition-colors shadow-xs block"
           >
             Konfigurasi Perangkat
           </router-link>
@@ -611,6 +643,16 @@ const loadedAtLabel = computed(() => {
   if (!loadedAt.value) return ''
   const d = loadedAt.value
   return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} WIB`
+})
+
+const isCameraOnline = computed(() => {
+  const s = kioskStatus.value?.camera?.status?.toLowerCase() || ''
+  return s.includes('optimal') || s.includes('standby') || s.includes('ready') || s.includes('online') || s.includes('siap')
+})
+
+const isPrinterOnline = computed(() => {
+  const s = kioskStatus.value?.printer?.status?.toLowerCase() || ''
+  return !s.includes('offline') && !s.includes('error') && !s.includes('mati') && (s.includes('ready') || s.includes('siap') || s.includes('online'))
 })
 
 // ── Export Report Modal ───────────────────────────────────────────────────────
