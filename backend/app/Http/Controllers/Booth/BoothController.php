@@ -99,7 +99,7 @@ class BoothController extends Controller
             'frame_id' => ['sometimes', 'nullable', 'string'],
         ]);
 
-        $kiosk = Kiosk::first();
+        $kiosk = Kiosk::forAdmin($request->user());
 
         if (! $kiosk) {
             return response()->json([
@@ -179,7 +179,7 @@ class BoothController extends Controller
             'invoice_ref' => ['required', 'string', 'max:64'],
         ]);
 
-        $kiosk = Kiosk::first();
+        $kiosk = Kiosk::forAdmin($request->user());
 
         if (! $kiosk) {
             return response()->json([

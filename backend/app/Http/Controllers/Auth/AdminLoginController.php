@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminUser;
+use App\Models\Kiosk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -38,6 +39,8 @@ class AdminLoginController extends Controller
             'role' => 'admin',
             'is_active' => true,
         ]);
+
+        Kiosk::forAdmin($admin);
 
         $token = $admin->createToken(
             name: 'admin-token',
