@@ -38,8 +38,20 @@ class MidtransWebhookTest extends TestCase
 {
     use RefreshMongoDatabase;
 
-    /** Server key yang digunakan pada .env.testing */
-    private const SERVER_KEY = 'SB-Mid-server-test';
+    /** Key dummy untuk test; bukan key produksi. */
+    private const SIGNATURE_KEY = 'Mid-server-test-signature';
+
+    private const SERVER_KEY = 'SB-Mid-server-dummy-webhook';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'services.midtrans.signature_key' => self::SIGNATURE_KEY,
+            'services.midtrans.server_key' => self::SERVER_KEY,
+        ]);
+    }
 
     // =========================================================================
     // HELPER
@@ -50,7 +62,7 @@ class MidtransWebhookTest extends TestCase
      */
     private function makeSignature(string $orderId, string $statusCode, string $grossAmount): string
     {
-        return hash('sha512', $orderId.$statusCode.$grossAmount.self::SERVER_KEY);
+        return hash('sha512', $orderId.$statusCode.$grossAmount.self::SIGNATURE_KEY);
     }
 
     /**
@@ -130,11 +142,11 @@ class MidtransWebhookTest extends TestCase
     }
 
     #[Test]
-    public function returns_403_when_signature_uses_wrong_server_key(): void
+    public function returns_403_when_signature_uses_wrong_signature_key(): void
     {
         $payment = Payment::factory()->create();
 
-        // Hitung signature dengan server key yang salah
+        // Hitung signature dengan signature key yang salah
         $wrongSignature = hash('sha512',
             $payment->midtrans_order_id.'200'.$payment->amount_idr.'WRONG-KEY'
         );
@@ -147,15 +159,64 @@ class MidtransWebhookTest extends TestCase
     }
 
     #[Test]
-    public function accepts_valid_signature(): void
+    public function accepts_signature_computed_with_signature_key(): void
     {
         $payment = Payment::factory()->create();
         $payload = $this->midtransPayload($payment);
 
-        $response = $this->postJson('/api/webhooks/midtrans', $payload);
+        $this->postJson('/api/webhooks/midtrans', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.status', 'processed');
 
-        // Tidak 403 — signature diterima
-        $response->assertStatus(200);
+        $this->assertSame('PAID', $payment->fresh()->status);
+    }
+
+    #[Test]
+    public function accepts_signature_computed_with_server_key(): void
+    {
+        $payment = Payment::factory()->create();
+        $signature = hash('sha512',
+            $payment->midtrans_order_id.'200'.$payment->amount_idr.self::SERVER_KEY
+        );
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'signature_key' => $signature,
+        ]))->assertOk()
+            ->assertJsonPath('data.status', 'processed');
+
+        $this->assertSame('PAID', $payment->fresh()->status);
+    }
+
+    #[Test]
+    public function returns_403_when_no_signing_key_is_configured(): void
+    {
+        config([
+            'services.midtrans.signature_key' => null,
+            'services.midtrans.server_key' => null,
+        ]);
+
+        $payment = Payment::factory()->create();
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment))
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'INVALID_SIGNATURE');
+    }
+
+    #[Test]
+    public function rejects_unexpected_status_code_format_without_updating_payment(): void
+    {
+        $payment = Payment::factory()->create();
+        $statusCode = 'OK';
+        $grossAmount = (string) $payment->amount_idr;
+        $signature = hash('sha512', $payment->midtrans_order_id.$statusCode.$grossAmount.self::SIGNATURE_KEY);
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'status_code' => $statusCode,
+            'signature_key' => $signature,
+        ]))->assertStatus(400)
+            ->assertJsonPath('error.code', 'INVALID_STATUS_CODE');
+
+        $this->assertSame('PENDING', $payment->fresh()->status);
     }
 
     // =========================================================================
@@ -170,7 +231,7 @@ class MidtransWebhookTest extends TestCase
         $fakeOrderId = 'AB-UNKNOWNORDER';
         $statusCode = '200';
         $grossAmount = '50000';
-        $signature = hash('sha512', $fakeOrderId.$statusCode.$grossAmount.self::SERVER_KEY);
+        $signature = hash('sha512', $fakeOrderId.$statusCode.$grossAmount.self::SIGNATURE_KEY);
 
         $response = $this->postJson('/api/webhooks/midtrans', [
             'order_id' => $fakeOrderId,
@@ -198,7 +259,7 @@ class MidtransWebhookTest extends TestCase
         $tampered = '1';
         $orderId = $payment->midtrans_order_id;
         $statusCode = '200';
-        $signature = hash('sha512', $orderId.$statusCode.$tampered.self::SERVER_KEY);
+        $signature = hash('sha512', $orderId.$statusCode.$tampered.self::SIGNATURE_KEY);
 
         $response = $this->postJson('/api/webhooks/midtrans', [
             'order_id' => $orderId,

@@ -64,13 +64,14 @@ class MidtransService
                 ->acceptJson()
                 ->post("{$this->baseUrl}/v2/charge", $payload);
 
-            $body = $response->json();
+            $body = $response->json() ?? [];
 
             // Midtrans mengembalikan status_code sebagai string "201" untuk charge berhasil dibuat,
             // "200" untuk settlement, atau "4xx" / "5xx" untuk error.
             $statusCode = $body['status_code'] ?? '500';
 
-            if ($statusCode !== '500' || $attempt === 3) {
+            // HTTP 500 juga retry meski body tidak membawa status_code.
+            if (($response->status() !== 500 && $statusCode !== '500') || $attempt === 3) {
                 break;
             }
 
@@ -150,14 +151,44 @@ class MidtransService
      *
      * @param  string  $orderId  Order ID yang ingin dicek
      * @return array Response status dari Midtrans
+     *
+     * @throws MidtransApiException
      */
     public function getStatus(string $orderId): array
     {
-        $response = Http::withBasicAuth($this->serverKey, '')
-            ->acceptJson()
-            ->get("{$this->baseUrl}/v2/{$orderId}/status");
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            $response = Http::withBasicAuth($this->serverKey, '')
+                ->acceptJson()
+                ->get("{$this->baseUrl}/v2/{$orderId}/status");
 
-        return $response->json();
+            if ($response->status() === 500 && $attempt === 1) {
+                usleep(250_000);
+
+                continue;
+            }
+
+            break;
+        }
+
+        $body = $response->json();
+
+        if (! $response->successful()) {
+            throw new MidtransApiException(
+                'Midtrans status request gagal (HTTP '.$response->status().').',
+                $response->status(),
+                is_array($body) ? $body : []
+            );
+        }
+
+        if (! is_array($body) || $body === [] || ! isset($body['transaction_status'])) {
+            throw new MidtransApiException(
+                'Respons Midtrans tidak memuat status transaksi.',
+                $response->status(),
+                is_array($body) ? $body : []
+            );
+        }
+
+        return $body;
     }
 
     /**

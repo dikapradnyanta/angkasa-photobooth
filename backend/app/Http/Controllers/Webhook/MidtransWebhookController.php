@@ -40,17 +40,11 @@ class MidtransWebhookController extends Controller
         $orderId = $request->input('order_id');
         $statusCode = $request->input('status_code');
         $grossAmount = $request->input('gross_amount');
-        $signatureKey = $request->input('signature_key');
-        $serverKey = config('services.midtrans.server_key');
+        $receivedSignature = $request->input('signature_key');
 
-        if (! $serverKey || ! $orderId || ! $statusCode || ! $grossAmount || ! $signatureKey) {
-            Log::warning('Midtrans webhook: missing required fields', [
-                'has_server_key' => (bool) $serverKey,
-                'has_order_id' => (bool) $orderId,
-                'has_status_code' => (bool) $statusCode,
-                'has_gross_amount' => (bool) $grossAmount,
-                'has_signature' => (bool) $signatureKey,
-            ]);
+        if (! is_string($orderId) || $orderId === '' || ! is_string($grossAmount) || $grossAmount === ''
+            || ! is_string($receivedSignature) || $receivedSignature === '' || ! $statusCode) {
+            Log::warning('Midtrans webhook: missing required fields');
 
             return response()->json([
                 'error' => [
@@ -60,11 +54,34 @@ class MidtransWebhookController extends Controller
             ], 400);
         }
 
-        // ── 2. Verifikasi HMAC-SHA512 signature ───────────────────────────────
-        // Formula resmi Midtrans: SHA512(order_id + status_code + gross_amount + server_key)
-        $expected = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
+        if (! is_string($statusCode) || ! preg_match('/^\d{3}$/', $statusCode)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'INVALID_STATUS_CODE',
+                    'message' => 'Format status_code tidak valid.',
+                ],
+            ], 400);
+        }
 
-        if (! hash_equals($expected, $signatureKey)) {
+        // ── 2. Verifikasi HMAC-SHA512 signature ───────────────────────────────
+        // Notifikasi Core API bisa ditandatangani dengan Signature Secret Key maupun Server Key.
+        $signingKeys = array_values(array_filter([
+            config('services.midtrans.signature_key'),
+            config('services.midtrans.server_key'),
+        ], static fn ($key) => is_string($key) && $key !== ''));
+
+        $signatureValid = false;
+
+        foreach ($signingKeys as $key) {
+            $expected = hash('sha512', $orderId.$statusCode.$grossAmount.$key);
+
+            if (hash_equals($expected, $receivedSignature)) {
+                $signatureValid = true;
+                break;
+            }
+        }
+
+        if (! $signatureValid) {
             Log::warning('Midtrans webhook: invalid signature', [
                 'order_id' => $orderId,
             ]);
