@@ -6,12 +6,16 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src')
+      '@': path.resolve(__dirname, './src'),
+      '@shared': path.resolve(__dirname, '../shared/src')
     }
   },
   server: {
     port: 5174,
     host: '0.0.0.0',
-    open: false
+    open: false,
+    fs: {
+      allow: [path.resolve(__dirname, '..')]
+    }
   }
 })

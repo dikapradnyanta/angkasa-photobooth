@@ -53,5 +53,5 @@ export function appUrl(name) {
 }
 
 export function stripTrailingSlash(value) {
-  return value ? value.replace(/\/$/, '') : ''
+  return value.replace(/\/$/, '')
 }

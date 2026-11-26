@@ -1,13 +1,12 @@
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
+import { boothApi } from '@/api/boothApi'
 
-// Active Landing View Tab state ('beranda', 'cara-kerja', 'paket', 'galeri', 'faq')
 export const activeLandingTab = ref('beranda')
 
-// Toast notification state
 export const toast = ref({
   show: false,
   message: '',
-  type: 'success' // success, error, info, warning
+  type: 'success'
 })
 
 export function showToast(message, type = 'success', duration = 3000) {
@@ -17,9 +16,8 @@ export function showToast(message, type = 'success', duration = 3000) {
   }, duration)
 }
 
-// Admin Auth State
 export const adminAuth = ref({
-  isAuthenticated: true, // default logged in for easy navigation
+  isAuthenticated: true,
   user: {
     name: 'Admin Angkasa',
     email: 'admin@angkasabooth.com',
@@ -28,184 +26,114 @@ export const adminAuth = ref({
   }
 })
 
-// Hardware & Kiosk Status
-export const kioskStatus = ref({
-  boothId: 'BOOTH-ATRIUM-01',
-  location: 'Grand Atrium, Lantai GF',
-  isOnline: true,
-  camera: { status: 'Optimal', name: 'Canon EOS M50 Mark II', fps: 60, resolution: '4K UHD' },
-  printer: { status: 'Siap Cetak', name: 'DNP DS-RX1HS', paperRemaining: 412, totalCapacity: 700 },
-  payment: { status: 'Aktif Terhubung', gateway: 'QRIS Midtrans & Xendit', ping: '18ms' },
-  screenTimeout: 120, // seconds
+export const presets = ref([])
+
+export const sessions = ref([])
+
+export const sessionMeta = ref({
+  current_page: 1,
+  per_page: 10,
+  total: 0,
+  total_pages: 0,
+  has_next_page: false,
+  has_prev_page: false
 })
 
-// Presets data
-export const presets = ref([
-  {
-    id: 'P01',
-    name: 'Twin Classic Strips (2x3)',
-    category: 'Photostrip',
-    price: 35000,
-    poses: 3,
-    prints: 2,
-    badge: 'Paling Populer',
-    active: true,
-    description: 'Dua strip foto vertikal klasik 3 pose. Pilihan favorit untuk pasangan & sahabat.',
-    accentColor: '#8E8AE0',
-    tags: ['Best Seller', '3 Pose', 'Cetak 2 Lembar'],
-    previewImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    id: 'P02',
-    name: 'Quad Grid 4-Cut',
-    category: 'Grid Photo',
-    price: 45000,
-    poses: 4,
-    prints: 2,
-    badge: 'Korean Style',
-    active: true,
-    description: 'Format grid 2x2 ala photobooth Korea dengan frame pastel minimalis modern.',
-    accentColor: '#ABA7FF',
-    tags: ['Korean 4-Cut', '4 Pose', 'Cetak 2 Lembar'],
-    previewImage: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    id: 'P03',
-    name: 'Single Wide Polaroid Frame',
-    category: 'Polaroid',
-    price: 30000,
-    poses: 1,
-    prints: 1,
-    badge: 'Single Shot',
-    active: true,
-    description: 'Satu jepretan lanskap dengan sentuhan frame polaroid estetik dan ruang tanda tangan.',
-    accentColor: '#605A7D',
-    tags: ['Polaroid', '1 Pose Besar', 'Cetak 1 Lembar'],
-    previewImage: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    id: 'P04',
-    name: 'VIP Deluxe Strip + Soft File',
-    category: 'Paket Spesial',
-    price: 60000,
-    poses: 6,
-    prints: 4,
-    badge: 'Paket Komplit',
-    active: true,
-    description: 'Pengalaman maksimal 6 pose bebas, 4 strip cetak premium, dan seluruh file HD dikirim ke email.',
-    accentColor: '#2A2545',
-    tags: ['VIP All Access', '6 Pose', 'Cetak 4 Lembar', 'Cloud HD'],
-    previewImage: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=80'
+export const kioskStatus = ref(null)
+
+function mapPreset(item) {
+  const layout = item.layout_config || {}
+  const columns = Number(layout.columns ?? 0)
+  const rows = Number(layout.rows ?? 0)
+  const poses = Number(item.poses ?? layout.poses ?? layout.photo_count ?? (columns && rows ? columns * rows : 1))
+
+  return {
+    id: item.id,
+    code: item.code || '',
+    name: item.name || '',
+    category: item.category || 'Photostrip',
+    description: item.description || '',
+    price: Number(item.pricing_config?.session_price ?? item.price ?? 0),
+    poses,
+    prints: Number(item.pricing_config?.free_prints_included ?? item.prints ?? 0),
+    badge: item.badge || '',
+    active: item.active !== false,
+    accentColor: item.accent_color || '#8E8AE0',
+    frameLayout: item.frame_layout || layout.frame_layout || 'single',
+    previewImage: item.preview_image_url || item.thumbnail_url || ''
   }
-])
+}
 
-// Assets (Frames & Stickers)
-export const assetFrames = ref([
-  { id: 'F01', name: 'Lavender Ethereal Wave', category: 'Pastel Minimal', uses: 842, file: 'frame_lavender_wave.svg', active: true },
-  { id: 'F02', name: 'Y2K Cyber Chrome Star', category: 'Trendy Y2K', uses: 1205, file: 'frame_y2k_chrome.svg', active: true },
-  { id: 'F03', name: 'Soft Cream Vintage Film', category: 'Vintage', uses: 620, file: 'frame_vintage_film.svg', active: true },
-  { id: 'F04', name: 'Midnight Indigo Geometric', category: 'Modern Dark', uses: 490, file: 'frame_indigo_geom.svg', active: true },
-  { id: 'F05', name: 'Sweet Daisy Pastel Spring', category: 'Cute & Floral', uses: 774, file: 'frame_daisy_spring.svg', active: true },
-])
-
-export const assetStickers = ref([
-  { id: 'S01', name: 'Sparkle Star Periwinkle', category: 'Sparkles', uses: 3210, icon: 'auto_awesome', active: true },
-  { id: 'S02', name: 'Heart Ribbon Candy', category: 'Romantic', uses: 2840, icon: 'favorite', active: true },
-  { id: 'S03', name: 'Y2K Flame Acid', category: 'Retro Y2K', uses: 1980, icon: 'local_fire_department', active: true },
-  { id: 'S04', name: 'Cute Bunny & Kitty', category: 'Cute Emoticons', uses: 2450, icon: 'pets', active: true },
-  { id: 'S05', name: 'Vintage Camera Lens', category: 'Accessories', uses: 1420, icon: 'photo_camera', active: true },
-  { id: 'S06', name: 'Music Melody Groove', category: 'Fun Vibes', uses: 1110, icon: 'music_note', active: true },
-])
-
-// Sessions History (Data Sesi Photobooth)
-export const sessions = ref([
-  {
-    id: 'SES-20261025-089',
-    booth: 'Booth #01',
-    customer: 'Nadia & Farhan',
-    preset: 'Twin Classic Strips (2x3)',
-    timestamp: '25 Okt 2026, 01:42 WIB',
-    amount: 35000,
-    paymentMethod: 'QRIS BCA',
-    status: 'Lunas',
-    printStatus: 'Tercetak (2/2)',
-    posesCount: 3,
-    downloadCount: 3,
-    preview: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'
-  },
-  {
-    id: 'SES-20261025-088',
-    booth: 'Booth #01',
-    customer: 'Kezia Putri & Squad',
-    preset: 'Quad Grid 4-Cut',
-    timestamp: '25 Okt 2026, 01:28 WIB',
-    amount: 45000,
-    paymentMethod: 'GoPay QRIS',
-    status: 'Lunas',
-    printStatus: 'Tercetak (2/2)',
-    posesCount: 4,
-    downloadCount: 5,
-    preview: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80'
-  },
-  {
-    id: 'SES-20261025-087',
-    booth: 'Booth #01',
-    customer: 'Guest #4102',
-    preset: 'Single Wide Polaroid',
-    timestamp: '25 Okt 2026, 01:10 WIB',
-    amount: 30000,
-    paymentMethod: 'ShopeePay',
-    status: 'Lunas',
-    printStatus: 'Tercetak (1/1)',
-    posesCount: 1,
-    downloadCount: 1,
-    preview: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80'
-  },
-  {
-    id: 'SES-20261025-086',
-    booth: 'Booth #01',
-    customer: 'Rian Pratama',
-    preset: 'VIP Deluxe Strip',
-    timestamp: '25 Okt 2026, 00:51 WIB',
-    amount: 60000,
-    paymentMethod: 'QRIS Mandiri',
-    status: 'Lunas',
-    printStatus: 'Tercetak (4/4)',
-    posesCount: 6,
-    downloadCount: 7,
-    preview: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80'
-  },
-  {
-    id: 'SES-20261025-085',
-    booth: 'Booth #01',
-    customer: 'Anonim Pelanggan',
-    preset: 'Twin Classic Strips (2x3)',
-    timestamp: '24 Okt 2026, 23:30 WIB',
-    amount: 35000,
-    paymentMethod: 'QRIS',
-    status: 'Kedaluwarsa',
-    printStatus: 'Batal Cetak',
-    posesCount: 3,
-    downloadCount: 0,
-    preview: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80'
-  },
-  {
-    id: 'SES-20261025-084',
-    booth: 'Booth #01',
-    customer: 'Dinda Amanda',
-    preset: 'Quad Grid 4-Cut',
-    timestamp: '24 Okt 2026, 22:58 WIB',
-    amount: 45000,
-    paymentMethod: 'QRIS Dana',
-    status: 'Lunas',
-    printStatus: 'Tercetak (2/2)',
-    posesCount: 4,
-    downloadCount: 4,
-    preview: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'
+function mapSession(item) {
+  return {
+    id: item.id,
+    booth: item.booth_id || '',
+    customer: item.customer_name || '-',
+    preset: item.preset?.name || '-',
+    timestamp: item.created_at_formatted || item.created_at || '',
+    amount: Number(item.amount ?? 0),
+    paymentMethod: item.payment?.method || '-',
+    status: item.status_label || item.status || '',
+    printStatus: item.print_status || '-',
+    posesCount: Number(item.preset?.poses ?? item.photos_count ?? 0),
+    downloadCount: Number(item.download_count ?? 0),
+    preview: item.preview_image_url || ''
   }
-])
+}
 
-// Helpers for formatted currency
+function mapBooth(data) {
+  return {
+    boothId: data.booth_id || '',
+    boothName: data.booth_name || '',
+    location: data.location || '',
+    isOnline: Boolean(data.is_online),
+    camera: {
+      status: data.hardware?.camera?.status || '',
+      name: data.hardware?.camera?.name || '',
+      fps: Number(data.hardware?.camera?.fps ?? 0),
+      resolution: data.hardware?.camera?.resolution || ''
+    },
+    printer: {
+      status: data.hardware?.printer?.status || '',
+      name: data.hardware?.printer?.name || '',
+      paperRemaining: Number(data.hardware?.printer?.paper_remaining ?? 0),
+      totalCapacity: Number(data.hardware?.printer?.total_capacity ?? 0)
+    },
+    payment: {
+      status: data.hardware?.payment?.status || '',
+      gateway: data.hardware?.payment?.gateway || '',
+      ping: Number(data.hardware?.payment?.ping_ms ?? 0)
+    },
+    screenTimeout: Number(data.screen_timeout_seconds ?? 0)
+  }
+}
+
+export async function fetchPresets() {
+  const response = await boothApi.getPresets()
+  const data = Array.isArray(response?.data) ? response.data : []
+  presets.value = data.map(mapPreset)
+  return presets.value
+}
+
+export async function fetchSessions(params = {}) {
+  const response = await boothApi.getSessions(params)
+  const data = Array.isArray(response?.data) ? response.data : []
+  sessions.value = data.map(mapSession)
+  sessionMeta.value = response?.meta || sessionMeta.value
+  return sessions.value
+}
+
+export async function fetchSessionDetail(id) {
+  const response = await boothApi.getSession(id)
+  return response?.data || null
+}
+
+export async function fetchBoothStatus() {
+  const response = await boothApi.getBooth()
+  kioskStatus.value = mapBooth(response?.data || {})
+  return kioskStatus.value
+}
+
 export function formatRupiah(num) {
   return 'Rp ' + Number(num).toLocaleString('id-ID')
 }

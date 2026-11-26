@@ -1,58 +1,144 @@
-[
-  {
-    "id": "P01",
-    "name": "Twin Classic Strips (2x3)",
-    "category": "Photostrip",
-    "price": 35000,
-    "poses": 3,
-    "prints": 2,
-    "badge": "Paling Populer",
-    "active": true,
-    "description": "Dua strip foto vertikal klasik 3 pose. Pilihan favorit untuk pasangan & sahabat.",
-    "accentColor": "#8E8AE0",
-    "tags": ["Best Seller", "3 Pose", "Cetak 2 Lembar"],
-    "previewImage": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "id": "P02",
-    "name": "Quad Grid 4-Cut",
-    "category": "Grid Photo",
-    "price": 45000,
-    "poses": 4,
-    "prints": 2,
-    "badge": "Korean Style",
-    "active": true,
-    "description": "Format grid 2x2 ala photobooth Korea dengan frame pastel minimalis modern.",
-    "accentColor": "#ABA7FF",
-    "tags": ["Korean 4-Cut", "4 Pose", "Cetak 2 Lembar"],
-    "previewImage": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "id": "P03",
-    "name": "Single Wide Polaroid Frame",
-    "category": "Polaroid",
-    "price": 30000,
-    "poses": 1,
-    "prints": 1,
-    "badge": "Single Shot",
-    "active": true,
-    "description": "Satu jepretan lanskap dengan sentuhan frame polaroid estetik dan ruang tanda tangan.",
-    "accentColor": "#605A7D",
-    "tags": ["Polaroid", "1 Pose Besar", "Cetak 1 Lembar"],
-    "previewImage": "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80"
-  },
-  {
-    "id": "P04",
-    "name": "VIP Deluxe Strip + Soft File",
-    "category": "Paket Spesial",
-    "price": 60000,
-    "poses": 6,
-    "prints": 4,
-    "badge": "Paket Komplit",
-    "active": true,
-    "description": "Pengalaman maksimal 6 pose bebas, 4 strip cetak premium, dan seluruh file HD dikirim ke email.",
-    "accentColor": "#2A2545",
-    "tags": ["VIP All Access", "6 Pose", "Cetak 4 Lembar", "Cloud HD"],
-    "previewImage": "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=80"
-  }
-]
+{
+  "status": "success",
+  "message": "Daftar preset berhasil diambil",
+  "data": [
+    {
+      "id": "6701a5a0f8234a1b8c912001",
+      "code": "P01",
+      "name": "Twin Classic Strips (2x3)",
+      "category": "Photostrip",
+      "description": "Dua strip foto vertikal klasik 3 pose. Pilihan favorit untuk pasangan & sahabat.",
+      "active": true,
+      "badge": "Paling Populer",
+      "accent_color": "#8E8AE0",
+      "tags": ["Best Seller", "3 Pose", "Cetak 2 Lembar"],
+      "layout_config": {
+        "strip_format": "2x3",
+        "countdown_seconds": 5,
+        "poses_per_session": 3,
+        "aspect_ratio": "2:3",
+        "orientation": "portrait"
+      },
+      "pricing_config": {
+        "session_price": 35000,
+        "print_price_per_copy": 10000,
+        "free_prints_included": 2
+      },
+      "active_frame_ids": [
+        "6701a711f8234a1b8c913001",
+        "6701a711f8234a1b8c913002"
+      ],
+      "active_sticker_ids": [
+        "6701a822f8234a1b8c913101",
+        "6701a822f8234a1b8c913102"
+      ],
+      "preview_image_url": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+      "created_at": "2026-10-01T10:00:00Z",
+      "updated_at": "2026-10-20T14:30:00Z"
+    },
+    {
+      "id": "6701a5a0f8234a1b8c912002",
+      "code": "P02",
+      "name": "Quad Grid 4-Cut",
+      "category": "Grid Photo",
+      "description": "Format grid 2x2 ala photobooth Korea dengan frame pastel minimalis modern.",
+      "active": true,
+      "badge": "Korean Style",
+      "accent_color": "#ABA7FF",
+      "tags": ["Korean 4-Cut", "4 Pose", "Cetak 2 Lembar"],
+      "layout_config": {
+        "strip_format": "2x2",
+        "countdown_seconds": 5,
+        "poses_per_session": 4,
+        "aspect_ratio": "1:1",
+        "orientation": "square"
+      },
+      "pricing_config": {
+        "session_price": 45000,
+        "print_price_per_copy": 15000,
+        "free_prints_included": 2
+      },
+      "active_frame_ids": [
+        "6701a711f8234a1b8c913001",
+        "6701a711f8234a1b8c913005"
+      ],
+      "active_sticker_ids": [
+        "6701a822f8234a1b8c913101",
+        "6701a822f8234a1b8c913104"
+      ],
+      "preview_image_url": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
+      "created_at": "2026-10-02T11:00:00Z",
+      "updated_at": "2026-10-22T09:15:00Z"
+    },
+    {
+      "id": "6701a5a0f8234a1b8c912003",
+      "code": "P03",
+      "name": "Single Wide Polaroid Frame",
+      "category": "Polaroid",
+      "description": "Satu jepretan lanskap dengan sentuhan frame polaroid estetik dan ruang tanda tangan.",
+      "active": true,
+      "badge": "Single Shot",
+      "accent_color": "#605A7D",
+      "tags": ["Polaroid", "1 Pose Besar", "Cetak 1 Lembar"],
+      "layout_config": {
+        "strip_format": "1x1",
+        "countdown_seconds": 7,
+        "poses_per_session": 1,
+        "aspect_ratio": "4:3",
+        "orientation": "landscape"
+      },
+      "pricing_config": {
+        "session_price": 30000,
+        "print_price_per_copy": 10000,
+        "free_prints_included": 1
+      },
+      "active_frame_ids": [
+        "6701a711f8234a1b8c913003"
+      ],
+      "active_sticker_ids": [
+        "6701a822f8234a1b8c913102",
+        "6701a822f8234a1b8c913105"
+      ],
+      "preview_image_url": "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80",
+      "created_at": "2026-10-03T09:30:00Z",
+      "updated_at": "2026-10-18T16:45:00Z"
+    },
+    {
+      "id": "6701a5a0f8234a1b8c912004",
+      "code": "P04",
+      "name": "VIP Deluxe Strip + Soft File",
+      "category": "Paket Spesial",
+      "description": "Pengalaman maksimal 6 pose bebas, 4 strip cetak premium, dan seluruh file HD dikirim ke email.",
+      "active": true,
+      "badge": "Paket Komplit",
+      "accent_color": "#2A2545",
+      "tags": ["VIP All Access", "6 Pose", "Cetak 4 Lembar", "Cloud HD"],
+      "layout_config": {
+        "strip_format": "2x3",
+        "countdown_seconds": 6,
+        "poses_per_session": 6,
+        "aspect_ratio": "2:3",
+        "orientation": "portrait"
+      },
+      "pricing_config": {
+        "session_price": 60000,
+        "print_price_per_copy": 12000,
+        "free_prints_included": 4
+      },
+      "active_frame_ids": [
+        "6701a711f8234a1b8c913001",
+        "6701a711f8234a1b8c913002",
+        "6701a711f8234a1b8c913004"
+      ],
+      "active_sticker_ids": [
+        "6701a822f8234a1b8c913101",
+        "6701a822f8234a1b8c913102",
+        "6701a822f8234a1b8c913103",
+        "6701a822f8234a1b8c913106"
+      ],
+      "preview_image_url": "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=80",
+      "created_at": "2026-10-05T13:00:00Z",
+      "updated_at": "2026-10-24T18:00:00Z"
+    }
+  ]
+}

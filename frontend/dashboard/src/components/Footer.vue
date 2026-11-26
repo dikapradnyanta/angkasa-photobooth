@@ -38,10 +38,10 @@
         <div class="space-y-3">
           <h4 class="text-xs font-bold uppercase tracking-wider text-primary">Aplikasi & Portal</h4>
           <ul class="space-y-2 text-xs text-on-surface-variant">
-            <li><router-link to="/kiosk" class="hover:text-primary flex items-center gap-1.5 font-medium text-secondary">
+            <li><a :href="boothUrl" class="hover:text-primary flex items-center gap-1.5 font-medium text-secondary">
               <span class="material-symbols-outlined text-[16px]">touch_app</span>
               <span>Layar Siaga Kiosk</span>
-            </router-link></li>
+            </a></li>
             <li><router-link to="/admin/ringkasan" class="hover:text-primary flex items-center gap-1.5">
               <span class="material-symbols-outlined text-[16px]">dashboard</span>
               <span>Ringkasan Admin</span>
@@ -80,9 +80,11 @@
 <script setup>
 import { useRouter, useRoute } from 'vue-router'
 import { activeLandingTab } from '@/composables/usePhotobooth'
+import { appUrl, stripTrailingSlash } from '@/config/urls'
 
 const router = useRouter()
 const route = useRoute()
+const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
 
 function setTab(tabId) {
   activeLandingTab.value = tabId

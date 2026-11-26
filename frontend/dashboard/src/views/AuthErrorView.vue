@@ -11,7 +11,7 @@
       <!-- Top Subtle Status Pill -->
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold tracking-wide text-secondary-fixed mb-4 backdrop-blur-md">
         <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-        <span>{{ errorCode === '404' ? 'Halaman Tidak Ditemukan' : 'Batas Akses Tercapai (429)' }}</span>
+        <span>{{ statusLabel }}</span>
       </div>
 
       <!-- Hero Visual: Big 3D Bold "404" / "429" with Cute Fluffy Monster in the center -->
@@ -19,10 +19,10 @@
         <!-- Huge 3D Typography "4" and "4" / "9" in the background -->
         <div class="absolute inset-0 flex items-center justify-between px-2 sm:px-6 pointer-events-none">
           <span class="text-7xl sm:text-9xl font-black tracking-tighter text-white/15 select-none drop-shadow-2xl">
-            4
+            {{ errorCode.slice(0, 1) }}
           </span>
           <span class="text-7xl sm:text-9xl font-black tracking-tighter text-white/15 select-none drop-shadow-2xl">
-            {{ errorCode === '404' ? '4' : '9' }}
+            {{ errorCode.slice(1) }}
           </span>
         </div>
 
@@ -80,9 +80,17 @@
         {{ headerTitle }}
       </h1>
       
-      <p class="text-xs sm:text-sm text-slate-300/80 max-w-md leading-relaxed mb-8">
-        {{ headerDescription }}
-      </p>
+      <div class="mb-8 max-w-md">
+        <p class="text-xs sm:text-sm text-slate-300/80 leading-relaxed">
+          {{ headerDescription }}
+        </p>
+        <p
+          v-if="apiMessage && apiMessage !== headerDescription"
+          class="mt-2 text-[11px] text-slate-400/80 font-mono break-words"
+        >
+          Pesan server: {{ apiMessage }}
+        </p>
+      </div>
 
       <!-- Primary & Secondary Interactive Action Buttons -->
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-sm">
@@ -95,7 +103,7 @@
         </router-link>
 
         <a
-          href="/"
+          href="/beranda"
           class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-xs border border-white/15 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span class="material-symbols-outlined text-[18px]">home</span>
@@ -105,7 +113,7 @@
 
       <!-- Quick Tips Pill -->
       <p class="mt-8 text-[11px] text-slate-400 font-mono tracking-wide">
-        Tunggu 1 menit jika terkena pembatasan frekuensi login (Rate Limit).
+        {{ quickTip }}
       </p>
     </div>
   </div>
@@ -115,25 +123,57 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
+const props = defineProps({
+  code: { type: [String, Number], default: '' },
+  message: { type: String, default: '' }
+})
+
 const route = useRoute()
 
-const errorCode = computed(() => route.query.code || '429')
+const errorCode = computed(() => String(props.code || route.query.code || '500'))
+const apiMessage = computed(() => {
+  if (props.message) return props.message
+  return typeof route.query.message === 'string' ? route.query.message : ''
+})
+
+const statusLabel = computed(() => {
+  if (errorCode.value === '404') return 'Halaman Tidak Ditemukan (404)'
+  if (errorCode.value === '429') return 'Batas Akses Tercapai (429)'
+  if (errorCode.value.startsWith('5')) return `Kesalahan Server (${errorCode.value})`
+  if (errorCode.value === '401' || errorCode.value === '403') return `Akses Ditolak (${errorCode.value})`
+  if (errorCode.value.startsWith('4')) return `Permintaan Tidak Valid (${errorCode.value})`
+  return `Terjadi Kesalahan (${errorCode.value})`
+})
 
 const headerTitle = computed(() => {
-  if (errorCode.value === '404') {
-    return "Oops, kamu tersesat di Angkasa!"
-  }
-  return "Oops, terlalu banyak percobaan masuk!"
+  if (errorCode.value === '404') return 'Oops, kamu tersesat di Angkasa!'
+  if (errorCode.value === '429') return 'Oops, terlalu banyak percobaan masuk!'
+  if (errorCode.value.startsWith('5')) return 'Oops, server sedang bermasalah!'
+  if (errorCode.value.startsWith('4')) return 'Oops, permintaan tidak dapat diproses!'
+  return 'Oops, terjadi kesalahan!'
 })
 
 const headerDescription = computed(() => {
   if (errorCode.value === '404') {
     return 'Halaman yang kamu cari sepertinya sudah dipindahkan atau belum tersedia di bilik studio kami.'
   }
-  if (route.query.message === 'Too Many Attempts.') {
+  if (errorCode.value === '429') {
     return 'Demi keamanan akun bilik fotomu, sistem membatasi permintaan login sementara. Tarik napas sejenak dan coba masuk 1–2 menit lagi ya!'
   }
-  return route.query.message || 'Permintaan akses dibatasi untuk menjaga keamanan sistem. Silakan coba beberapa saat lagi.'
+  if (errorCode.value.startsWith('5')) {
+    return 'Server sedang mengalami gangguan. Permintaanmu belum dapat diproses, silakan coba beberapa saat lagi.'
+  }
+  if (errorCode.value === '401' || errorCode.value === '403') {
+    return 'Kamu tidak memiliki akses ke halaman ini. Silakan masuk kembali dengan akun yang sesuai.'
+  }
+  return 'Permintaan tidak dapat diproses saat ini. Silakan periksa kembali atau coba beberapa saat lagi.'
+})
+
+const quickTip = computed(() => {
+  if (errorCode.value === '429') return 'Tunggu 1 menit jika terkena pembatasan frekuensi login (Rate Limit).'
+  if (errorCode.value.startsWith('5')) return 'Jika masalah berlanjut, hubungi pengelola sistem.'
+  if (errorCode.value === '404') return 'Periksa kembali URL atau kembali ke halaman utama.'
+  return 'Silakan coba lagi beberapa saat lagi.'
 })
 </script>
 

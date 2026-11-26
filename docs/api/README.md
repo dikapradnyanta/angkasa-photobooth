@@ -1,35 +1,65 @@
-# 📡 Kontrak RESTful API — AngkasaBooth Admin Dashboard (AB-3)
+# 📡 Kontrak RESTful API — AngkasaBooth Admin Dashboard (AB-3 & AB-56)
 
-Dokumen dan aset di dalam direktori ini berfungsi sebagai **sumber kebenaran tunggal (single source of truth)** komunikasi antara Frontend Admin Dashboard (Vue.js 3) dan Backend REST API (Laravel 11 + MongoDB Atlas).
+> **Task Board:** [AB-3 — Tulis kontrak API dashboard (OpenAPI/Postman)](https://app.notion.com/p/Tulis-kontrak-API-dashboard-OpenAPI-Postman-mock-data-untuk-frontend-3ea1d2eab4df815abc31f68060b31346) & [AB-56 — Publikasi dokumentasi API (Postman/Swagger) dan tautannya](https://app.notion.com/p/Publikasi-dokumentasi-API-Postman-Swagger-dan-tautannya-3ea1d2eab4df81d8bd51d33ccc05ac37)  
+> **Penanggung Jawab:** Dika Pradnyanta (Project Lead / PM)  
+> **Area / Modul:** Integrasi & Dokumentasi / F1 Fondasi & F3 Dashboard  
+> **Standar Spesifikasi:** OpenAPI 3.0.3 & Postman Collection v2.1.0  
 
 ---
 
-## 📁 Struktur Berkas
+## 🌐 Akses Dokumentasi API Online
+
+Dokumentasi API AngkasaBooth dapat diakses dan diuji secara interaktif melalui beberapa opsi berikut:
+
+| Opsi Akses | Tautan / Cara Membuka | Keterangan |
+| :--- | :--- | :--- |
+| **Postman Public Workspace** | [Buka Postman Public Workspace](https://www.postman.com/dhika26550-8023951/angkasa-booth) | Workspace publik resmi Postman berisi seluruh koleksi & environment |
+| **Swagger UI Interaktif** | [Buka `docs/api/index.html`](index.html) | Buka berkas HTML langsung di browser untuk antarmuka interaktif Swagger UI |
+| **Swagger Editor Online** | [Buka di Swagger Editor (Live)](https://editor.swagger.io/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml) | Render otomatis dari branch `staging` di editor.swagger.io |
+| **Redoc Live Viewer** | [Buka di Redocly (Live)](https://redocly.github.io/redoc/?url=https://raw.githubusercontent.com/dikapradnyanta/angkasa-photobooth/staging/docs/api/openapi.yaml) | Tampilan dokumentasi API model 3-kolom yang elegan |
+| **Koleksi Postman** | [`angkasabooth-dashboard.postman_collection.json`](angkasabooth-dashboard.postman_collection.json) | Koleksi lengkap endpoint + tests & pre-request script |
+| **Environment Postman** | [`angkasabooth-environment.postman_environment.json`](angkasabooth-environment.postman_environment.json) | Variabel environment (Local, Staging, Auth JWT) |
+
+---
+
+## 🎯 Tujuan & Cakupan Task
+
+Dokumen dan aset di dalam folder ini berfungsi sebagai **sumber kebenaran tunggal (single source of truth)** bagi komunikasi antara **Frontend Admin Dashboard (Vue.js 3)** dan **Backend REST API (Laravel 11 + MongoDB Atlas)**.
+
+Dengan kontrak API dan dataset mock ini:
+1. **Frontend Engineer** dapat langsung mengembangkan UI dashboard, grafik statistik, katalog preset/aset, serta riwayat sesi secara independen tanpa terhambat ketersediaan backend.
+2. **Backend Engineer** memiliki acuan pasti terkait struktur request payload, format response JSON, parameter query, kode status HTTP, dan validasi data.
+3. **Mendukung State UI Komprehensif:** Termasuk contoh respons **Data Kosong (Empty State)** yang valid untuk memverifikasi tampilan UI ketika bilik foto baru dibuka atau belum memiliki transaksi.
+
+---
+
+## 📁 Struktur Berkas API
 
 ```
 docs/api/
-├── openapi.yaml                                     # Spesifikasi lengkap OpenAPI 3.0.3
-├── angkasabooth-dashboard.postman_collection.json   # Koleksi Postman v2.1.0
-├── angkasabooth-environment.postman_environment.json# Environment Postman
-├── mock-data/                                       # Kumpulan respons JSON normal & empty state
-│   ├── dashboard-summary.json
-│   ├── dashboard-summary-empty.json
-│   ├── sessions-list.json
-│   ├── sessions-empty.json
-│   ├── session-detail.json
-│   ├── presets-list.json
-│   ├── assets-list.json
-│   └── booth-telemetry.json
-└── README.md
+├── openapi.yaml                                 # Spesifikasi lengkap OpenAPI 3.0.3
+├── angkasabooth-dashboard.postman_collection.json # Koleksi Postman v2.1.0 (dengan mock responses & tests)
+├── angkasabooth-environment.postman_environment.json # Environment Postman (Local, Staging, Auth token)
+├── mock-data/                                   # Kumpulan file JSON response nyata & mock
+│   ├── dashboard-summary.json                  # Data normal ringkasan transaksi & grafik harian
+│   ├── dashboard-summary-empty.json            # Data kosong (Empty State) untuk evaluasi UI
+│   ├── sessions-list.json                      # Riwayat sesi dengan pagination & filter status
+│   ├── sessions-empty.json                     # Data sesi kosong (0 transaksi)
+│   ├── session-detail.json                     # Rincian sesi lengkap (invoice, foto pose, status cetak)
+│   ├── presets-list.json                       # Katalog paket preset foto
+│   ├── assets-list.json                        # Katalog frame dan stiker dekorasi
+│   └── booth-telemetry.json                    # Status hardware (kamera, printer DNP, gateway QRIS)
+└── README.md                                    # Panduan integrasi ini
 ```
 
-Mock data juga disinkronkan ke `frontend/dashboard/public/mock/` agar frontend dapat langsung melakukan fetch saat pengujian independen.
+Salinan data mock juga disinkronkan ke `frontend/dashboard/public/mock/` agar aplikasi frontend dapat langsung melakukan `fetch('/mock/filename.json')` pada mode pengembangan.
 
 ---
 
-## 🚀 Penggunaan di Frontend (Vue.js 3)
+## 🚀 Panduan Penggunaan untuk Frontend Engineer
 
-Gunakan klien API yang tersedia di `frontend/dashboard/src/api/dashboardApi.js`:
+### 1. Menggunakan Mock Adapter di Vue.js 3
+Klien API telah disediakan di `frontend/dashboard/src/api/dashboardApi.js`.
 
 ```javascript
 import { dashboardApi } from '@/api/dashboardApi'
@@ -44,7 +74,61 @@ const emptySummary = await dashboardApi.getDashboardSummary({ range: 'Harian', e
 const sessions = await dashboardApi.getSessions({ page: 1, limit: 10, status: 'Lunas' })
 ```
 
-### Konfigurasi `.env`:
-- `VITE_API_URL=http://localhost:8000/api/v1`
-- `VITE_USE_MOCK=true` (Aktifkan untuk mock penuh tanpa backend lokal)
-- Jika `VITE_USE_MOCK=false`, client akan mencoba request ke backend Laravel dan otomatis fallback ke mock data jika backend belum aktif/offline.
+### 2. Mengaktifkan Mode Mock Penuh di `.env`
+Cukup tambahkan flag berikut di `frontend/dashboard/.env`:
+```env
+VITE_API_URL=http://localhost:8000/api/v1
+VITE_USE_MOCK=true
+```
+Jika `VITE_USE_MOCK=false`, klien akan mencoba memanggil backend Laravel lokal dan otomatis melakukan fallback ke mock data jika backend belum aktif.
+
+---
+
+## 📮 Panduan Penggunaan Postman
+
+1. Buka aplikasi **Postman**.
+2. Klik tombol **Import** di pojok kiri atas.
+3. Pilih berkas:
+   - `docs/api/angkasabooth-dashboard.postman_collection.json`
+   - `docs/api/angkasabooth-environment.postman_environment.json`
+4. Pilih environment **AngkasaBooth - Local Development**.
+5. Seluruh endpoint telah dikelompokkan ke dalam folder logis:
+   - `01. Autentikasi Admin`
+   - `02. Dashboard & Telemetri`
+   - `03. Riwayat Sesi & Invoices`
+   - `04. Presets (Katalog Paket Foto)`
+   - `05. Assets (Frames & Stickers)`
+6. Klik tab **Examples** pada setiap request untuk melihat simulasi response **200 OK Normal**, **200 OK Data Kosong**, **401 Unauthorized**, dan **422 Validation Error**.
+
+> **Keamanan environment Postman:** `angkasabooth-environment.postman_environment.json`
+> adalah template aman dan boleh di-commit. Salin menjadi berkas bernama
+> `*-private.postman_environment.json` atau `*-local.postman_environment.json`,
+> isi `admin_token` dan ID staging di salinan tersebut, lalu jangan commit.
+
+---
+
+## 📋 Ringkasan Endpoint Utama
+
+| Method | Endpoint | Auth | Fungsi | Contoh Response Kosong |
+|--------|----------|------|--------|------------------------|
+| `POST` | `/api/v1/auth/google` | Publik | Verifikasi Google ID Token & terbitkan JWT | - |
+| `POST` | `/api/v1/auth/logout` | Bearer JWT | Invalidasi sesi admin | - |
+| `GET` | `/api/v1/dashboard` | Bearer JWT | Ringkasan omzet, grafik tren, top preset, telemetri | `dashboard-summary-empty.json` |
+| `GET` | `/api/v1/sessions` | Bearer JWT | Riwayat sesi foto (filter, cari, urut, pagination) | `sessions-empty.json` |
+| `GET` | `/api/v1/sessions/:id` | Bearer JWT | Rincian sesi, URL foto Cloudinary, token QR | - |
+| `POST` | `/api/v1/sessions` | Bearer JWT | Inisiasi sesi baru dari operator (diskon opsional) | - |
+| `PATCH` | `/api/v1/sessions/:id/status`| Bearer JWT | Transisi status sesi (`PAID`, `PRINTING`, dll.) | - |
+| `GET` | `/api/v1/presets` | Bearer JWT | Daftar katalog paket foto | `[]` |
+| `POST` | `/api/v1/presets` | Bearer JWT | Buat paket preset baru | - |
+| `GET` | `/api/v1/assets` | Bearer JWT | Daftar frame & stiker booth | `{ frames: [], stickers: [] }` |
+| `GET` | `/api/v1/booths/me` | Bearer JWT | Konfigurasi booth & telemetri hardware | - |
+
+---
+
+## ✅ Verifikasi Keselarasan Kebutuhan (DoD)
+
+- [x] Sesuai dengan spesifikasi **SRS/SDS AngkasaBooth (FR-009 & FR-010)**.
+- [x] Format data kompatibel dengan skema koleksi MongoDB Atlas (`sessions`, `presets`, `assets`, `users`).
+- [x] Berkas OpenAPI 3.0 valid dan dapat dirender di Swagger Editor maupun Redoc.
+- [x] Koleksi Postman siap pakai dengan script environment dan saved mock responses.
+- [x] Menyediakan mock data terpisah untuk kondisi **Normal** dan **Data Kosong (Empty State)** sesuai instruksi task.

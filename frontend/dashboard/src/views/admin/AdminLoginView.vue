@@ -24,7 +24,7 @@
               v-model="email"
               type="text"
               required
-              placeholder="admin@angkasabooth.com"
+              placeholder="email admin"
               class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all"
             />
           </div>
@@ -103,9 +103,19 @@
         <span>{{ isGoogleLoading ? 'Menghubungkan Akun Google...' : 'Masuk dengan Google (OAuth 2.0)' }}</span>
       </button>
 
+      <!-- Register Link -->
+      <div class="text-center mt-5">
+        <p class="text-xs text-on-surface-variant">
+          Belum punya akun booth?
+          <router-link to="/admin/daftar" class="text-secondary font-bold hover:underline ml-1">
+            Daftar Operator
+          </router-link>
+        </p>
+      </div>
+
       <!-- Back Link -->
-      <div class="text-center mt-8 pt-6 border-t border-surface-container-high/60">
-        <router-link to="/" class="inline-flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary transition-colors">
+      <div class="text-center mt-6 pt-5 border-t border-surface-container-high/60">
+        <router-link to="/beranda" class="inline-flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary transition-colors">
           <span class="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Kembali ke Beranda Publik</span>
         </router-link>
@@ -116,54 +126,71 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { showToast, adminAuth } from '@/composables/usePhotobooth'
+import { useRoute, useRouter } from 'vue-router'
+import { showToast, adminAuth, fetchAdminProfile } from '@/composables/usePhotobooth'
+import { dashboardApi } from '@/api/dashboardApi'
 
 const router = useRouter()
-const email = ref('admin@angkasabooth.com')
-const password = ref('password123')
+const route = useRoute()
+const email = ref('')
+const password = ref('')
 const showPassword = ref(false)
 const rememberMe = ref(true)
 const isLoading = ref(false)
 const isGoogleLoading = ref(false)
 
-function handleLogin() {
+if (route.query.error === 'google_cancelled') {
+  showToast('Login Google dibatalkan.', 'info')
+} else if (route.query.error === 'account_inactive') {
+  showToast('Akun admin Anda dinonaktifkan. Hubungi pengelola sistem.', 'error')
+} else if (route.query.error === 'not_authorized') {
+  const emailQuery = route.query.email ? ` (${route.query.email})` : ''
+  showToast(`Akun Google${emailQuery} tidak terdaftar sebagai admin.`, 'error')
+} else if (route.query.error === 'google_callback_failed') {
+  showToast('Login Google gagal. Silakan coba lagi.', 'error')
+}
+
+function safeRedirect() {
+  const raw = route.query.redirect
+  if (typeof raw !== 'string' || !raw.startsWith('/admin/') || raw === '/admin/login') {
+    return '/admin/ringkasan'
+  }
+  if (router.resolve(raw).name === 'not-found') {
+    return '/admin/ringkasan'
+  }
+  return raw
+}
+
+async function handleLogin() {
   isLoading.value = true
-  setTimeout(() => {
-    isLoading.value = false
+  try {
+    const data = await dashboardApi.login({
+      email: email.value,
+      password: password.value
+    })
     adminAuth.value.isAuthenticated = true
-    adminAuth.value.user = {
-      name: 'Admin Angkasa',
-      email: email.value || 'admin@angkasabooth.com',
-      role: 'Super Admin',
-      location: 'Grand Atrium - Booth #01'
+    adminAuth.value.profileLoaded = false
+    try {
+      await fetchAdminProfile()
+    } catch {
+      adminAuth.value.user = data.admin || null
+      adminAuth.value.profileLoaded = Boolean(data.admin)
     }
-    if (rememberMe.value) {
-      localStorage.setItem('angkasa_token', 'jwt-token-admin-angkasa-' + Date.now())
-      localStorage.setItem('angkasa_user', JSON.stringify(adminAuth.value.user))
-    } else {
-      sessionStorage.setItem('angkasa_token', 'jwt-token-admin-angkasa-' + Date.now())
+    showToast(adminAuth.value.user?.name ? `Selamat datang kembali, ${adminAuth.value.user.name}!` : 'Login berhasil.')
+    router.push(safeRedirect())
+  } catch (err) {
+    if (err.status === 429 || err.status >= 500) {
+      router.push({ name: 'auth-error', query: { code: String(err.status), message: err.message } })
+      return
     }
-    showToast('Selamat datang kembali, Admin Angkasa!')
-    router.push('/admin/ringkasan')
-  }, 700)
+    showToast(err.message || 'Login gagal. Silakan coba lagi.', 'error')
+  } finally {
+    isLoading.value = false
+  }
 }
 
 function handleGoogleLogin() {
   isGoogleLoading.value = true
-  setTimeout(() => {
-    isGoogleLoading.value = false
-    adminAuth.value.isAuthenticated = true
-    adminAuth.value.user = {
-      name: 'Admin Angkasa',
-      email: 'admin@angkasa.digital',
-      role: 'Super Admin',
-      location: 'Grand Atrium - Booth #01'
-    }
-    localStorage.setItem('angkasa_token', 'jwt-google-token-' + Date.now())
-    localStorage.setItem('angkasa_user', JSON.stringify(adminAuth.value.user))
-    showToast('Berhasil login via Google OAuth: admin@angkasa.digital')
-    router.push('/admin/ringkasan')
-  }, 1000)
+  window.location.href = dashboardApi.getGoogleLoginUrl()
 }
 </script>

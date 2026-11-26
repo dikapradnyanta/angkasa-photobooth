@@ -1,20 +1,14 @@
 <template>
   <AdminLayout title="Ringkasan Operasional" subtitle="Pantau performa sesi, pendapatan, dan kesehatan perangkat photobooth">
-    
-    <!-- Top Action Bar & State Switcher (Demo controls for evaluation) -->
+
+    <!-- Top Action Bar -->
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-surface-container-high/60">
-      <!-- UI State Switcher Demo Toggle -->
-      <div class="flex items-center gap-1.5 p-1 bg-surface-container-low rounded-2xl border border-surface-container-high/60 text-xs">
-        <span class="text-[10px] font-bold text-on-surface-variant uppercase px-2">State UI:</span>
-        <button
-          v-for="st in ['normal', 'loading', 'empty', 'error']"
-          :key="st"
-          @click="currentUiState = st"
-          class="px-2.5 py-1 rounded-xl font-semibold capitalize transition-all text-[11px]"
-          :class="currentUiState === st ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
-        >
-          {{ st === 'loading' ? 'Skeleton' : st === 'empty' ? 'Kosong' : st === 'error' ? 'Error' : 'Normal' }}
-        </button>
+      <!-- Auto-refresh badge -->
+      <div class="flex items-center gap-2 text-[11px] text-on-surface-variant">
+        <span v-if="isRefreshing" class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
+        <span v-else class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
+        <span>{{ isRefreshing ? 'Menyinkronkan data…' : 'Auto-refresh setiap 60 detik' }}</span>
+        <span v-if="loadedAtLabel" class="text-[10px] opacity-60">· Terakhir: {{ loadedAtLabel }}</span>
       </div>
 
       <!-- Export Report Button -->
@@ -28,7 +22,7 @@
     </div>
 
     <!-- ==================== STATE 1: SKELETON LOADING ==================== -->
-    <div v-if="currentUiState === 'loading'" class="space-y-8 animate-fade">
+    <div v-if="uiState === 'loading'" class="space-y-8 animate-fade">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div v-for="i in 4" :key="i" class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 space-y-3">
           <Skeleton height="14px" width="50%" />
@@ -51,33 +45,27 @@
     </div>
 
     <!-- ==================== STATE 2: ERROR STATE ==================== -->
-    <div v-else-if="currentUiState === 'error'" class="p-12 rounded-3xl bg-surface-container-lowest border border-error/30 text-center max-w-lg mx-auto my-12 shadow-soft-md animate-fade">
+    <div v-else-if="uiState === 'error'" class="p-12 rounded-3xl bg-surface-container-lowest border border-error/30 text-center max-w-lg mx-auto my-12 shadow-soft-md animate-fade">
       <div class="w-16 h-16 rounded-2xl bg-error-container text-on-error-container flex items-center justify-center mx-auto mb-4">
         <span class="material-symbols-outlined text-[32px]">cloud_off</span>
       </div>
-      <h3 class="text-base font-bold text-primary mb-2">Gagal Menghubungkan ke Kiosk Booth</h3>
+      <h3 class="text-base font-bold text-primary mb-2">Gagal Menghubungkan ke Server</h3>
       <p class="text-xs text-on-surface-variant mb-6 leading-relaxed">
-        Terjadi kendala saat membaca data telemetri bilik foto lokal (Koneksi timeout 5000ms). Periksa status WiFi bilik atau coba muat ulang.
+        {{ errorMsg || 'Terjadi kendala saat membaca data dashboard. Periksa koneksi atau coba muat ulang.' }}
       </p>
       <div class="flex items-center justify-center gap-3">
         <button
-          @click="retryLoad"
+          @click="reload"
           class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm flex items-center gap-1.5"
         >
           <span class="material-symbols-outlined text-[16px]">refresh</span>
           <span>Coba Muat Ulang</span>
         </button>
-        <button
-          @click="currentUiState = 'normal'"
-          class="px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-primary text-xs font-semibold"
-        >
-          Kembali ke Normal
-        </button>
       </div>
     </div>
 
     <!-- ==================== STATE 3: EMPTY DATA STATE ==================== -->
-    <div v-else-if="currentUiState === 'empty'" class="p-12 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 text-center max-w-lg mx-auto my-12 shadow-soft-sm animate-fade">
+    <div v-else-if="uiState === 'empty'" class="p-12 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 text-center max-w-lg mx-auto my-12 shadow-soft-sm animate-fade">
       <div class="w-16 h-16 rounded-2xl bg-secondary-fixed/50 text-secondary flex items-center justify-center mx-auto mb-4">
         <span class="material-symbols-outlined text-[32px]">inbox</span>
       </div>
@@ -85,20 +73,23 @@
       <p class="text-xs text-on-surface-variant mb-6 leading-relaxed">
         Bilik photobooth sedang dalam posisi standby dan siap melayani pengunjung baru. Sesi yang selesai akan langsung muncul di sini secara realtime.
       </p>
-      <router-link
-        to="/kiosk"
-        target="_blank"
+      <button
+        type="button"
+        @click="openBooth({ newTab: true })"
         class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm"
       >
         <span class="material-symbols-outlined text-[16px]">open_in_new</span>
         <span>Mulai Sesi Pertama di Kiosk</span>
-      </router-link>
+      </button>
     </div>
 
     <!-- ==================== STATE 4: NORMAL DASHBOARD DATA ==================== -->
     <div v-else class="space-y-8 animate-fade">
+
       <!-- 4 Stat Cards Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+        <!-- Card 1: Pendapatan Hari Ini -->
         <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Pendapatan Hari Ini</span>
@@ -106,13 +97,15 @@
               <span class="material-symbols-outlined text-[20px]">payments</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ formatRupiah(todayRevenue) }}</div>
-          <div class="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-600 font-semibold">
-            <span class="material-symbols-outlined text-[16px]">trending_up</span>
-            <span>+14.8% dibanding kemarin</span>
+          <div class="text-2xl font-bold text-primary">{{ todayRevenueFmt }}</div>
+          <div class="mt-2 flex items-center gap-1.5 text-[11px] font-semibold"
+            :class="yesterdayDeltaPct >= 0 ? 'text-emerald-600' : 'text-rose-600'">
+            <span class="material-symbols-outlined text-[16px]">{{ yesterdayDeltaPct >= 0 ? 'trending_up' : 'trending_down' }}</span>
+            <span>{{ yesterdayDeltaPct >= 0 ? '+' : '' }}{{ yesterdayDeltaPct }}% dibanding kemarin</span>
           </div>
         </div>
 
+        <!-- Card 2: Total Sesi Foto -->
         <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Total Sesi Foto</span>
@@ -120,27 +113,29 @@
               <span class="material-symbols-outlined text-[20px]">photo_camera</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ sessions.length }} Sesi</div>
+          <div class="text-2xl font-bold text-primary">{{ todaySessions }} Sesi</div>
           <div class="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-600 font-semibold">
             <span class="material-symbols-outlined text-[16px]">check_circle</span>
-            <span>96% tingkat pembayaran sukses</span>
+            <span>{{ completionRate }}% sesi selesai</span>
           </div>
         </div>
 
+        <!-- Card 3: Jam Puncak Sesi -->
         <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Rata-rata Durasi Sesi</span>
+            <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Jam Puncak Hari Ini</span>
             <div class="w-9 h-9 rounded-xl bg-secondary-container/40 text-on-secondary-container flex items-center justify-center">
               <span class="material-symbols-outlined text-[20px]">timer</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">3 Menit 42 Detik</div>
+          <div class="text-2xl font-bold text-primary">{{ peakHour }} WIB</div>
           <div class="mt-2 flex items-center gap-1.5 text-[11px] text-on-surface-variant">
             <span class="material-symbols-outlined text-[16px]">speed</span>
-            <span>Alur dekorasi lancar & cepat</span>
+            <span>{{ summary?.today?.sessions ?? 0 }} sesi hari ini</span>
           </div>
         </div>
 
+        <!-- Card 4: Kapasitas Kertas DNP -->
         <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Kapasitas Kertas DNP</span>
@@ -148,21 +143,28 @@
               <span class="material-symbols-outlined text-[20px]">print</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ kioskStatus.printer.paperRemaining }} / {{ kioskStatus.printer.totalCapacity }}</div>
+          <div class="text-2xl font-bold text-primary">
+            <template v-if="boothState === 'normal' && kioskStatus">
+              {{ kioskStatus.printer.paperRemaining }} / {{ kioskStatus.printer.totalCapacity }}
+            </template>
+            <template v-else>{{ boothState === 'error' ? '—' : '...' }}</template>
+          </div>
           <div class="mt-2 flex items-center gap-1.5 text-[11px] text-amber-700 font-semibold">
             <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-            <span>Cukup untuk ~200 sesi cetak</span>
+            <span v-if="boothState === 'normal' && kioskStatus">{{ kioskStatus.printer.paperPercentage }}% kapasitas tersisa</span>
+            <span v-else>{{ boothState === 'error' ? boothError : 'Memuat status printer...' }}</span>
           </div>
         </div>
       </div>
 
       <!-- Chart & Hardware Status Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Session Activity Trend -->
+
+        <!-- Widget Trend Chart -->
         <div class="lg:col-span-2 p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
           <div class="flex items-center justify-between mb-6">
             <div>
-              <h3 class="text-base font-bold text-primary">Aktivitas Sesi & Tren Pendapatan</h3>
+              <h3 class="text-base font-bold text-primary">Aktivitas Sesi &amp; Tren Pendapatan</h3>
               <p class="text-xs text-on-surface-variant">Jumlah pengunjung dan foto yang dicetak</p>
             </div>
 
@@ -180,7 +182,7 @@
             </div>
           </div>
 
-          <!-- Simulated Visual Bar Chart -->
+          <!-- Bar Chart dari data API -->
           <div class="h-56 flex items-end justify-between gap-3 pt-6 px-2 border-b border-surface-container-high/50">
             <div
               v-for="(bar, idx) in chartData"
@@ -202,7 +204,7 @@
           </div>
 
           <div class="mt-4 flex items-center justify-between text-xs text-on-surface-variant">
-            <span>Puncak kepadatan: 19:00 - 21:00 WIB</span>
+            <span>Puncak kepadatan: {{ peakHour }} WIB</span>
             <span class="flex items-center gap-2">
               <span class="w-3 h-3 rounded-full bg-secondary inline-block"></span> Periode Berjalan
               <span class="w-3 h-3 rounded-full bg-secondary-fixed inline-block ml-2"></span> Sebelumnya
@@ -215,11 +217,31 @@
           <div>
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-base font-bold text-primary">Kesehatan Perangkat</h3>
-              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Normal</span>
+              <span
+                v-if="boothState === 'normal' && kioskStatus"
+                class="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                :class="kioskStatus.isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+              >
+                {{ kioskStatus.isOnline ? 'Online' : 'Offline' }}
+              </span>
             </div>
-            <p class="text-xs text-on-surface-variant mb-6">Status koneksi kamera, printer foto, dan terminal pembayaran.</p>
+            <p class="text-xs text-on-surface-variant mb-6">Status koneksi kamera dan printer foto.</p>
 
-            <div class="space-y-4">
+            <div v-if="boothState === 'loading'" class="space-y-4">
+              <div v-for="i in 2" :key="i" class="h-16 rounded-2xl bg-surface-container-low animate-pulse"></div>
+            </div>
+
+            <div v-else-if="boothState === 'error'" class="p-4 rounded-2xl bg-error-container/40 text-center">
+              <p class="text-xs text-on-surface-variant mb-3">{{ boothError }}</p>
+              <button
+                @click="loadBoothStatus"
+                class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold"
+              >
+                Coba Muat Ulang
+              </button>
+            </div>
+
+            <div v-else-if="kioskStatus" class="space-y-4">
               <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
                 <div class="flex items-center gap-3">
                   <span class="material-symbols-outlined text-secondary text-[20px]">photo_camera</span>
@@ -228,7 +250,7 @@
                     <p class="text-[10px] text-on-surface-variant">{{ kioskStatus.camera.resolution }} • {{ kioskStatus.camera.fps }} FPS</p>
                   </div>
                 </div>
-                <span class="text-[11px] font-semibold text-emerald-600">Optimal</span>
+                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.camera.status }}</span>
               </div>
 
               <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
@@ -239,18 +261,7 @@
                     <p class="text-[10px] text-on-surface-variant">Sisa Kertas: {{ kioskStatus.printer.paperRemaining }} lembar</p>
                   </div>
                 </div>
-                <span class="text-[11px] font-semibold text-emerald-600">Siap Cetak</span>
-              </div>
-
-              <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <span class="material-symbols-outlined text-secondary text-[20px]">qr_code_scanner</span>
-                  <div>
-                    <h4 class="text-xs font-bold text-primary">Gateway Pembayaran</h4>
-                    <p class="text-[10px] text-on-surface-variant">{{ kioskStatus.payment.gateway }}</p>
-                  </div>
-                </div>
-                <span class="text-[11px] font-semibold text-emerald-600">Aktif (18ms)</span>
+                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.printer.status }}</span>
               </div>
             </div>
           </div>
@@ -266,7 +277,8 @@
 
       <!-- Widget Preset Terpopuler & Sesi Terkini Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Widget: Preset Terpopuler (Card 6) -->
+
+        <!-- Widget: Preset Terpopuler dari API -->
         <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
@@ -275,12 +287,12 @@
                 Kelola Preset
               </router-link>
             </div>
-            <p class="text-xs text-on-surface-variant mb-6">Pilihan favorit pengunjung booth minggu ini</p>
+            <p class="text-xs text-on-surface-variant mb-6">Pilihan favorit pengunjung booth bulan ini</p>
 
-            <div class="space-y-4">
-              <div 
-                v-for="(item, idx) in popularPresets" 
-                :key="item.name"
+            <div v-if="topPresets.length" class="space-y-4">
+              <div
+                v-for="(item, idx) in topPresets"
+                :key="item.id || item.name"
                 class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/50"
               >
                 <div class="flex items-center justify-between mb-2">
@@ -296,7 +308,7 @@
                 </div>
                 <!-- Progress bar -->
                 <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
-                  <div 
+                  <div
                     class="h-full rounded-full transition-all duration-500"
                     :style="{ width: item.percentage + '%', backgroundColor: item.color }"
                   ></div>
@@ -307,10 +319,16 @@
                 </div>
               </div>
             </div>
+
+            <!-- Empty state untuk top presets -->
+            <div v-else class="text-center py-8 text-xs text-on-surface-variant">
+              <span class="material-symbols-outlined text-[32px] mb-2 block opacity-40">bar_chart</span>
+              Belum ada data preset bulan ini
+            </div>
           </div>
         </div>
 
-        <!-- Tabel Sesi Terkini (Card 15) + Price Override Action (Card 9) -->
+        <!-- Tabel Sesi Terkini dari API -->
         <div class="lg:col-span-2 p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-6">
             <div>
@@ -353,13 +371,15 @@
                   <td class="py-3 px-3">
                     <span
                       class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                      :class="item.status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                      :class="item.status === 'Lunas' || item.status === 'COMPLETED' || item.status === 'PAID'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-rose-100 text-rose-800'"
                     >
-                      {{ item.status }}
+                      {{ item.status === 'COMPLETED' || item.status === 'PAID' ? 'Lunas' : item.status }}
                     </span>
                   </td>
                   <td class="py-3 px-3 text-right">
-                    <!-- Price Override Button (Card 9) -->
+                    <!-- Price Override Button -->
                     <button
                       @click="openPriceOverride(item)"
                       class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-secondary-fixed text-primary text-[11px] font-semibold border border-surface-container-high transition-colors"
@@ -368,6 +388,22 @@
                       <span class="material-symbols-outlined text-[14px] align-middle mr-1">tune</span>
                       <span>Ubah Harga</span>
                     </button>
+                    <button
+                      @click="unlockDecoration(item)"
+                      :disabled="isUnlockingDecoration"
+                      class="ml-2 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-semibold border border-amber-200 transition-colors disabled:opacity-50"
+                      title="Buka Kunci Dekorasi"
+                    >
+                      <span class="material-symbols-outlined text-[14px] align-middle mr-1">lock_open</span>
+                      <span>Buka Kunci Dekorasi</span>
+                    </button>
+                  </td>
+                </tr>
+                <!-- Empty sessions -->
+                <tr v-if="!sessions.length">
+                  <td colspan="6" class="py-8 text-center text-xs text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[28px] block mb-1 opacity-40">inbox</span>
+                    Belum ada sesi hari ini
                   </td>
                 </tr>
               </tbody>
@@ -377,7 +413,7 @@
       </div>
     </div>
 
-    <!-- ==================== MODAL: EXPORT REPORT (Card 10) ==================== -->
+    <!-- ==================== MODAL: EXPORT REPORT ==================== -->
     <div v-if="showExportModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade">
       <div class="w-full max-w-md bg-surface-container-lowest rounded-3xl border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
         <div class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container-high/60">
@@ -387,7 +423,7 @@
             </div>
             <div>
               <h3 class="text-sm font-bold text-primary">Unduh Laporan Operasional</h3>
-              <p class="text-[11px] text-on-surface-variant">Ekspor riwayat transaksi & cetak bilik</p>
+              <p class="text-[11px] text-on-surface-variant">Ekspor riwayat transaksi &amp; cetak bilik</p>
             </div>
           </div>
           <button @click="showExportModal = false" class="text-on-surface-variant hover:text-primary">
@@ -395,13 +431,12 @@
           </button>
         </div>
 
-        <!-- Filter Options -->
         <div class="space-y-4 text-xs">
           <div>
             <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Format Dokumen</label>
             <div class="grid grid-cols-3 gap-2">
-              <button 
-                v-for="fmt in ['Excel (.xlsx)', 'CSV (.csv)', 'PDF Summary']"
+              <button
+                v-for="fmt in ['CSV (.csv)']"
                 :key="fmt"
                 @click="exportForm.format = fmt"
                 class="py-2 px-2.5 rounded-xl border text-center font-semibold transition-all text-[11px]"
@@ -415,32 +450,20 @@
           <div>
             <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Rentang Waktu</label>
             <select v-model="exportForm.range" class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none">
-              <option value="today">Hari Ini (25 Okt 2026)</option>
+              <option value="today">Hari Ini</option>
               <option value="7days">7 Hari Terakhir</option>
-              <option value="30days">Bulan Ini (Oktober 2026)</option>
+              <option value="30days">Bulan Ini</option>
               <option value="all">Seluruh Riwayat Sesi</option>
             </select>
           </div>
 
-          <div class="space-y-2 pt-2 border-t border-surface-container-high/60">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" v-model="exportForm.includeRevenue" class="rounded text-secondary" />
-              <span class="text-on-surface-variant">Sertakan rincian nominal pembayaran QRIS</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" v-model="exportForm.includeHardware" class="rounded text-secondary" />
-              <span class="text-on-surface-variant">Sertakan log pemakaian kertas DNP DS-RX1</span>
-            </label>
-          </div>
-
-          <!-- Processing Progress Bar -->
           <div v-if="isExporting" class="pt-2">
             <div class="flex justify-between text-[11px] font-semibold text-primary mb-1">
               <span>Menyusun file laporan...</span>
               <span>{{ exportProgress }}%</span>
             </div>
             <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
-              <div 
+              <div
                 class="h-full bg-secondary rounded-full transition-all duration-300"
                 :style="{ width: exportProgress + '%' }"
               ></div>
@@ -448,16 +471,15 @@
           </div>
         </div>
 
-        <!-- Modal Actions -->
         <div class="mt-6 pt-4 border-t border-surface-container-high/60 flex items-center justify-end gap-3">
-          <button 
-            @click="showExportModal = false" 
+          <button
+            @click="showExportModal = false"
             :disabled="isExporting"
             class="px-4 py-2 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary"
           >
             Batal
           </button>
-          <button 
+          <button
             @click="processExportReport"
             :disabled="isExporting"
             class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95 flex items-center gap-1.5"
@@ -470,7 +492,7 @@
       </div>
     </div>
 
-    <!-- ==================== MODAL: PRICE OVERRIDE (Card 9) ==================== -->
+    <!-- ==================== MODAL: PRICE OVERRIDE ==================== -->
     <div v-if="showPriceOverrideModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade">
       <div class="w-full max-w-md bg-surface-container-lowest rounded-3xl border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
         <div class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container-high/60">
@@ -489,7 +511,6 @@
         </div>
 
         <div class="space-y-4 text-xs">
-          <!-- Session summary box -->
           <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex justify-between items-center">
             <div>
               <p class="font-bold text-primary">{{ selectedSessionForOverride?.preset }}</p>
@@ -501,10 +522,9 @@
             </div>
           </div>
 
-          <!-- New Price Input -->
           <div>
             <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Harga Baru (Rp)</label>
-            <input 
+            <input
               v-model.number="newPriceInput"
               type="number"
               min="0"
@@ -513,15 +533,14 @@
             />
           </div>
 
-          <!-- Quick Discount Buttons -->
           <div class="flex gap-2">
-            <button 
+            <button
               @click="applyQuickDiscount(0.5)"
               class="flex-1 py-1.5 rounded-xl bg-surface-container text-primary font-semibold text-[11px] hover:bg-secondary-fixed transition-colors"
             >
               Diskon 50%
             </button>
-            <button 
+            <button
               @click="applyQuickDiscount(0)"
               class="flex-1 py-1.5 rounded-xl bg-surface-container text-primary font-semibold text-[11px] hover:bg-secondary-fixed transition-colors"
             >
@@ -529,30 +548,21 @@
             </button>
           </div>
 
-          <!-- Override Reason -->
-          <div>
-            <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Alasan Penyesuaian Harga</label>
-            <input 
-              v-model="overrideReason"
-              type="text"
-              placeholder="cth: Kompensasi kertas macet / Voucher Event"
-              class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
-            />
-          </div>
         </div>
 
         <div class="mt-6 pt-4 border-t border-surface-container-high/60 flex items-center justify-end gap-3">
-          <button 
-            @click="showPriceOverrideModal = false" 
+          <button
+            @click="showPriceOverrideModal = false"
             class="px-4 py-2 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary"
           >
             Batal
           </button>
-          <button 
-            @click="confirmPriceOverride" 
-            class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95"
+          <button
+            @click="confirmPriceOverride"
+            :disabled="isSavingPrice"
+            class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95 disabled:opacity-50"
           >
-            Terapkan Perubahan
+            {{ isSavingPrice ? 'Menyimpan...' : 'Terapkan Perubahan' }}
           </button>
         </div>
       </div>
@@ -565,117 +575,141 @@
 import { ref, computed } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
-import { sessions, kioskStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
+import {
+  kioskStatus,
+  boothState,
+  boothError,
+  loadBoothStatus,
+  formatRupiah,
+  showToast
+} from '@/composables/usePhotobooth'
+import { useDashboard } from '@/composables/useDashboard'
+import { dashboardApi } from '@/api/dashboardApi'
+import { openBooth } from '@/api/authHandoff'
 
-// UI States (Card 18)
-const currentUiState = ref('normal') // 'normal', 'loading', 'empty', 'error'
+// ── Dashboard API Integration (AB-49) ────────────────────────────────────────
+const {
+  uiState,
+  errorMsg,
+  summary,
+  topPresets,
+  sessions,
+  todayRevenueFmt,
+  todaySessions,
+  yesterdayDeltaPct,
+  completionRate,
+  chartData,
+  maxChartValue,
+  peakHour,
+  selectedRange,
+  loadedAt,
+  isRefreshing,
+  reload,
+} = useDashboard()
 
-function retryLoad() {
-  currentUiState.value = 'loading'
-  setTimeout(() => {
-    currentUiState.value = 'normal'
-    showToast('Berhasil memuat ulang data telemetri bilik!')
-  }, 1000)
-}
-
-const selectedRange = ref('Harian')
-
-const todayRevenue = computed(() => {
-  return sessions.value
-    .filter(s => s.status === 'Lunas')
-    .reduce((sum, s) => sum + s.amount, 0)
+const loadedAtLabel = computed(() => {
+  if (!loadedAt.value) return ''
+  const d = loadedAt.value
+  return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} WIB`
 })
 
-// Popular Presets Widget Data (Card 6)
-const popularPresets = ref([
-  { name: 'Twin Classic Strips (2x3)', count: 48, percentage: 46, revenue: 1680000, color: '#8E8AE0' },
-  { name: 'Quad Grid 4-Cut', count: 32, percentage: 31, revenue: 1440000, color: '#ABA7FF' },
-  { name: 'Vintage Polaroid', count: 16, percentage: 15, revenue: 640000, color: '#F59E0B' },
-  { name: 'Wide Panorama', count: 8, percentage: 8, revenue: 400000, color: '#10B981' }
-])
-
-// Chart data
-const chartData = computed(() => {
-  if (selectedRange.value === 'Harian') {
-    return [
-      { label: '10:00', value: 12 },
-      { label: '12:00', value: 28 },
-      { label: '14:00', value: 24 },
-      { label: '16:00', value: 36 },
-      { label: '18:00', value: 52 },
-      { label: '20:00', value: 68 },
-      { label: '22:00', value: 41 },
-    ]
-  } else if (selectedRange.value === 'Mingguan') {
-    return [
-      { label: 'Sen', value: 120 },
-      { label: 'Sel', value: 145 },
-      { label: 'Rab', value: 130 },
-      { label: 'Kam', value: 160 },
-      { label: 'Jum', value: 220 },
-      { label: 'Sab', value: 310 },
-      { label: 'Min', value: 295 },
-    ]
-  } else {
-    return [
-      { label: 'Minggu 1', value: 840 },
-      { label: 'Minggu 2', value: 910 },
-      { label: 'Minggu 3', value: 1050 },
-      { label: 'Minggu 4', value: 1240 },
-    ]
-  }
-})
-
-const maxChartValue = computed(() => {
-  return Math.max(...chartData.value.map(d => d.value))
-})
-
-// Export Report Modal Logic (Card 10)
+// ── Export Report Modal ───────────────────────────────────────────────────────
 const showExportModal = ref(false)
 const isExporting = ref(false)
 const exportProgress = ref(0)
 const exportForm = ref({
-  format: 'Excel (.xlsx)',
-  range: 'today',
-  includeRevenue: true,
-  includeHardware: true
+  format: 'CSV (.csv)',
+  range: 'today'
 })
 
-function processExportReport() {
+function jakartaDate(daysAgo) {
+  const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000)
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+}
+
+function csvCell(value) {
+  const text = String(value ?? '')
+  return `"${text.replace(/"/g, '""')}"`
+}
+
+async function buildSessionCsv() {
+  const params = { limit: 100 }
+  const daysAgo = { today: 0, '7days': 6, '30days': 29 }[exportForm.value.range]
+  if (daysAgo !== undefined) params.from = jakartaDate(daysAgo)
+
+  const res = await dashboardApi.getSessions(params)
+  const rows = (res.data || []).map((item) => [
+    item.id,
+    item.customer_name,
+    item.preset?.name || '-',
+    item.created_at_formatted,
+    item.amount,
+    item.status_label,
+  ].map(csvCell).join(','))
+
+  return {
+    csv: ['ID Sesi,Pelanggan,Paket,Waktu,Nominal,Status', ...rows].join('\n'),
+    count: rows.length,
+  }
+}
+
+async function processExportReport() {
   isExporting.value = true
   exportProgress.value = 15
-  
-  const interval = setInterval(() => {
-    if (exportProgress.value < 100) {
-      exportProgress.value += 25
-    } else {
-      clearInterval(interval)
+
+  try {
+    const { csv, count } = await buildSessionCsv()
+    exportProgress.value = 100
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `laporan-angkasa-photobooth-${Date.now()}.csv`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 0)
+
+    showToast(`Laporan ${count} sesi berhasil diunduh!`)
+  } catch (err) {
+    showToast(err.message || 'Gagal mengunduh laporan sesi.', 'error')
+  } finally {
+    setTimeout(() => {
       isExporting.value = false
       showExportModal.value = false
       exportProgress.value = 0
-
-      // Trigger dummy file download
-      const blob = new Blob(["ID_Sesi,Pelanggan,Paket,Waktu,Nominal,Status\nSES-089,Nadia,Twin Classic,25 Okt 2026,35000,Lunas"], { type: 'text/csv' })
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
-      link.download = `laporan-angkasa-photobooth-${Date.now()}.csv`
-      link.click()
-
-      showToast(`Laporan format ${exportForm.value.format} berhasil diunduh!`)
-    }
-  }, 400)
+    }, 300)
+  }
 }
 
-// Price Override Modal Logic (Card 9)
+// ── Decoration Lock ───────────────────────────────────────────────────────────
+const isUnlockingDecoration = ref(false)
+
+async function unlockDecoration(session) {
+  isUnlockingDecoration.value = true
+  try {
+    await dashboardApi.setDecorationLock(session.rawId || session.id, false)
+    await reload()
+    showToast(`Kunci dekorasi sesi ${session.id} dibuka.`, 'success')
+  } catch (err) {
+    showToast(err.message || 'Gagal membuka kunci dekorasi.', 'error')
+  } finally {
+    isUnlockingDecoration.value = false
+  }
+}
+
+// ── Price Override Modal ──────────────────────────────────────────────────────
 const showPriceOverrideModal = ref(false)
 const selectedSessionForOverride = ref(null)
 const newPriceInput = ref(0)
-const overrideReason = ref('')
+const isSavingPrice = ref(false)
 
 function openPriceOverride(session) {
   selectedSessionForOverride.value = session
   newPriceInput.value = session.amount
-  overrideReason.value = ''
   showPriceOverrideModal.value = true
 }
 
@@ -686,14 +720,20 @@ function applyQuickDiscount(multiplier) {
   }
 }
 
-function confirmPriceOverride() {
-  if (selectedSessionForOverride.value) {
-    if (!selectedSessionForOverride.value.originalPrice) {
-      selectedSessionForOverride.value.originalPrice = selectedSessionForOverride.value.amount
-    }
-    selectedSessionForOverride.value.amount = newPriceInput.value
-    showToast(`Harga sesi ${selectedSessionForOverride.value.id} berhasil diubah jadi ${formatRupiah(newPriceInput.value)}!`)
+async function confirmPriceOverride() {
+  const session = selectedSessionForOverride.value
+  if (!session) return
+
+  isSavingPrice.value = true
+  try {
+    await dashboardApi.updateSessionPrice(session.rawId || session._id || session.id, newPriceInput.value)
+    await reload()
+    showToast(`Harga sesi ${session.id} berhasil diubah menjadi ${formatRupiah(Number(newPriceInput.value))}.`)
     showPriceOverrideModal.value = false
+  } catch (err) {
+    showToast(err.message || 'Gagal mengubah harga sesi.', 'error')
+  } finally {
+    isSavingPrice.value = false
   }
 }
 </script>

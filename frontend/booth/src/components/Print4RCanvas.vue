@@ -1,91 +1,95 @@
 <template>
   <div class="w-full flex justify-center py-2 select-none">
-    <!-- Outer 4R Canvas: Rasio 4x6 (2:3) vertikal -->
     <div
       class="relative bg-white shadow-soft-xl rounded-xl overflow-hidden border border-surface-container-high transition-all"
-      :style="{
-        width: displayWidth + 'px',
-        height: (displayWidth * 1.5) + 'px',
-        backgroundColor: frameColor
-      }"
+      :style="canvasStyle"
+      @click="onCanvasClick"
     >
-      <!-- Center Cutting Guide (Garis Potong Simetris di Tengah Lembar 4R) -->
-      <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0 border-r border-dashed z-30 pointer-events-none transition-opacity"
-        :class="[
-          showCropGuide ? 'opacity-80' : 'opacity-0',
-          isDarkFrame ? 'border-white/40' : 'border-black/30'
-        ]"
+      <!-- Background Frame -->
+      <template v-if="frameImageUrl && frameLayer === 'background'">
+        <img
+          v-for="layer in frameImageLayers(0)"
+          :key="'bg-' + layer.key"
+          :src="frameImageUrl"
+          alt=""
+          class="absolute pointer-events-none"
+          :style="layer.style"
+          @load="onFrameImageLoad"
+        />
+      </template>
+
+      <div
+        v-if="canvasLayout === 'strip_2x6' && showCropGuide && !singleStrip"
+        class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0 border-r border-dashed z-40 pointer-events-none transition-opacity"
+        :class="isDarkFrame ? 'border-white/40' : 'border-black/30'"
       >
-        <!-- Icon Gunting Minimalis di Atas & Bawah -->
         <span class="absolute top-1 -left-2 text-[10px] select-none text-outline">✂</span>
         <span class="absolute bottom-1 -left-2 text-[10px] select-none text-outline">✂</span>
       </div>
 
-      <!-- 2 Identical Strips Side-by-Side (Berdampingan Simetris) -->
-      <div class="w-full h-full grid grid-cols-2">
-        <!-- Strip 1 (Kiri) -->
+      <div v-if="hasGeometrySlots" class="absolute inset-0 z-10">
         <div
-          class="relative h-full flex flex-col p-2.5 justify-between overflow-hidden"
-          :class="isInteractive ? 'cursor-default' : ''"
-          @click="$emit('strip-click', { strip: 0, event: $event })"
+          v-for="rect in slotRects"
+          :key="'slot-' + rect.stripIndex + '-' + rect.slotIndex"
+          class="absolute overflow-hidden border border-white/20 shadow-2xs select-none"
+          :class="slotInteractionClass(rect)"
+          :style="[
+            slotBoxStyle(rect),
+            { filter: filterCss, backgroundColor: photoFitStyle(rect.slot, frameColor).backgroundColor }
+          ]"
+          @click.stop="rect.stripIndex === 0 ? $emit('photo-click', { photoIdx: rect.photoIndex, event: $event }) : undefined"
+          @mousemove="rect.stripIndex === 0 ? $emit('drag-move', { photoIdx: rect.photoIndex, event: $event }) : undefined"
+          @touchmove.prevent="rect.stripIndex === 0 ? $emit('drag-move', { photoIdx: rect.photoIndex, event: $event }) : undefined"
+          @mouseup="rect.stripIndex === 0 ? $emit('drag-end') : undefined"
+          @touchend="rect.stripIndex === 0 ? $emit('drag-end') : undefined"
         >
-          <!-- Photo Stack -->
+          <img
+            v-if="photos[rect.photoIndex]"
+            :src="photos[rect.photoIndex]"
+            class="w-full h-full pointer-events-none"
+            :style="photoImageStyle(rect.slot)"
+          />
+          <div
+            v-else
+            class="flex h-full w-full flex-col items-center justify-center gap-1 border border-dashed border-white/40 text-center"
+            :style="{ backgroundColor: photoFitStyle(rect.slot, frameColor).backgroundColor }"
+          >
+            <span class="material-symbols-outlined text-[18px]" :class="isDarkFrame ? 'text-white/70' : 'text-primary/50'">photo_camera</span>
+            <span class="text-[8px] font-semibold" :class="isDarkFrame ? 'text-white/70' : 'text-primary/50'">Pose {{ rect.photoIndex + 1 }}</span>
+          </div>
+        </div>
+
+        <div v-if="stripText" class="absolute bottom-1 left-0 right-0 z-30 text-center select-none pointer-events-none">
+          <p class="text-[9px] font-bold truncate tracking-wide px-1" :class="isDarkFrame ? 'text-white/90' : 'text-primary/90'">
+            {{ stripText }}
+          </p>
+          <div class="mt-0.5 flex items-center justify-between text-[7px] font-mono tracking-wider font-bold px-1" :class="isDarkFrame ? 'text-white/40' : 'text-primary/40'">
+            <span>ANGKASA PHOTOBOOTH</span>
+            <span>{{ printLayoutLabel }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div v-else class="w-full h-full grid relative z-10" :class="singleStrip ? 'grid-cols-1' : 'grid-cols-2'">
+        <div
+          v-for="strip in stripIndexes"
+          :key="'strip-' + strip"
+          class="relative h-full flex flex-col p-2.5 justify-between overflow-hidden"
+          @click.stop="$emit('strip-click', { strip, event: $event })"
+        >
           <div class="space-y-1.5 flex-1 flex flex-col justify-start">
             <div
               v-for="(photo, idx) in photos"
-              :key="'s1-p-' + idx"
-              class="w-full aspect-[4/3] rounded-md overflow-hidden relative shadow-2xs border border-white/20 select-none touch-none"
-              :class="isPlaceMode ? 'cursor-crosshair ring-2 ring-secondary/60' : ''"
+              :key="'s' + strip + '-p-' + idx"
+              class="w-full aspect-[4/3] rounded-md overflow-hidden relative shadow-2xs border border-white/20 select-none"
               :style="{ filter: filterCss }"
-              @click.stop="$emit('photo-click', { photoIdx: idx, event: $event })"
-              @mousemove="$emit('drag-move', { photoIdx: idx, event: $event })"
-              @touchmove.prevent="$emit('drag-move', { photoIdx: idx, event: $event })"
-              @mouseup="$emit('drag-end')"
-              @touchend="$emit('drag-end')"
+              @click.stop="strip === 0 ? $emit('photo-click', { photoIdx: idx, event: $event }) : undefined"
             >
               <img :src="photo" class="w-full h-full object-cover pointer-events-none" />
-
-              <!-- Layer Stiker / Ornamen Terpusat (Proporsional %) -->
-              <div
-                v-for="stk in getStickersForPhoto(idx)"
-                :key="'s1-stk-' + stk.id"
-                class="absolute cursor-grab active:cursor-grabbing select-none"
-                :style="{
-                  top: stk.y + '%',
-                  left: stk.x + '%',
-                  width: (stk.scale * (displayWidth * 0.14)) + 'px',
-                  height: (stk.scale * (displayWidth * 0.14)) + 'px',
-                  transform: `translate(-50%, -50%) rotate(${stk.rotation || 0}deg)`,
-                  zIndex: stk.zIndex || 10
-                }"
-                @mousedown.stop="$emit('drag-start', { id: stk.id, event: $event })"
-                @touchstart.stop="$emit('drag-start', { id: stk.id, event: $event })"
-                @dblclick.stop="$emit('remove-sticker', stk.id)"
-              >
-                <img :src="stk.src" class="w-full h-full object-contain pointer-events-none drop-shadow-sm" />
-              </div>
-
-              <!-- Layer Teks Custom Terpusat -->
-              <div
-                v-for="txt in getTextsForPhoto(idx)"
-                :key="'s1-txt-' + txt.id"
-                class="absolute select-none pointer-events-none"
-                :style="{
-                  top: txt.y + '%',
-                  left: txt.x + '%',
-                  transform: `translate(-50%, -50%) rotate(${txt.rotation || 0}deg)`,
-                  fontSize: (txt.fontSize || 12) + 'px',
-                  zIndex: txt.zIndex || 15,
-                  ...txt.style
-                }"
-              >
-                {{ txt.content }}
-              </div>
             </div>
           </div>
 
-          <!-- Strip Footer (Brand & Custom Text) -->
-          <div class="mt-2 text-center select-none shrink-0">
+          <div class="mt-2 text-center select-none shrink-0 pointer-events-none">
             <p v-if="stripText" class="text-[9px] font-bold truncate tracking-wide px-1"
               :class="isDarkFrame ? 'text-white/90' : 'text-primary/90'"
             >
@@ -95,83 +99,54 @@
               :class="isDarkFrame ? 'text-white/40' : 'text-primary/40'"
             >
               <span>ANGKASA PHOTOBOOTH</span>
-              <span>4R CUT</span>
+              <span>{{ printLayoutLabel }}</span>
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Strip 2 (Kanan - Mirror Identik) -->
-        <div
-          class="relative h-full flex flex-col p-2.5 justify-between overflow-hidden border-l border-white/10"
-        >
-          <!-- Photo Stack Identik -->
-          <div class="space-y-1.5 flex-1 flex flex-col justify-start">
-            <div
-              v-for="(photo, idx) in photos"
-              :key="'s2-p-' + idx"
-              class="w-full aspect-[4/3] rounded-md overflow-hidden relative shadow-2xs border border-white/20 select-none pointer-events-none"
-              :style="{ filter: filterCss }"
-            >
-              <img :src="photo" class="w-full h-full object-cover" />
+      <!-- Foreground Frame -->
+      <template v-if="frameImageUrl && frameLayer === 'foreground'">
+        <img
+          v-for="layer in frameImageLayers(20)"
+          :key="'fg-' + layer.key"
+          :src="frameImageUrl"
+          alt=""
+          class="absolute pointer-events-none"
+          :style="layer.style"
+          @load="onFrameImageLoad"
+        />
+      </template>
 
-              <!-- Layer Stiker Identik Sisi Kanan -->
-              <div
-                v-for="stk in getStickersForPhoto(idx)"
-                :key="'s2-stk-' + stk.id"
-                class="absolute pointer-events-none"
-                :style="{
-                  top: stk.y + '%',
-                  left: stk.x + '%',
-                  width: (stk.scale * (displayWidth * 0.14)) + 'px',
-                  height: (stk.scale * (displayWidth * 0.14)) + 'px',
-                  transform: `translate(-50%, -50%) rotate(${stk.rotation || 0}deg)`,
-                  zIndex: stk.zIndex || 10
-                }"
-              >
-                <img :src="stk.src" class="w-full h-full object-contain drop-shadow-sm" />
-              </div>
-
-              <!-- Layer Teks Custom Identik Sisi Kanan -->
-              <div
-                v-for="txt in getTextsForPhoto(idx)"
-                :key="'s2-txt-' + txt.id"
-                class="absolute select-none pointer-events-none"
-                :style="{
-                  top: txt.y + '%',
-                  left: txt.x + '%',
-                  transform: `translate(-50%, -50%) rotate(${txt.rotation || 0}deg)`,
-                  fontSize: (txt.fontSize || 12) + 'px',
-                  zIndex: txt.zIndex || 15,
-                  ...txt.style
-                }"
-              >
-                {{ txt.content }}
-              </div>
-            </div>
-          </div>
-
-          <!-- Strip Footer Identik -->
-          <div class="mt-2 text-center select-none shrink-0">
-            <p v-if="stripText" class="text-[9px] font-bold truncate tracking-wide px-1"
-              :class="isDarkFrame ? 'text-white/90' : 'text-primary/90'"
-            >
-              {{ stripText }}
-            </p>
-            <div class="mt-1 flex items-center justify-between text-[7px] font-mono tracking-wider font-bold px-0.5"
-              :class="isDarkFrame ? 'text-white/40' : 'text-primary/40'"
-            >
-              <span>ANGKASA PHOTOBOOTH</span>
-              <span>4R CUT</span>
-            </div>
-          </div>
-        </div>
+      <div
+        v-for="el in decorElements"
+        :key="'decor-' + el.id"
+        class="absolute select-none"
+        :class="isInteractive ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'"
+        :style="decorStyle(el)"
+        @mousedown.stop="isInteractive ? $emit('drag-start', { id: el.id, event: $event }) : undefined"
+        @touchstart.stop="isInteractive ? $emit('drag-start', { id: el.id, event: $event }) : undefined"
+        @mousemove="isInteractive ? $emit('decor-move', { id: el.id, event: $event }) : undefined"
+        @touchmove.prevent="isInteractive ? $emit('decor-move', { id: el.id, event: $event }) : undefined"
+        @mouseup="isInteractive ? $emit('drag-end') : undefined"
+        @touchend="isInteractive ? $emit('drag-end') : undefined"
+        @dblclick.stop="isInteractive ? $emit('remove-sticker', el.id) : undefined"
+      >
+        <img v-if="el.type === 'sticker'" :src="el.src" class="w-full h-full object-contain pointer-events-none drop-shadow-sm" />
+        <span v-else class="block whitespace-nowrap" :style="el.style">{{ el.content }}</span>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import {
+  legacyLayoutToCanvas,
+  photoFitStyle,
+  resolveGeometrySlots,
+  shapeStyle
+} from '@/composables/useFrameSlots'
 
 const props = defineProps({
   photos: {
@@ -180,7 +155,7 @@ const props = defineProps({
   },
   frameColor: {
     type: String,
-    default: '#15102f'
+    default: '#f9f9fb'
   },
   filterCss: {
     type: String,
@@ -194,9 +169,25 @@ const props = defineProps({
     type: String,
     default: ''
   },
+  layout: {
+    type: String,
+    default: 'single'
+  },
+  frameGeometry: {
+    type: Object,
+    default: null
+  },
   displayWidth: {
     type: Number,
-    default: 320 // lebar container tampilan di layar (akan diskalakan 2:3 untuk rasio 4R)
+    default: 320
+  },
+  stripIndex: {
+    type: Number,
+    default: 0
+  },
+  singleStrip: {
+    type: Boolean,
+    default: false
   },
   showCropGuide: {
     type: Boolean,
@@ -212,10 +203,96 @@ const props = defineProps({
   }
 })
 
-defineEmits(['photo-click', 'strip-click', 'drag-start', 'drag-move', 'drag-end', 'remove-sticker'])
+const emit = defineEmits([
+  'canvas-click',
+  'photo-click',
+  'strip-click',
+  'drag-start',
+  'drag-move',
+  'decor-move',
+  'drag-end',
+  'remove-sticker'
+])
+
+const geometry = computed(() => props.frameGeometry)
+const hasGeometrySlots = computed(() => Array.isArray(geometry.value?.slots) && geometry.value.slots.length > 0)
+const frameImageUrl = computed(() => geometry.value?.url || '')
+const canvasLayout = computed(() => legacyLayoutToCanvas(geometry.value?.canvas?.layout ?? props.layout))
+const canvasOrientation = computed(() => geometry.value?.canvas?.orientation ?? 'portrait')
+const duplicate = computed(() => Boolean(geometry.value?.canvas?.duplicate ?? canvasLayout.value === 'strip_2x6'))
+const frameLayer = computed(() => geometry.value?.canvas?.frame_layer === 'foreground' ? 'foreground' : 'background')
+
+const artworkAspect = ref(0)
+
+function onFrameImageLoad(event) {
+  const img = event?.target
+  const naturalWidth = Number(img?.naturalWidth)
+  const naturalHeight = Number(img?.naturalHeight)
+  if (naturalWidth && naturalHeight) {
+    artworkAspect.value = naturalWidth / naturalHeight
+  }
+}
+
+const declaredCanvasAspect = computed(() => {
+  const cWidth = Number(geometry.value?.canvas?.width)
+  const cHeight = Number(geometry.value?.canvas?.height)
+  if (cWidth && cHeight) {
+    return cWidth / cHeight
+  }
+  return canvasLayout.value === 'strip_2x6' ? 1 / 3 : 2 / 3
+})
+
+// Ukur file aslinya: metadata canvas pada asset sering tidak cocok dengan artwork yang diunggah
+// (mis. ditandai strip_2x6 600x1800 tapi gambarnya lembar 4R 2 kolom 2408x3590).
+const isStripArtwork = computed(() => (artworkAspect.value || declaredCanvasAspect.value) < 0.5)
+
+const effectiveGeometry = computed(() => ({
+  ...(geometry.value || {}),
+  canvas: {
+    layout: canvasLayout.value,
+    orientation: canvasOrientation.value,
+    duplicate: duplicate.value,
+    mirror: Boolean(geometry.value?.canvas?.mirror)
+  }
+}))
+
+const displayHeight = computed(() => {
+  if (props.singleStrip) {
+    return props.displayWidth * 3
+  }
+  return canvasOrientation.value === 'landscape'
+    ? props.displayWidth / 1.5
+    : props.displayWidth * 1.5
+})
+const canvasStyle = computed(() => ({
+  width: props.displayWidth + 'px',
+  height: displayHeight.value + 'px',
+  backgroundColor: props.frameColor
+}))
+const slotRects = computed(() => {
+  if (!hasGeometrySlots.value) return []
+  if (props.singleStrip) {
+    const rawSlots = resolveGeometrySlots(effectiveGeometry.value, props.displayWidth * 2, displayHeight.value)
+    const targetStrip = props.stripIndex || 0
+    return rawSlots
+      .filter(r => r.stripIndex === targetStrip)
+      .map(r => ({
+        ...r,
+        left: r.left - (targetStrip * props.displayWidth)
+      }))
+  }
+  return resolveGeometrySlots(effectiveGeometry.value, props.displayWidth, displayHeight.value)
+})
+const stripIndexes = computed(() => props.singleStrip ? [0] : [0, 1])
+const stickerSize = computed(() => props.displayWidth * 0.14)
+const printLayoutLabel = computed(() => {
+  if (props.singleStrip) return '2x6 STRIP'
+  return canvasLayout.value === 'strip_2x6'
+    ? '4R CUT'
+    : (canvasOrientation.value === 'landscape' ? '4R LANDSCAPE' : '4R SHEET')
+})
 
 const isDarkFrame = computed(() => {
-  // Simple brightness check
   const hex = props.frameColor.replace('#', '')
   if (hex.length === 6) {
     const r = parseInt(hex.substring(0, 2), 16)
@@ -227,11 +304,138 @@ const isDarkFrame = computed(() => {
   return true
 })
 
-function getStickersForPhoto(photoIdx) {
-  return props.decorElements.filter(el => el.type === 'sticker' && el.photoIdx === photoIdx)
+function frameImageLayers(zIndex) {
+  if (props.singleStrip) {
+    if (isStripArtwork.value) {
+      // Frame 1 strip (rasio 1:3) mengisi container single strip langsung tanpa stretch
+      return [{
+        key: 'single',
+        style: {
+          zIndex,
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          objectPosition: 'left center'
+        }
+      }]
+    }
+
+    // Frame sheet utuh (2 kolom, rasio 2:3) dipotong setengah untuk strip yang dipilih
+    return [{
+      key: 'split',
+      style: {
+        zIndex,
+        top: 0,
+        left: `${-(props.stripIndex || 0) * props.displayWidth}px`,
+        width: `${props.displayWidth * 2}px`,
+        height: `${displayHeight.value}px`,
+        objectFit: 'cover',
+        objectPosition: 'left center'
+      }
+    }]
+  }
+
+  // Tampilan lembar utuh (bukan singleStrip)
+  if (isStripArtwork.value && duplicate.value) {
+    // Frame 1 strip diduplikasi ke strip kiri dan strip kanan
+    return [
+      {
+        key: 'strip-0',
+        style: {
+          zIndex,
+          top: 0,
+          left: 0,
+          width: '50%',
+          height: '100%',
+          objectFit: 'cover'
+        }
+      },
+      {
+        key: 'strip-1',
+        style: {
+          zIndex,
+          top: 0,
+          left: '50%',
+          width: '50%',
+          height: '100%',
+          objectFit: 'cover'
+        }
+      }
+    ]
+  }
+
+  // Frame utuh 4R covering seluruh sheet
+  return [{
+    key: 'full',
+    style: {
+      zIndex,
+      top: 0,
+      left: 0,
+      width: '100%',
+      height: '100%',
+      objectFit: 'cover'
+    }
+  }]
 }
 
-function getTextsForPhoto(photoIdx) {
-  return props.decorElements.filter(el => el.type === 'text' && el.photoIdx === photoIdx)
+function frameImageStyle(zIndex) {
+  return frameImageLayers(zIndex)[0]?.style || { zIndex }
+}
+
+function onCanvasClick(event) {
+  if (props.isPlaceMode) {
+    emit('canvas-click', { event })
+  }
+}
+
+function decorStyle(el) {
+  const rawZ = Number(el.zIndex) || 0
+  // Stiker dan teks wajib berada di layer paling atas mutlak (di atas foreground frame zIndex 20 & text zIndex 30)
+  const zIndex = rawZ >= 50 ? rawZ : (50 + rawZ)
+
+  const base = {
+    left: `${el.x}%`,
+    top: `${el.y}%`,
+    transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
+    zIndex
+  }
+
+  if (el.type === 'sticker') {
+    return {
+      ...base,
+      width: (el.scale * stickerSize.value) + 'px',
+      height: (el.scale * stickerSize.value) + 'px'
+    }
+  }
+
+  return {
+    ...base,
+    fontSize: (el.fontSize || 12) + 'px',
+    ...el.style
+  }
+}
+
+function slotBoxStyle(rect) {
+  return {
+    left: rect.left + 'px',
+    top: rect.top + 'px',
+    width: rect.width + 'px',
+    height: rect.height + 'px',
+    transform: `rotate(${rect.rotation}deg)`,
+    ...shapeStyle(rect.slot)
+  }
+}
+
+function photoImageStyle(slot) {
+  const { objectFit, objectPosition } = photoFitStyle(slot, props.frameColor)
+  return { objectFit, objectPosition }
+}
+
+function slotInteractionClass(rect) {
+  if (rect.stripIndex > 0) return 'pointer-events-none'
+  if (props.isPlaceMode) return 'cursor-crosshair ring-2 ring-secondary/60 touch-none'
+  return ''
 }
 </script>

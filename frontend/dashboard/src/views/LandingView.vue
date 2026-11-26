@@ -34,13 +34,13 @@
 
             <!-- Action Buttons -->
             <div class="flex flex-wrap items-center justify-center gap-4 mb-12">
-              <router-link
-                to="/kiosk"
+              <a
+                :href="boothUrl"
                 class="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary-container text-on-primary font-semibold text-xs shadow-soft-md hover:shadow-soft-xl hover:scale-[1.02] transition-all"
               >
                 <span>Mulai Sesi di Booth</span>
                 <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </router-link>
+              </a>
 
               <button
                 @click="switchTab('cara-kerja')"
@@ -56,14 +56,14 @@
               <div class="w-44 sm:w-52 bg-surface-container-lowest p-3 pb-5 rounded-2xl shadow-soft-xl transform -rotate-6 hover:-rotate-2 transition-transform duration-300 relative shrink-0 border border-surface-container-high/60">
                 <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-secondary-fixed/80 rounded-xs rotate-2 shadow-xs"></div>
                 <div class="flex flex-col gap-2">
-                  <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-high">
-                    <img class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80" alt="Sahabat berpose ceria" />
+                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/40 via-surface-container-high to-secondary-fixed/40 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-primary/40 text-2xl">photo_camera</span>
                   </div>
-                  <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-high">
-                    <img class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80" alt="Pose photobooth tertawa" />
+                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-secondary-fixed/40 via-surface-container-high to-primary-fixed/40 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-secondary/40 text-2xl">photo_camera</span>
                   </div>
-                  <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-high">
-                    <img class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80" alt="Gaya photobooth santai" />
+                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/30 via-surface-container-high to-secondary-fixed/50 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-primary/40 text-2xl">auto_awesome</span>
                   </div>
                 </div>
                 <div class="mt-2.5 flex items-center justify-between px-1">
@@ -76,15 +76,15 @@
               <div class="w-48 sm:w-56 bg-surface-container-lowest p-3 pb-5 rounded-2xl shadow-soft-xl transform rotate-2 -translate-y-5 hover:rotate-0 transition-transform duration-300 relative z-20 shrink-0 -mx-5 border border-secondary/30">
                 <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-primary-fixed/80 rounded-xs -rotate-1 shadow-xs"></div>
                 <div class="flex flex-col gap-2">
-                  <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-high relative">
-                    <img class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80" alt="Pasangan berpose estetik" />
+                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-secondary-fixed/40 via-surface-container-high to-primary-fixed/40 flex items-center justify-center relative">
+                    <span class="material-symbols-outlined text-secondary/40 text-2xl">photo_camera</span>
                     <span class="absolute top-1.5 right-1.5 bg-surface-container-lowest/90 px-2 py-0.5 rounded-full text-[9px] text-secondary font-bold shadow-xs">besties ♡</span>
                   </div>
-                  <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-high">
-                    <img class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80" alt="Senyum manis studio" />
+                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/40 via-surface-container-high to-secondary-fixed/30 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-primary/40 text-2xl">photo_camera</span>
                   </div>
-                  <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-high">
-                    <img class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80" alt="Pose ceria photobooth" />
+                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-secondary-fixed/30 via-surface-container-high to-primary-fixed/50 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-secondary/40 text-2xl">auto_awesome</span>
                   </div>
                 </div>
                 <div class="mt-2.5 flex items-center justify-between px-1">
@@ -97,14 +97,14 @@
               <div class="w-44 sm:w-52 bg-surface-container-lowest p-3 pb-5 rounded-2xl shadow-soft-xl transform rotate-8 hover:rotate-3 transition-transform duration-300 relative shrink-0 border border-surface-container-high/60 hidden sm:block">
                 <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-secondary-fixed/80 rounded-xs rotate-2 shadow-xs"></div>
                 <div class="flex flex-col gap-2">
-                  <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-high">
-                    <img class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80" alt="Sahabat tertawa" />
+                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/30 via-surface-container-high to-secondary-fixed/50 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-primary/40 text-2xl">photo_camera</span>
                   </div>
-                  <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-high">
-                    <img class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80" alt="Pose peace" />
+                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-secondary-fixed/40 via-surface-container-high to-primary-fixed/40 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-secondary/40 text-2xl">photo_camera</span>
                   </div>
-                  <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container-high">
-                    <img class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80" alt="Filter vintage" />
+                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/40 via-surface-container-high to-secondary-fixed/40 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-primary/40 text-2xl">auto_awesome</span>
                   </div>
                 </div>
                 <div class="mt-2.5 flex items-center justify-between px-1">
@@ -192,10 +192,31 @@
               </p>
             </div>
 
-            <!-- 4 Packages in Desktop Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div v-if="presetState === 'loading'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+              <div v-for="i in 4" :key="i" class="h-80 rounded-3xl bg-surface-container-low animate-pulse"></div>
+            </div>
+
+            <div v-else-if="presetState === 'error'" class="p-10 rounded-3xl bg-surface-container-lowest border border-error/30 text-center mb-12">
+              <span class="material-symbols-outlined text-4xl text-error mb-2">cloud_off</span>
+              <h3 class="text-sm font-bold text-primary mb-1">Paket belum dapat dimuat</h3>
+              <p class="text-xs text-on-surface-variant mb-4">{{ presetError }}</p>
+              <button
+                @click="loadPresets"
+                class="px-5 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold cursor-pointer"
+              >
+                Coba Lagi
+              </button>
+            </div>
+
+            <div v-else-if="presetState === 'empty' || !visiblePresets.length" class="p-10 rounded-3xl bg-surface-container-lowest border border-dashed border-surface-container-high text-center mb-12">
+              <span class="material-symbols-outlined text-4xl text-outline mb-2">inbox</span>
+              <h3 class="text-sm font-bold text-primary mb-1">Belum Ada Paket Tersedia</h3>
+              <p class="text-xs text-on-surface-variant">Paket foto akan muncul setelah tersedia di server.</p>
+            </div>
+
+            <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
               <div
-                v-for="item in presets"
+                v-for="item in visiblePresets"
                 :key="item.id"
                 class="rounded-3xl bg-surface-container-lowest border p-5 flex flex-col justify-between shadow-soft-sm hover:shadow-soft-lg transition-all"
                 :class="item.badge === 'Paling Populer' ? 'border-secondary/60 ring-2 ring-secondary/20 relative' : 'border-surface-container-high/70'"
@@ -208,8 +229,9 @@
                     <span class="text-[11px] text-on-surface-variant font-medium">{{ item.poses }} Pose</span>
                   </div>
 
-                  <div class="w-full h-32 rounded-2xl overflow-hidden mb-3.5 bg-surface-container">
-                    <img :src="item.previewImage" :alt="item.name" class="w-full h-full object-cover" />
+                  <div class="w-full h-32 rounded-2xl overflow-hidden mb-3.5 bg-surface-container flex items-center justify-center">
+                    <img v-if="item.previewImage" :src="item.previewImage" :alt="item.name" class="w-full h-full object-cover" />
+                    <span v-else class="material-symbols-outlined text-4xl text-secondary">photo_camera</span>
                   </div>
 
                   <h3 class="text-sm font-bold text-primary mb-1">{{ item.name }}</h3>
@@ -228,13 +250,13 @@
                   </ul>
                 </div>
 
-                <router-link
-                  to="/kiosk"
+                <a
+                  :href="boothUrl"
                   class="w-full py-2.5 rounded-full text-center text-xs font-semibold transition-all"
                   :class="item.badge === 'Paling Populer' ? 'bg-primary-container text-on-primary hover:shadow-soft-md' : 'bg-surface-container-low hover:bg-surface-container text-primary border border-surface-container-high/60'"
                 >
                   Pilih di Kiosk
-                </router-link>
+                </a>
               </div>
             </div>
 
@@ -309,19 +331,19 @@
               <!-- Visual Showcase Grid -->
               <div class="grid grid-cols-2 gap-4">
                 <div class="space-y-4">
-                  <div class="rounded-3xl overflow-hidden shadow-soft-md border border-surface-container-high/60">
-                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80" alt="Foto Photobooth" class="w-full h-56 object-cover" />
+                  <div class="rounded-3xl h-56 flex items-center justify-center bg-gradient-to-br from-primary-fixed/30 via-surface-container-high to-secondary-fixed/50 shadow-soft-md border border-surface-container-high/60">
+                    <span class="material-symbols-outlined text-primary/40 text-4xl">photo_camera</span>
                   </div>
-                  <div class="rounded-3xl overflow-hidden shadow-soft-md border border-surface-container-high/60">
-                    <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=500&q=80" alt="Foto Photobooth" class="w-full h-40 object-cover" />
+                  <div class="rounded-3xl h-40 flex items-center justify-center bg-gradient-to-br from-secondary-fixed/40 via-surface-container-high to-primary-fixed/30 shadow-soft-md border border-surface-container-high/60">
+                    <span class="material-symbols-outlined text-secondary/40 text-4xl">auto_awesome</span>
                   </div>
                 </div>
                 <div class="space-y-4 pt-6">
-                  <div class="rounded-3xl overflow-hidden shadow-soft-md border border-surface-container-high/60">
-                    <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=500&q=80" alt="Foto Photobooth" class="w-full h-40 object-cover" />
+                  <div class="rounded-3xl h-40 flex items-center justify-center bg-gradient-to-br from-primary-fixed/40 via-surface-container-high to-secondary-fixed/40 shadow-soft-md border border-surface-container-high/60">
+                    <span class="material-symbols-outlined text-primary/40 text-4xl">photo_camera</span>
                   </div>
-                  <div class="rounded-3xl overflow-hidden shadow-soft-md border border-surface-container-high/60">
-                    <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=500&q=80" alt="Foto Photobooth" class="w-full h-56 object-cover" />
+                  <div class="rounded-3xl h-56 flex items-center justify-center bg-gradient-to-br from-secondary-fixed/30 via-surface-container-high to-primary-fixed/50 shadow-soft-md border border-surface-container-high/60">
+                    <span class="material-symbols-outlined text-secondary/40 text-4xl">auto_awesome</span>
                   </div>
                 </div>
               </div>
@@ -389,12 +411,12 @@
                 Kunjungi booth Angkasa di Grand Atrium atau rasakan simulasi layar photobooth di browser sekarang.
               </p>
               <div class="flex items-center justify-center gap-3">
-                <router-link
-                  to="/kiosk"
+                <a
+                  :href="boothUrl"
                   class="px-6 py-2.5 rounded-full bg-secondary text-on-secondary font-bold text-xs shadow-soft-md hover:bg-secondary/90 transition-all"
                 >
                   Buka Layar Kiosk Booth
-                </router-link>
+                </a>
                 <router-link
                   to="/admin/ringkasan"
                   class="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all"
@@ -433,19 +455,31 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Navbar from '@/components/Navbar.vue'
 import Footer from '@/components/Footer.vue'
-import { presets, formatRupiah, activeLandingTab } from '@/composables/usePhotobooth'
+import {
+  presets,
+  presetState,
+  presetError,
+  loadPresets,
+  formatRupiah,
+  activeLandingTab
+} from '@/composables/usePhotobooth'
+import { appUrl, stripTrailingSlash } from '@/config/urls'
 
 const route = useRoute()
 const router = useRouter()
+const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
+
+const visiblePresets = computed(() => presets.value.filter(item => item.active))
 
 onMounted(() => {
   if (route.query.tab) {
     activeLandingTab.value = route.query.tab
   }
+  loadPresets()
 })
 
 watch(() => route.query.tab, (newTab) => {

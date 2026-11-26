@@ -1,193 +1,323 @@
-import axios from 'axios'
+import { apiUrl, stripTrailingSlash } from '@/config/urls'
 
-/**
- * Dashboard API Client Adapter
- * ----------------------------------------------------
- * Mendukung mode Mock Data penuh (VITE_USE_MOCK=true)
- * dan fallback otomatis ke data mock jika server backend offline.
- */
+const API_BASE_URL = stripTrailingSlash(import.meta.env.VITE_API_URL || apiUrl())
+const API_ROOT_URL = API_BASE_URL.replace(/\/v1\/?$/, '')
+const TOKEN_KEY = 'angkasa_admin_token'
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+const idempotencyKeys = new Map()
 
-export const apiClient = axios.create({
-  baseURL: BASE_URL,
-  timeout: 6000,
-  headers: {
-    'Accept': 'application/json',
+function withIdempotency(action, send) {
+  const key = idempotencyKeys.get(action) || crypto.randomUUID()
+  idempotencyKeys.set(action, key)
+  return Promise.resolve()
+    .then(() => send(key))
+    .then((result) => {
+      idempotencyKeys.delete(action)
+      return result
+    })
+}
+
+function apiError(message, status) {
+  const err = new Error(message)
+  err.status = status
+  return err
+}
+
+function getAuthHeader() {
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (!token) {
+    throw new Error('Token admin tidak ditemukan. Silakan login ulang.')
+  }
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/json',
     'Content-Type': 'application/json'
-  }
-})
-
-// Attach Bearer Token automatically
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('angkasa_token') || sessionStorage.getItem('angkasa_token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
-
-/**
- * Helper to fetch static mock JSON file
- */
-async function fetchMock(filename) {
-  try {
-    const res = await fetch(`/mock/${filename}`)
-    if (!res.ok) throw new Error(`Failed to load /mock/${filename}`)
-    return await res.json()
-  } catch (err) {
-    console.warn(`[Mock Adapter] Error loading /mock/${filename}:`, err)
-    throw err
   }
 }
 
+async function request(path, options = {}, baseUrl = API_BASE_URL) {
+  const { idempotencyKey, ...fetchOptions } = options
+  const headers = {
+    ...getAuthHeader(),
+    ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    ...(options.headers || {})
+  }
+  if (options.body instanceof FormData) {
+    delete headers['Content-Type']
+  }
+
+  const res = await fetch(`${baseUrl}${path}`, {
+    ...fetchOptions,
+    headers
+  })
+
+  if (res.status === 401) {
+    localStorage.removeItem(TOKEN_KEY)
+    throw apiError('Sesi admin berakhir. Silakan login ulang.', 401)
+  }
+
+  if (!res.ok) {
+    let body = null
+    try {
+      body = await res.json()
+    } catch {
+      body = null
+    }
+    throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
+  }
+
+  if (res.status === 204) {
+    return null
+  }
+
+  return await res.json()
+}
+
 export const dashboardApi = {
-  /**
-   * 1. GET /api/v1/dashboard - Ringkasan Omzet, Tren, & Telemetri
-   * @param {Object} params { range: 'Harian'|'Mingguan'|'Bulanan', empty: boolean }
-   */
-  async getDashboardSummary(params = {}) {
-    if (USE_MOCK || params.empty) {
-      const mockFile = params.empty ? 'dashboard-summary-empty.json' : 'dashboard-summary.json'
-      return fetchMock(mockFile)
-    }
-
-    try {
-      const response = await apiClient.get('/dashboard', { params })
-      return response.data
-    } catch (error) {
-      console.warn('[dashboardApi] Fallback to mock data for getDashboardSummary')
-      return fetchMock('dashboard-summary.json')
-    }
+  getGoogleLoginUrl() {
+    return `${API_ROOT_URL}/auth/google/redirect`
   },
 
-  /**
-   * 2. GET /api/v1/sessions - Riwayat Sesi Photobooth
-   * @param {Object} params { page: number, limit: number, status: string, search: string, empty: boolean }
-   */
-  async getSessions(params = {}) {
-    if (USE_MOCK || params.empty) {
-      const mockFile = params.empty ? 'sessions-empty.json' : 'sessions-list.json'
-      return fetchMock(mockFile)
+  async register({ name, email, password }) {
+    const res = await fetch(`${API_ROOT_URL}/auth/register`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ name, email, password })
+    })
+
+    let body = null
+    try {
+      body = await res.json()
+    } catch {
+      body = null
     }
 
-    try {
-      const response = await apiClient.get('/sessions', { params })
-      return response.data
-    } catch (error) {
-      console.warn('[dashboardApi] Fallback to mock data for getSessions')
-      return fetchMock('sessions-list.json')
+    if (!res.ok) {
+      throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
     }
+
+    const token = body?.data?.token
+    if (!token) {
+      throw new Error('Token registrasi tidak diterima dari server.')
+    }
+
+    localStorage.setItem(TOKEN_KEY, token)
+    return body.data
   },
 
-  /**
-   * 3. GET /api/v1/sessions/:id - Detail Sesi
-   */
-  async getSessionDetail(id) {
-    if (USE_MOCK) {
-      return fetchMock('session-detail.json')
+  async login({ email, password }) {
+    const res = await fetch(`${API_ROOT_URL}/auth/login`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, password })
+    })
+
+    let body = null
+    try {
+      body = await res.json()
+    } catch {
+      body = null
     }
 
-    try {
-      const response = await apiClient.get(`/sessions/${id}`)
-      return response.data
-    } catch (error) {
-      console.warn(`[dashboardApi] Fallback to mock data for getSessionDetail(${id})`)
-      return fetchMock('session-detail.json')
+    if (!res.ok) {
+      throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
     }
+
+    const token = body?.data?.token
+    if (!token) {
+      throw new Error('Token login tidak diterima dari server.')
+    }
+
+    localStorage.setItem(TOKEN_KEY, token)
+    return body.data
   },
 
-  /**
-   * 4. GET /api/v1/presets - Katalog Paket Foto
-   */
-  async getPresets() {
-    if (USE_MOCK) {
-      return fetchMock('presets-list.json')
-    }
-
-    try {
-      const response = await apiClient.get('/presets')
-      return response.data
-    } catch (error) {
-      console.warn('[dashboardApi] Fallback to mock data for getPresets')
-      return fetchMock('presets-list.json')
-    }
-  },
-
-  /**
-   * 5. GET /api/v1/assets - Katalog Frame & Stiker
-   */
-  async getAssets() {
-    if (USE_MOCK) {
-      return fetchMock('assets-list.json')
-    }
-
-    try {
-      const response = await apiClient.get('/assets')
-      return response.data
-    } catch (error) {
-      console.warn('[dashboardApi] Fallback to mock data for getAssets')
-      return fetchMock('assets-list.json')
-    }
-  },
-
-  /**
-   * 6. GET /api/v1/booths/me - Status Hardware & Telemetri Kiosk
-   */
-  async getBoothTelemetry() {
-    if (USE_MOCK) {
-      return fetchMock('booth-telemetry.json')
-    }
-
-    try {
-      const response = await apiClient.get('/booths/me')
-      return response.data
-    } catch (error) {
-      console.warn('[dashboardApi] Fallback to mock data for getBoothTelemetry')
-      return fetchMock('booth-telemetry.json')
-    }
-  },
-
-  /**
-   * 7. POST /api/v1/auth/google - Login Admin Google
-   */
-  async loginGoogle(idToken) {
-    try {
-      const response = await apiClient.post('/auth/google', { idToken })
-      if (response.data?.token) {
-        localStorage.setItem('angkasa_token', response.data.token)
-      }
-      return response.data
-    } catch (error) {
-      if (USE_MOCK) {
-        const mockAuth = {
-          token: 'mock-jwt-token-admin-angkasabooth-2026',
-          user: {
-            name: 'Admin Angkasa',
-            email: 'admin@angkasabooth.com',
-            role: 'Super Admin'
-          }
-        }
-        localStorage.setItem('angkasa_token', mockAuth.token)
-        return mockAuth
-      }
-      throw error
-    }
-  },
-
-  /**
-   * 8. POST /api/v1/auth/logout - Logout Admin
-   */
   async logout() {
-    try {
-      await apiClient.post('/auth/logout')
-    } catch (err) {
-      console.warn('[dashboardApi] Logout request completed with fallback')
-    } finally {
-      localStorage.removeItem('angkasa_token')
-      sessionStorage.removeItem('angkasa_token')
+    const token = localStorage.getItem(TOKEN_KEY)
+    localStorage.removeItem(TOKEN_KEY)
+    if (!token) {
+      return
     }
+    const res = await fetch(`${API_ROOT_URL}/auth/logout`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      }
+    })
+    if (!res.ok && res.status !== 401) {
+      throw apiError(`HTTP error! status: ${res.status}`, res.status)
+    }
+  },
+
+  getDashboardSummary({ range = 'Harian' } = {}) {
+    return request(`/dashboard?range=${encodeURIComponent(range)}`)
+  },
+
+  async getSessions({ page = 1, limit = 10, search = '', status = 'Semua', from = '', to = '' } = {}) {
+    const params = { page, limit, search, status }
+    if (from) params.from = from
+    if (to) params.to = to
+    const query = new URLSearchParams(params).toString()
+    const res = await request(`/sessions?${query}`)
+
+    // id/status invoice lengkap hanya ada di listCursor admin, bukan /v1/sessions.
+    try {
+      const admin = await request('/admin/sessions/list?limit=100', {}, API_ROOT_URL)
+      const payments = new Map((admin?.data || []).map((session) => [session.id, session.payment]))
+      res.data = (res.data || []).map((session) => {
+        const payment = payments.get(session._id)
+        return payment ? { ...session, payment: { ...(session.payment || {}), ...payment } } : session
+      })
+    } catch {
+      // Enrichment opsional: data sesi tetap dipakai jika lookup admin gagal.
+    }
+
+    return res
+  },
+
+  getSessionDetail(sessionId) {
+    return request(`/sessions/${sessionId}`)
+  },
+
+  cancelSession(sessionId) {
+    return request(`/admin/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
+  markInvoicePaid(id) {
+    return withIdempotency(`invoice:paid:${id}`, (idempotencyKey) =>
+      request(`/admin/invoices/${encodeURIComponent(id)}/mark-paid`, {
+        method: 'POST',
+        idempotencyKey
+      }, API_ROOT_URL)
+    )
+  },
+
+  setDecorationLock(sessionId, locked) {
+    return withIdempotency(`session:decoration-lock:${sessionId}:${locked}`, (idempotencyKey) =>
+      request(`/admin/sessions/${encodeURIComponent(sessionId)}/decoration-lock`, {
+        method: 'PATCH',
+        body: JSON.stringify({ locked }),
+        idempotencyKey
+      }, API_ROOT_URL)
+    )
+  },
+
+  getPresets() {
+    return request('/presets')
+  },
+
+  getAssets(type = '') {
+    const query = type ? `?type=${type}` : ''
+    return request(`/assets${query}`)
+  },
+
+  getBoothStatus() {
+    return request('/booths/me')
+  },
+
+  getAdminPresets() {
+    return request('/admin/presets?per_page=100', {}, API_ROOT_URL)
+  },
+
+  getAdminPreset(id) {
+    return request(`/admin/presets/${id}`, {}, API_ROOT_URL)
+  },
+
+  createPreset(payload) {
+    return request('/admin/presets', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }, API_ROOT_URL)
+  },
+
+  updatePreset(id, payload) {
+    return request(`/admin/presets/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    }, API_ROOT_URL)
+  },
+
+  duplicatePreset(id) {
+    return request(`/admin/presets/${id}/duplicate`, { method: 'POST' }, API_ROOT_URL)
+  },
+
+  deletePreset(id) {
+    return request(`/admin/presets/${id}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
+  getAdminAssets() {
+    return request('/admin/assets?per_page=100', {}, API_ROOT_URL)
+  },
+
+  uploadAsset(formData) {
+    return request('/admin/assets', { method: 'POST', body: formData }, API_ROOT_URL)
+  },
+
+  updateAsset(id, payload) {
+    return request(`/admin/assets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    }, API_ROOT_URL)
+  },
+
+  deleteAsset(id) {
+    return request(`/admin/assets/${id}`, { method: 'DELETE' }, API_ROOT_URL)
+  },
+
+  updateSessionPrice(id, amountIdr) {
+    return request(`/admin/sessions/${id}/price`, {
+      method: 'PATCH',
+      body: JSON.stringify({ amount_idr: Number(amountIdr) })
+    }, API_ROOT_URL)
+  },
+
+  getAdminMe() {
+    return request('/auth/me', {}, API_ROOT_URL)
+  },
+
+  createHandoff(audience, state) {
+    return request('/admin/auth/handoff', {
+      method: 'POST',
+      body: JSON.stringify({ audience, state })
+    }, API_ROOT_URL)
+  },
+
+  async exchangeHandoff({ code, state, audience = 'dashboard' }) {
+    const res = await fetch(`${API_ROOT_URL}/auth/handoff/exchange`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ code, state, audience })
+    })
+
+    let body = null
+    try {
+      body = await res.json()
+    } catch {
+      body = null
+    }
+
+    if (!res.ok) {
+      throw apiError(body?.error?.message || body?.message || `HTTP error! status: ${res.status}`, res.status)
+    }
+
+    const token = body?.data?.token
+    if (!token) {
+      throw new Error('Token handoff tidak diterima dari server.')
+    }
+
+    localStorage.setItem(TOKEN_KEY, token)
+    return body.data
   }
 }
 

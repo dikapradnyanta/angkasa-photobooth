@@ -10,6 +10,7 @@
             type="text"
             placeholder="Cari ID sesi atau nama..."
             class="w-full pl-11 pr-4 py-2.5 rounded-full bg-surface-container-lowest border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary shadow-soft-sm"
+            @input="handleSearch(searchQuery)"
           />
         </div>
 
@@ -18,7 +19,7 @@
           <button
             v-for="st in ['Semua', 'Lunas', 'Kedaluwarsa']"
             :key="st"
-            @click="selectedStatus = st"
+            @click="handleStatusChange(st)"
             class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all"
             :class="selectedStatus === st ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
           >
@@ -55,7 +56,7 @@
           </thead>
           <tbody class="divide-y divide-surface-container-high/40">
             <tr
-              v-for="item in filteredSessions"
+              v-for="item in sessions"
               :key="item.id"
               class="hover:bg-surface-container-low/50 transition-colors cursor-pointer group"
               @click="openDetail(item)"
@@ -67,12 +68,22 @@
               <td class="py-4 px-6 text-on-surface-variant font-medium">{{ item.paymentMethod }}</td>
               <td class="py-4 px-6 font-bold text-primary">{{ formatRupiah(item.amount) }}</td>
               <td class="py-4 px-6">
-                <span
-                  class="px-3 py-1 rounded-full text-[10px] font-bold"
-                  :class="item.status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
-                >
-                  {{ item.status }}
-                </span>
+                <div class="flex items-center gap-2">
+                  <span
+                    class="px-3 py-1 rounded-full text-[10px] font-bold"
+                    :class="item.status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                  >
+                    {{ item.status }}
+                  </span>
+                  <button
+                    v-if="item.invoiceId && item.paymentStatus !== 'PAID'"
+                    @click.stop="markPaid(item)"
+                    :disabled="isMarkingPaid"
+                    class="px-2 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-semibold transition-colors disabled:opacity-50"
+                  >
+                    Tandai Lunas
+                  </button>
+                </div>
               </td>
               <td class="py-4 px-6 text-on-surface-variant">{{ item.printStatus }}</td>
               <td class="py-4 px-6 text-right">
@@ -83,9 +94,41 @@
                 </button>
               </td>
             </tr>
+            <tr v-if="isLoading">
+              <td colspan="9" class="py-10 text-center text-xs text-on-surface-variant">Memuat riwayat sesi...</td>
+            </tr>
+            <tr v-else-if="errorMessage">
+              <td colspan="9" class="py-10 text-center text-xs text-rose-700">{{ errorMessage }}</td>
+            </tr>
+            <tr v-else-if="!sessions.length">
+              <td colspan="9" class="py-10 text-center text-xs text-on-surface-variant">
+                <span class="material-symbols-outlined text-[28px] block mb-1 opacity-40">inbox</span>
+                Belum ada sesi yang cocok.
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
+    </div>
+
+    <div v-if="pagination.totalRecords > pagination.perPage" class="flex items-center justify-between gap-3 mt-4 px-1">
+      <button
+        @click="goToPage(pagination.currentPage - 1)"
+        :disabled="!pagination.hasPrev"
+        class="px-4 py-2 rounded-full border border-surface-container-high bg-surface-container-lowest text-xs font-semibold text-primary disabled:opacity-40"
+      >
+        Sebelumnya
+      </button>
+      <span class="text-[11px] text-on-surface-variant">
+        Halaman {{ pagination.currentPage }} dari {{ pagination.totalPages }} · {{ pagination.totalRecords }} sesi
+      </span>
+      <button
+        @click="goToPage(pagination.currentPage + 1)"
+        :disabled="!pagination.hasNext"
+        class="px-4 py-2 rounded-full border border-surface-container-high bg-surface-container-lowest text-xs font-semibold text-primary disabled:opacity-40"
+      >
+        Berikutnya
+      </button>
     </div>
 
     <!-- Right-Side Detail Drawer -->
@@ -112,14 +155,20 @@
           <div class="p-4 rounded-3xl bg-surface-container-low border border-surface-container-high/60 flex flex-col items-center">
             <span class="text-xs font-bold text-on-surface-variant mb-3">Pratinjau Hasil Cetak Sesi</span>
             <div class="w-36 rounded-2xl overflow-hidden shadow-soft-md bg-white p-2 border border-surface-container-high">
-              <img :src="selectedSession.preview" :alt="selectedSession.id" class="w-full aspect-[4/3] rounded-lg object-cover mb-1.5" />
-              <img :src="selectedSession.preview" :alt="selectedSession.id" class="w-full aspect-[4/3] rounded-lg object-cover mb-1.5" />
-              <img :src="selectedSession.preview" :alt="selectedSession.id" class="w-full aspect-[4/3] rounded-lg object-cover mb-1" />
-              <div class="text-[8px] font-mono text-center text-outline tracking-wider font-bold">ANGKASA • OKT 2026</div>
+              <img
+                v-if="selectedSession.preview"
+                :src="selectedSession.preview"
+                :alt="selectedSession.id"
+                class="w-full aspect-[4/3] rounded-lg object-cover"
+              />
+              <div v-else class="w-full aspect-[4/3] rounded-lg flex items-center justify-center text-center text-[10px] text-on-surface-variant">
+                Pratinjau tidak tersedia
+              </div>
+              <div class="text-[8px] font-mono text-center text-outline tracking-wider font-bold mt-2">ANGKASA • PRATINJAU SESI</div>
             </div>
             <div class="mt-3 flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span class="text-xs text-on-surface-variant">Cetak fisik terverifikasi</span>
+              <span class="text-xs text-on-surface-variant">{{ selectedSession.status === 'Lunas' ? 'Cetak fisik terverifikasi' : selectedSession.printStatus }}</span>
             </div>
           </div>
 
@@ -152,7 +201,7 @@
 
           <!-- Print & Cloud Logs -->
           <div class="space-y-3">
-            <h4 class="text-xs font-bold text-primary uppercase tracking-wider">Log Hardware & Cloud</h4>
+            <h4 class="text-xs font-bold text-primary uppercase tracking-wider">Log Cetak & Unduhan</h4>
             <div class="p-4 rounded-2xl bg-surface-container-low border border-surface-container-high/60 space-y-2 text-xs">
               <div class="flex justify-between">
                 <span class="text-on-surface-variant">Printer:</span>
@@ -164,7 +213,7 @@
               </div>
               <div class="flex justify-between">
                 <span class="text-on-surface-variant">Retensi File:</span>
-                <span class="text-on-surface-variant">Aktif hingga 1 Nov 2026</span>
+                <span class="text-on-surface-variant">Sesuai kebijakan server</span>
               </div>
             </div>
           </div>
@@ -173,27 +222,31 @@
         <!-- Drawer Footer Actions -->
         <div class="p-6 border-t border-surface-container-high/60 space-y-2 bg-surface-container-lowest">
           <button
-            @click="handleReprint"
-            class="w-full py-3 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-all flex items-center justify-center gap-2"
+            v-if="!isTerminalStatus(selectedSession.statusCode)"
+            @click="cancelSelectedSession"
+            :disabled="isCancelling"
+            class="w-full py-2.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
-            <span class="material-symbols-outlined text-[18px]">print</span>
-            <span>Cetak Ulang Lembar Fisik</span>
+            <span class="material-symbols-outlined text-[16px]">cancel</span>
+            <span>{{ isCancelling ? 'Membatalkan...' : 'Batalkan Sesi' }}</span>
           </button>
 
-          <router-link
-            :to="'/share/' + selectedSession.id"
+          <a
+            v-if="shareLink"
+            :href="shareLink"
             target="_blank"
+            rel="noopener"
             class="w-full py-2.5 rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-xs font-semibold text-primary transition-colors flex items-center justify-center gap-1.5"
           >
             <span class="material-symbols-outlined text-[16px]">open_in_new</span>
-            <span>Buka Halaman Unduh (/share/{{ selectedSession.id }})</span>
-          </router-link>
+            <span>Buka Halaman Unduh Foto</span>
+          </a>
 
           <button
-            @click="handleResend"
+            @click="copyShareLink"
             class="w-full py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-primary transition-colors"
           >
-            Salin Tautan Cloud Foto
+            Salin Tautan Unduh Foto
           </button>
         </div>
       </div>
@@ -202,37 +255,118 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
-import { sessions, formatRupiah, showToast } from '@/composables/usePhotobooth'
+import { useRiwayat } from '@/composables/useRiwayat'
+import { formatRupiah, showToast } from '@/composables/usePhotobooth'
+import { dashboardApi } from '@/api/dashboardApi'
+import { shareUrl } from '@/config/urls'
 
-const searchQuery = ref('')
-const selectedStatus = ref('Semua')
+const {
+  sessions,
+  pagination,
+  searchQuery,
+  selectedStatus,
+  isLoading,
+  isCancelling,
+  isMarkingPaid,
+  errorMessage,
+  fetchSessions,
+  handleSearch,
+  handleStatusChange,
+  goToPage,
+  cancelSession,
+  markInvoicePaid,
+} = useRiwayat()
+
 const selectedSession = ref(null)
+const shareLink = ref('')
 
-const filteredSessions = computed(() => {
-  return sessions.value.filter(s => {
-    const matchesSearch = s.id.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-                          s.customer.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-                          s.preset.toLowerCase().includes(searchQuery.value.toLowerCase())
-    const matchesStatus = selectedStatus.value === 'Semua' || s.status === selectedStatus.value
-    return matchesSearch && matchesStatus
-  })
-})
+function isTerminalStatus(status) {
+  return ['DONE', 'COMPLETED', 'PAID', 'EXPIRED', 'CANCELLED'].includes(status)
+}
 
-function openDetail(item) {
+async function cancelSelectedSession() {
+  if (!selectedSession.value) return
+
+  const cancelled = selectedSession.value
+  try {
+    await cancelSession(cancelled)
+    selectedSession.value = null
+    shareLink.value = ''
+    showToast(`Sesi ${cancelled.id} berhasil dibatalkan.`, 'success')
+  } catch (err) {
+    showToast(err.message || 'Gagal membatalkan sesi.', 'error')
+  }
+}
+
+async function markPaid(item) {
+  try {
+    await markInvoicePaid(item)
+    showToast(`Invoice sesi ${item.id} berhasil ditandai lunas.`, 'success')
+  } catch (err) {
+    showToast(err.message || 'Gagal menandai invoice lunas.', 'error')
+  }
+}
+
+async function openDetail(item) {
   selectedSession.value = item
+  shareLink.value = ''
+  try {
+    const res = await dashboardApi.getSessionDetail(item.rawId || item.id)
+    const token = res?.data?.tokens?.share_token
+    shareLink.value = token ? shareUrl(token) : ''
+  } catch (err) {
+    showToast(err.message || 'Gagal memuat tautan unduh.', 'error')
+  }
 }
 
-function handleReprint() {
-  showToast(`Perintah cetak ulang untuk ${selectedSession.value.id} dikirim ke printer DNP!`)
+async function copyShareLink() {
+  if (!shareLink.value) {
+    showToast('Tautan unduh belum tersedia.', 'error')
+    return
+  }
+
+  try {
+    await navigator.clipboard.writeText(shareLink.value)
+    showToast('Tautan unduh disalin ke papan klip!')
+  } catch {
+    showToast('Gagal menyalin tautan unduh.', 'error')
+  }
 }
 
-function handleResend() {
-  showToast('Tautan unduh cloud disalin ke papan klip!')
+function csvCell(value) {
+  const text = String(value ?? '')
+  return `"${text.replace(/"/g, '""')}"`
 }
 
-function exportCsv() {
-  showToast('Laporan sesi photobooth (.CSV) berhasil diunduh!')
+async function exportCsv() {
+  try {
+    const res = await dashboardApi.getSessions({
+      limit: 100,
+      search: searchQuery.value.trim(),
+      status: selectedStatus.value === 'Semua' ? '' : selectedStatus.value,
+    })
+    const rows = (res.data || []).map((item) => [
+      item.id,
+      item.customer_name,
+      item.preset?.name || '-',
+      item.created_at_formatted,
+      item.amount,
+      item.status_label,
+    ].map(csvCell).join(','))
+    const csv = ['ID Sesi,Pelanggan,Paket,Waktu,Nominal,Status', ...rows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `laporan-angkasa-photobooth-${Date.now()}.csv`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 0)
+    showToast(`Laporan ${rows.length} sesi berhasil diunduh!`)
+  } catch (err) {
+    showToast(err.message || 'Gagal mengunduh laporan sesi.', 'error')
+  }
 }
+
+onMounted(() => fetchSessions(1))
 </script>

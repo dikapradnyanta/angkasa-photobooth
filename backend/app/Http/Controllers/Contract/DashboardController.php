@@ -1,0 +1,586 @@
+<?php
+
+namespace App\Http\Controllers\Contract;
+
+use App\Http\Controllers\Controller;
+use App\Models\Asset;
+use App\Models\Kiosk;
+use App\Models\Payment;
+use App\Models\Preset;
+use App\Models\Session;
+use Carbon\Carbon;
+use Carbon\CarbonTimeZone;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use MongoDB\BSON\UTCDateTime;
+
+class DashboardController extends Controller
+{
+    private const TIMEZONE = 'Asia/Jakarta';
+
+    private const COLORS = ['#8E8AE0', '#ABA7FF', '#605A7D', '#8E8AE0'];
+
+    public function syncPhotos(Request $request, string $id): JsonResponse
+    {
+        $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
+        $maxPhotos = (int) ($session->preset_snapshot['photo_count'] ?? 20);
+
+        $data = $request->validate([
+            'photos' => ['required', 'array', 'min:1', "max:{$maxPhotos}"],
+            'photos.*.cloudinary_id' => ['required', 'string', 'max:255'],
+            'photos.*.url' => ['required', 'url'],
+            'photos.*.thumbnail_url' => ['sometimes', 'nullable', 'url'],
+            'preset' => ['sometimes', 'nullable', 'string'],
+            'themeId' => ['sometimes', 'nullable', 'string'],
+            'frameColor' => ['sometimes', 'nullable', 'string'],
+        ]);
+
+        Cache::put('session:'.$id, $data, now()->addHours(6));
+
+        return response()->json([
+            'status' => 'success',
+            'data' => ['id' => $id, 'photos' => count($data['photos'])],
+        ]);
+    }
+
+    public function sessionPhotos(string $id): JsonResponse
+    {
+        $data = Cache::get('session:'.$id, []);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'id' => $id,
+                'photos' => $data['photos'] ?? [],
+                'frameColor' => $data['frameColor'] ?? null,
+            ],
+        ]);
+    }
+
+    public function summary(Request $request): JsonResponse
+    {
+        $range = $request->input('range');
+        $range = in_array($range, ['Harian', 'Mingguan', 'Bulanan'], true) ? $range : 'Harian';
+
+        $tz = new CarbonTimeZone(self::TIMEZONE);
+        $now = Carbon::now($tz);
+
+        $today = $this->totals($now->copy()->startOfDay()->utc(), $now->copy()->utc());
+        $yesterday = $this->totals($now->copy()->subDay()->startOfDay()->utc(), $now->copy()->subDay()->utc());
+        $week = $this->totals($now->copy()->startOfWeek()->utc(), $now->copy()->utc());
+        $lastWeek = $this->totals($now->copy()->subWeek()->startOfWeek()->utc(), $now->copy()->subWeek()->utc());
+        $month = $this->totals($now->copy()->startOfMonth()->utc(), $now->copy()->utc());
+        $lastMonth = $this->totals($now->copy()->subMonth()->startOfMonth()->utc(), $now->copy()->subMonth()->utc());
+
+        $recent = Session::query()
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get()
+            ->map(fn (Session $session): array => $this->mapSession($session))
+            ->values()
+            ->all();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Data dashboard berhasil dimuat',
+            'data' => [
+                'summary' => [
+                    'today' => $this->summaryItem($today, $yesterday, 'comparison_yesterday_pct'),
+                    'this_week' => $this->summaryItem($week, $lastWeek, 'comparison_last_week_pct'),
+                    'this_month' => $this->summaryItem($month, $lastMonth, 'comparison_last_month_pct'),
+                ],
+                'chart' => $this->chart($range, $now),
+                'top_presets' => $this->topPresets($now->copy()->startOfMonth()->utc(), $now->copy()->utc()),
+                'kiosk_telemetry' => $this->telemetry($request->input('kiosk_id')),
+                'recent_sessions' => $recent,
+            ],
+        ]);
+    }
+
+    public function sessions(Request $request): JsonResponse
+    {
+        $query = Session::query();
+
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('_id', 'like', "%{$search}%")
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ->orWhere('session_number', 'like', "%{$search}%");
+            });
+        }
+
+        $status = $request->input('status', 'Semua');
+        $statusQuery = match ($status) {
+            'Lunas' => fn ($q) => $q->whereIn('status', ['DONE', 'COMPLETED', 'PAID']),
+            'Kedaluwarsa' => fn ($q) => $q->where('status', 'EXPIRED'),
+            'Proses' => fn ($q) => $q->whereIn('status', ['PENDING', 'ACTIVE', 'CAPTURING', 'DECORATING']),
+            default => null,
+        };
+        if ($statusQuery !== null) {
+            $statusQuery($query);
+        }
+
+        $tz = new CarbonTimeZone(self::TIMEZONE);
+        $from = $request->input('from');
+        if (is_string($from) && $from !== '') {
+            $query->where('created_at', '>=', new UTCDateTime(Carbon::createFromFormat('Y-m-d', $from, $tz)->startOfDay()->utc()->getTimestampMs()));
+        }
+        $to = $request->input('to');
+        if (is_string($to) && $to !== '') {
+            $query->where('created_at', '<=', new UTCDateTime(Carbon::createFromFormat('Y-m-d', $to, $tz)->endOfDay()->utc()->getTimestampMs()));
+        }
+
+        $sortBy = $request->input('sort_by');
+        $sortBy = in_array($sortBy, ['created_at', 'amount_idr', 'session_number'], true) ? $sortBy : 'created_at';
+        $sortOrder = $request->input('sort_order') === 'asc' ? 'asc' : 'desc';
+        $page = max(1, (int) $request->input('page', 1));
+        $limit = min(100, max(1, (int) $request->input('limit', 10)));
+
+        $total = $query->count();
+        $items = $query->orderBy($sortBy, $sortOrder)
+            ->skip(($page - 1) * $limit)
+            ->take($limit)
+            ->get()
+            ->map(fn (Session $session): array => $this->mapSession($session))
+            ->values()
+            ->all();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $items,
+            'meta' => [
+                'current_page' => $page,
+                'per_page' => $limit,
+                'total' => $total,
+                'total_pages' => (int) ceil($total / $limit),
+                'has_next_page' => ($page * $limit) < $total,
+                'has_prev_page' => $page > 1,
+            ],
+        ]);
+    }
+
+    public function sessionDetail(string $id): JsonResponse
+    {
+        $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
+        abort_unless($session, 404);
+
+        $preset = $session->preset_id ? Preset::where('_id', $session->preset_id)->first() : null;
+        $payment = $session->payment_id ? Payment::where('_id', $session->payment_id)->first() : null;
+        $payment ??= Payment::where('session_id', (string) $session->_id)->first();
+        $photos = collect($session->photos ?? [])->map(fn (array $photo, int $index): array => [
+            'id' => (string) ($photo['id'] ?? $index + 1),
+            'pose_index' => (int) ($photo['pose_index'] ?? $index + 1),
+            'raw_photo_url' => $photo['url'] ?? '',
+            'thumbnail_url' => $photo['thumbnail_url'] ?? ($photo['url'] ?? ''),
+        ])->values()->all();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'id' => $this->sessionCode($session),
+                'customer_name' => $session->customer_name ?? '-',
+                'status' => $session->status,
+                'status_label' => $this->statusLabel($session->status),
+                'preset_snapshot' => $preset ? [
+                    'id' => (string) $preset->_id,
+                    'name' => $preset->name,
+                    'category' => $preset->layout['category'] ?? 'Photostrip',
+                ] : null,
+                'pricing' => [
+                    'amount' => (int) ($payment?->amount_idr ?? $session->amount_idr ?? 0),
+                    'amount_formatted' => $this->rupiah((int) ($payment?->amount_idr ?? $session->amount_idr ?? 0)),
+                ],
+                'payment' => $payment ? [
+                    'method' => $payment->method,
+                    'status' => $payment->status,
+                    'paid_at' => $payment->paid_at?->toIso8601String(),
+                    'invoice_ref' => $payment->invoice_ref,
+                ] : null,
+                'print_job' => [
+                    'status' => $session->status === 'DONE' ? 'Tercetak' : 'Menunggu',
+                    'copies' => (int) ($session->print_copies ?? 2),
+                ],
+                'photos' => $photos,
+                'decoration' => $session->decoration_data ?? [],
+                'tokens' => [
+                    'decoration_token' => $session->share_token,
+                    'decoration_url' => '/editor?token='.$session->share_token,
+                    'share_token' => $session->share_token,
+                    'share_download_url' => '/share/'.$session->share_token,
+                    'share_expires_at' => $session->share_link_expires_at?->toIso8601String(),
+                ],
+            ],
+        ]);
+    }
+
+    public function presets(): JsonResponse
+    {
+        $data = Preset::query()->orderBy('sort_order')->get()->map(function (Preset $preset): array {
+            $layout = $preset->layout ?? [];
+
+            return [
+                'id' => (string) $preset->_id,
+                'code' => $preset->slug,
+                'name' => $preset->name,
+                'category' => $layout['category'] ?? 'Photostrip',
+                'description' => $preset->description,
+                'active' => (bool) $preset->is_active,
+                'badge' => $layout['badge'] ?? null,
+                'accent_color' => $layout['accent_color'] ?? '#8E8AE0',
+                'layout_config' => $layout,
+                'pricing_config' => [
+                    'session_price' => (int) $preset->price_idr,
+                    'print_price_per_copy' => (int) ($layout['print_price_per_copy'] ?? 0),
+                    'free_prints_included' => (int) ($layout['free_prints_included'] ?? 0),
+                ],
+                'active_frame_ids' => $layout['active_frame_ids'] ?? [],
+                'active_sticker_ids' => $layout['active_sticker_ids'] ?? [],
+            ];
+        })->values()->all();
+
+        return response()->json(['status' => 'success', 'data' => $data]);
+    }
+
+    public function assets(Request $request): JsonResponse
+    {
+        $query = Asset::query()
+            ->where('admin_user_id', (string) $request->user()->_id)
+            ->where('is_active', true);
+        $type = $request->input('type');
+        if (is_string($type) && $type !== '') {
+            $query->where('type', strtoupper($type));
+        }
+
+        $assets = $query->orderBy('sort_order')->get();
+        $map = function (Asset $asset): array {
+            return [
+                'id' => (string) $asset->_id,
+                'name' => $asset->name,
+                'type' => strtolower($asset->type),
+                'url' => $asset->url,
+                'thumbnail_url' => $asset->thumbnail_url,
+                'tags' => $asset->tags ?? [],
+                'meta' => $asset->meta ?? [],
+                'layout' => $asset->layout ?? 'single',
+            ];
+        };
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'frames' => $assets->where('type', 'FRAME')->map($map)->values()->all(),
+                'stickers' => $assets->where('type', 'STICKER')->map($map)->values()->all(),
+            ],
+        ]);
+    }
+
+    public function booth(Request $request): JsonResponse
+    {
+        return response()->json([
+            'status' => 'success',
+            'data' => $this->telemetry($request->input('kiosk_id')),
+        ]);
+    }
+
+    private function totals(Carbon $fromUtc, Carbon $toUtc): array
+    {
+        $from = new UTCDateTime($fromUtc->getTimestampMs());
+        $to = new UTCDateTime($toUtc->getTimestampMs());
+
+        $session = collect(Session::raw(fn ($collection) => $collection->aggregate([
+            ['$match' => ['created_at' => ['$gte' => $from, '$lte' => $to]]],
+            ['$group' => [
+                '_id' => null,
+                'sessions' => ['$sum' => 1],
+                'done' => ['$sum' => ['$cond' => [['$eq' => ['$status', 'DONE']], 1, 0]]],
+            ]],
+        ])))->first();
+
+        $payment = collect(Payment::raw(fn ($collection) => $collection->aggregate([
+            ['$match' => ['paid_at' => ['$gte' => $from, '$lte' => $to], 'status' => 'PAID']],
+            ['$group' => ['_id' => null, 'revenue' => ['$sum' => '$amount_idr']]],
+        ])))->first();
+
+        return [
+            'sessions' => $session ? (int) $session['sessions'] : 0,
+            'done' => $session ? (int) $session['done'] : 0,
+            'revenue' => $payment ? (int) $payment['revenue'] : 0,
+        ];
+    }
+
+    private function summaryItem(array $current, array $previous, string $comparisonKey): array
+    {
+        $pct = $this->percentageChange($current['revenue'], $previous['revenue']);
+
+        return [
+            'revenue' => $current['revenue'],
+            'revenue_formatted' => $this->rupiah($current['revenue']),
+            'sessions' => $current['sessions'],
+            'prints' => $current['done'],
+            'downloads' => $current['done'],
+            'comparison_yesterday_pct' => $pct,
+            $comparisonKey => $pct,
+        ];
+    }
+
+    private function chart(string $range, Carbon $now): array
+    {
+        $granularity = match ($range) {
+            'Mingguan' => 'daily',
+            'Bulanan' => 'monthly',
+            default => 'hourly',
+        };
+
+        $from = match ($granularity) {
+            'daily' => $now->copy()->subDays(6)->startOfDay()->utc(),
+            'monthly' => $now->copy()->subDays(29)->startOfDay()->utc(),
+            default => $now->copy()->startOfDay()->utc(),
+        };
+        $to = $now->copy()->utc();
+        $format = $granularity === 'hourly' ? '%H:00' : '%Y-%m-%d';
+
+        $fromMs = new UTCDateTime($from->getTimestampMs());
+        $toMs = new UTCDateTime($to->getTimestampMs());
+
+        $sessionRows = collect(Session::raw(fn ($collection) => $collection->aggregate([
+            ['$match' => ['created_at' => ['$gte' => $fromMs, '$lte' => $toMs]]],
+            ['$group' => [
+                '_id' => ['$dateToString' => ['format' => $format, 'date' => '$created_at', 'timezone' => self::TIMEZONE]],
+                'sessions' => ['$sum' => 1],
+            ]],
+        ])))->keyBy('_id');
+
+        $paymentRows = collect(Payment::raw(fn ($collection) => $collection->aggregate([
+            ['$match' => ['paid_at' => ['$gte' => $fromMs, '$lte' => $toMs], 'status' => 'PAID']],
+            ['$group' => [
+                '_id' => ['$dateToString' => ['format' => $format, 'date' => '$paid_at', 'timezone' => self::TIMEZONE]],
+                'revenue' => ['$sum' => '$amount_idr'],
+            ]],
+        ])))->keyBy('_id');
+
+        $labels = $this->labels($granularity, $from, $now);
+        $series = $labels->map(function (string $label) use ($sessionRows, $paymentRows): array {
+            $sessionRow = $sessionRows->get($label);
+            $paymentRow = $paymentRows->get($label);
+            $display = str_contains($label, '-')
+                ? Carbon::createFromFormat('Y-m-d', $label)->format('d M')
+                : $label;
+
+            return [
+                'label' => $display,
+                'sessions' => $sessionRow ? (int) $sessionRow['sessions'] : 0,
+                'revenue' => $paymentRow ? (int) $paymentRow['revenue'] : 0,
+            ];
+        })->values()->all();
+
+        $peak = collect(Session::raw(fn ($collection) => $collection->aggregate([
+            ['$match' => ['created_at' => ['$gte' => $fromMs, '$lte' => $toMs]]],
+            ['$group' => [
+                '_id' => ['$hour' => ['date' => '$created_at', 'timezone' => self::TIMEZONE]],
+                'sessions' => ['$sum' => 1],
+            ]],
+            ['$sort' => ['sessions' => -1]],
+            ['$limit' => 1],
+        ])))->first();
+
+        return [
+            'range' => $range,
+            'metric' => 'sessions',
+            'labels' => collect($series)->pluck('label')->all(),
+            'series' => $series,
+            'trend_summary' => [
+                'peak_hour' => $peak ? sprintf('%02d:00', (int) $peak['_id']) : '-',
+                'peak_sessions' => $peak ? (int) $peak['sessions'] : 0,
+                'total_range_sessions' => collect($series)->sum('sessions'),
+                'total_range_revenue' => collect($series)->sum('revenue'),
+            ],
+        ];
+    }
+
+    private function labels(string $granularity, Carbon $fromUtc, Carbon $now): Collection
+    {
+        if ($granularity === 'hourly') {
+            return collect(range(0, 23))->map(fn (int $hour): string => sprintf('%02d:00', $hour));
+        }
+
+        $tz = new CarbonTimeZone(self::TIMEZONE);
+        $current = $fromUtc->copy()->setTimezone($tz)->startOfDay();
+        $end = $now->copy()->endOfDay();
+        $labels = collect();
+
+        while ($current->lte($end)) {
+            $labels->push($current->format('Y-m-d'));
+            $current->addDay();
+        }
+
+        return $labels;
+    }
+
+    private function topPresets(Carbon $fromUtc, Carbon $toUtc): array
+    {
+        $from = new UTCDateTime($fromUtc->getTimestampMs());
+        $to = new UTCDateTime($toUtc->getTimestampMs());
+
+        $rows = collect(Session::raw(fn ($collection) => $collection->aggregate([
+            ['$match' => ['created_at' => ['$gte' => $from, '$lte' => $to]]],
+            ['$group' => [
+                '_id' => '$preset_id',
+                'count' => ['$sum' => 1],
+                'revenue' => ['$sum' => '$amount_idr'],
+            ]],
+            ['$sort' => ['count' => -1]],
+            ['$limit' => 4],
+        ])));
+
+        $total = Session::where('created_at', '>=', $from)->where('created_at', '<=', $to)->count();
+        $ids = $rows->pluck('_id')->filter()->map(fn ($id): string => (string) $id)->values()->all();
+        $presets = Preset::whereIn('_id', $ids)->get()->keyBy(fn (Preset $preset): string => (string) $preset->_id);
+
+        return $rows->map(function (Session $row, int $index) use ($presets, $total): array {
+            $preset = $presets->get((string) $row['_id']);
+            $layout = $preset?->layout ?? [];
+            $revenue = (int) $row['revenue'];
+
+            return [
+                'id' => (string) $row['_id'],
+                'name' => $preset?->name ?? '(Preset dihapus)',
+                'category' => $layout['category'] ?? 'Photostrip',
+                'count' => (int) $row['count'],
+                'percentage' => $total > 0 ? round(((int) $row['count'] / $total) * 100, 1) : 0.0,
+                'revenue' => $revenue,
+                'revenue_formatted' => $this->rupiah($revenue),
+                'color' => self::COLORS[$index % count(self::COLORS)],
+            ];
+        })->values()->all();
+    }
+
+    private function telemetry(mixed $kioskId): array
+    {
+        $kiosk = $kioskId ? Kiosk::where('_id', (string) $kioskId)->first() : Kiosk::first();
+        $info = $kiosk?->hardware_info ?? [];
+        $online = $kiosk?->status === 'ONLINE';
+        $camera = $info['camera'] ?? [];
+        $printer = $info['printer'] ?? [];
+        $payment = $info['payment'] ?? [];
+        $paperRemaining = (int) ($printer['paper_remaining'] ?? 0);
+        $paperCapacity = (int) ($printer['paper_capacity'] ?? 700);
+
+        return [
+            'booth_id' => $kiosk ? (string) $kiosk->_id : '',
+            'booth_name' => $kiosk?->name ?? 'AngkasaBooth',
+            'location' => $kiosk?->location ?? '-',
+            'is_online' => $online,
+            'last_ping_at' => $kiosk?->last_ping_at?->toIso8601String(),
+            'hardware' => [
+                'camera' => [
+                    'status' => $camera['status'] ?? ($online ? 'Optimal' : 'Standby'),
+                    'name' => $camera['name'] ?? 'KameraBooth',
+                    'fps' => (int) ($camera['fps'] ?? 30),
+                    'resolution' => $camera['resolution'] ?? '1080p',
+                    'temperature_celsius' => (float) ($camera['temperature_celsius'] ?? 0),
+                ],
+                'printer' => [
+                    'status' => $printer['status'] ?? ($online ? 'Siap Cetak' : 'Offline'),
+                    'name' => $printer['name'] ?? 'DNP DS-RX1HS',
+                    'paper_remaining' => $paperRemaining,
+                    'total_capacity' => $paperCapacity,
+                    'paper_percentage' => $paperCapacity > 0 ? round($paperRemaining / $paperCapacity * 100, 1) : 0.0,
+                    'ribbon_status' => $printer['ribbon_status'] ?? 'OK',
+                ],
+                'payment' => [
+                    'status' => $payment['status'] ?? ($online ? 'Aktif Terhubung' : 'Offline'),
+                    'gateway' => $payment['gateway'] ?? 'QRIS Midtrans',
+                    'ping_ms' => (int) ($payment['ping_ms'] ?? 0),
+                    'qris_active' => (bool) ($payment['qris_active'] ?? $online),
+                ],
+            ],
+            'screen_timeout_seconds' => (int) ($info['screen_timeout_seconds'] ?? 120),
+        ];
+    }
+
+    private function mapSession(Session $session): array
+    {
+        $preset = $session->preset_id ? Preset::where('_id', $session->preset_id)->first() : null;
+        $payment = $session->payment_id
+            ? Payment::where('_id', $session->payment_id)->first()
+            : Payment::where('session_id', (string) $session->_id)->first();
+        $photos = $session->photos ?? [];
+        $preview = $session->final_image_url
+            ?? ($photos[0]['url'] ?? ($photos[0]['thumbnail_url'] ?? ''));
+        $createdAt = $session->created_at?->copy()->setTimezone(new CarbonTimeZone(self::TIMEZONE));
+
+        return [
+            'id' => $this->sessionCode($session),
+            '_id' => (string) $session->_id,
+            'booth_id' => $session->kiosk_id,
+            'customer_name' => $session->customer_name ?? '-',
+            'preset' => [
+                'id' => $preset ? (string) $preset->_id : null,
+                'name' => $preset?->name ?? '-',
+                'category' => ($preset?->layout ?? [])['category'] ?? 'Photostrip',
+                'poses' => (int) ($preset?->photo_count ?? count($photos)),
+                'prints' => (int) ($preset?->photo_count ?? count($photos)),
+            ],
+            'created_at_formatted' => $createdAt?->format('d M Y, H:i').' WIB',
+            'amount' => (int) ($payment?->amount_idr ?? $session->amount_idr ?? 0),
+            'payment' => [
+                'method' => $payment?->method ?? '-',
+                'status' => $payment?->status ?? '-',
+                'paid_at' => $payment?->paid_at?->toIso8601String(),
+            ],
+            'status' => $session->status,
+            'status_label' => $this->statusLabel($session->status),
+            'print_status' => $session->status === 'DONE' ? 'Tercetak' : 'Menunggu',
+            'download_count' => (int) ($session->download_count ?? 0),
+            'preview_image_url' => $preview,
+        ];
+    }
+
+    private function findByCode(string $code): ?Session
+    {
+        if (! preg_match('/^SES-(\d{8})-(\d+)$/', $code, $matches)) {
+            return null;
+        }
+
+        $tz = new CarbonTimeZone(self::TIMEZONE);
+        $day = Carbon::createFromFormat('Ymd', $matches[1], $tz)->startOfDay();
+
+        return Session::where('session_number', (int) $matches[2])
+            ->where('created_at', '>=', new UTCDateTime($day->copy()->utc()->getTimestampMs()))
+            ->where('created_at', '<=', new UTCDateTime($day->copy()->endOfDay()->utc()->getTimestampMs()))
+            ->first();
+    }
+
+    private function sessionCode(Session $session): string
+    {
+        $date = $session->created_at?->copy()->setTimezone(new CarbonTimeZone(self::TIMEZONE))->format('Ymd') ?? now()->format('Ymd');
+
+        return 'SES-'.$date.'-'.str_pad((string) ($session->session_number ?? 0), 3, '0', STR_PAD_LEFT);
+    }
+
+    private function statusLabel(string $status): string
+    {
+        return match ($status) {
+            'DONE', 'COMPLETED', 'PAID' => 'Lunas',
+            'EXPIRED' => 'Kedaluwarsa',
+            default => 'Proses',
+        };
+    }
+
+    private function percentageChange(int $current, int $previous): float
+    {
+        if ($previous === 0) {
+            return $current > 0 ? 100.0 : 0.0;
+        }
+
+        return round((($current - $previous) / $previous) * 100, 1);
+    }
+
+    private function rupiah(int $amount): string
+    {
+        return 'Rp '.number_format($amount, 0, ',', '.');
+    }
+}

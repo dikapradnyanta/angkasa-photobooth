@@ -1,0 +1,12 @@
+{
+    "preset": "laravel",
+    "rules": {
+        "phpdoc_to_comment": false,
+        "multiline_whitespace_before_semicolons": false
+    },
+    "exclude": [
+        "vendor",
+        "storage",
+        "bootstrap/cache"
+    ]
+}

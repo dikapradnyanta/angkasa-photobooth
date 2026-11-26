@@ -55,13 +55,18 @@ export default defineConfig({
   plugins: [vue(), sessionApiPlugin()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src')
+      '@': path.resolve(__dirname, './src'),
+      '@shared': path.resolve(__dirname, '../shared/src'),
+      qrcode: path.resolve(__dirname, 'node_modules/qrcode')
     }
   },
   server: {
     port: 5173,
     host: '0.0.0.0',
     open: false,
+    fs: {
+      allow: [path.resolve(__dirname, '..')]
+    },
     headers: {
       'Cache-Control': 'no-store, no-cache, must-revalidate',
       'Pragma': 'no-cache'
