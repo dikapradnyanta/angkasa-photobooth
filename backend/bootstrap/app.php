@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Auto-discovery masih mendaftarkan listener daily_stats meski registrasi manual dihapus.
+    ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware): void {
         // ─── API Middleware Aliases ─────────────────────────────────
         $middleware->alias([

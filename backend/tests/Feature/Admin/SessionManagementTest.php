@@ -1084,6 +1084,7 @@ class SessionManagementTest extends TestCase
 
         $this->admin = AdminUser::factory()->create();
         $this->kiosk = Kiosk::factory()->create();
+        $this->admin->update(['kiosk_id' => (string) $this->kiosk->_id]);
         $this->preset = Preset::factory()->create(['price_idr' => 35000]);
 
         Sanctum::actingAs($this->admin);

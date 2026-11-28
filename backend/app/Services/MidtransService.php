@@ -26,7 +26,7 @@ class MidtransService
 
     public function __construct()
     {
-        $this->serverKey = config('services.midtrans.server_key', '');
+        $this->serverKey = (string) config('services.midtrans.server_key', '');
         $isProduction = config('services.midtrans.is_production', false);
         $this->baseUrl = $isProduction
             ? 'https://api.midtrans.com'
