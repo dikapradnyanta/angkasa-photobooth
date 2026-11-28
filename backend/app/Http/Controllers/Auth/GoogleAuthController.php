@@ -18,7 +18,7 @@ use Laravel\Socialite\Facades\Socialite;
  * Alur:
  *   1. GET  /api/auth/google/redirect  — redirect ke halaman consent Google
  *   2. GET  /api/auth/google/callback  — Google redirect balik, kita proses
- *      → Cari AdminUser via email. Jika tidak ada: 403 (hanya email yg sudah didaftarkan)
+ *      → Cari AdminUser via email. Jika tidak ada: auto-register sebagai operator booth beserta kiosk
  *      → Jika ada: buat/perbarui google_id, buat Sanctum token, redirect ke frontend
  *
  * GET /api/auth/me — return profil admin yang sedang login (auth:sanctum)
@@ -89,6 +89,8 @@ class GoogleAuthController extends Controller
                 'avatar' => $googleUser->getAvatar(),
                 'name' => $admin->name ?: $googleUser->getName(),
             ]);
+
+            Kiosk::forAdmin($admin);
         }
 
         // Hapus token lama agar hanya satu sesi aktif per admin

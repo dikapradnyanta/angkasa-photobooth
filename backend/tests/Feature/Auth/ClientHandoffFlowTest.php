@@ -72,6 +72,76 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function wrong_state_does_not_burn_handoff_code(): void
+    {
+        $code = $this->createHandoffCode('state-right');
+
+        $this->withHeaders(['Origin' => config('app.booth_url')])
+            ->postJson('/api/auth/handoff/exchange', [
+                'code' => $code,
+                'state' => 'state-wrong',
+                'audience' => 'booth',
+            ])
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'HANDOFF_STATE_MISMATCH');
+
+        $this->withHeaders(['Origin' => config('app.booth_url')])
+            ->postJson('/api/auth/handoff/exchange', [
+                'code' => $code,
+                'state' => 'state-right',
+                'audience' => 'booth',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.abilities.0', 'booth');
+    }
+
+    #[Test]
+    public function handoff_exchange_requires_exact_allowed_origin(): void
+    {
+        $code = $this->createHandoffCode('state-origin');
+        $payload = [
+            'code' => $code,
+            'state' => 'state-origin',
+            'audience' => 'booth',
+        ];
+
+        $this->postJson('/api/auth/handoff/exchange', $payload)
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'HANDOFF_ORIGIN_INVALID');
+
+        $this->withHeaders(['Origin' => 'https://evil.example'])
+            ->postJson('/api/auth/handoff/exchange', $payload)
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'HANDOFF_ORIGIN_INVALID');
+
+        // Kode tidak hangus karena Origin ditolak.
+        $this->withHeaders(['Origin' => config('app.booth_url').'/'])
+            ->postJson('/api/auth/handoff/exchange', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.abilities.0', 'booth');
+    }
+
+    private function createHandoffCode(string $state): string
+    {
+        $admin = AdminUser::factory()->create([
+            'password' => Hash::make('password'),
+        ]);
+
+        $login = $this->postJson('/api/auth/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertOk();
+
+        return $this->withToken($login->json('data.token'))
+            ->postJson('/api/admin/auth/handoff', [
+                'audience' => 'booth',
+                'state' => $state,
+            ])
+            ->assertCreated()
+            ->json('data.code');
+    }
+
+    #[Test]
     public function booth_presets_resolve_frame_layout_from_active_frame(): void
     {
         $admin = AdminUser::factory()->create([
@@ -150,6 +220,16 @@ class ClientHandoffFlowTest extends TestCase
         $orderId = $charge->json('data.order_id');
         $grossAmount = '50000';
         $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.signature_key'));
+
+        Http::fake([
+            '*/v2/*/status' => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+                'gross_amount' => $grossAmount,
+                'transaction_id' => 'TXN-CLIENT-WEBHOOK',
+            ], 200),
+        ]);
 
         $this->postJson('/api/webhooks/midtrans', [
             'order_id' => $orderId,
@@ -239,6 +319,16 @@ class ClientHandoffFlowTest extends TestCase
         $orderId = $charge->json('data.order_id');
         $grossAmount = '50000';
         $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.signature_key'));
+
+        Http::fake([
+            '*/v2/*/status' => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+                'gross_amount' => $grossAmount,
+                'transaction_id' => 'TXN-CLIENT-WEBHOOK',
+            ], 200),
+        ]);
 
         $this->postJson('/api/webhooks/midtrans', [
             'order_id' => $orderId,

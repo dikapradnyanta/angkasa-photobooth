@@ -12,8 +12,9 @@ use Illuminate\Validation\Rule;
 /**
  * Menukar kode handoff sekali pakai menjadi token Sanctum.
  *
- * Kode dijamin sekali pakai Cache::pull, ber-TTL pendek, terikat audience,
- * state, dan origin aplikasi tujuan. Token yang dikembalikan dibatasi
+ * Kode dijamin sekali pakai: dibaca dengan Cache::get dan dihapus hanya setelah
+ * validasi state, audience, Origin, dan admin berhasil. Ber-TTL pendek, terikat
+ * audience dan origin aplikasi tujuan. Token yang dikembalikan dibatasi
  * abilities sesuai audience (booth/decoration tidak mendapat token admin penuh).
  */
 class HandoffController extends Controller
@@ -26,7 +27,8 @@ class HandoffController extends Controller
             'audience' => ['required', Rule::in(['dashboard', 'booth', 'decoration'])],
         ]);
 
-        $payload = Cache::pull('auth:handoff:'.$validated['code']);
+        $cacheKey = 'auth:handoff:'.$validated['code'];
+        $payload = Cache::get($cacheKey);
 
         if (! is_array($payload)) {
             return response()->json([
@@ -86,6 +88,8 @@ class HandoffController extends Controller
             abilities: $abilities,
         )->plainTextToken;
 
+        Cache::forget($cacheKey);
+
         return response()->json([
             'data' => [
                 'token' => $token,
@@ -100,7 +104,7 @@ class HandoffController extends Controller
         $origin = rtrim((string) $request->header('Origin'), '/');
 
         if ($origin === '') {
-            return true;
+            return false;
         }
 
         $key = match ($audience) {
@@ -109,22 +113,6 @@ class HandoffController extends Controller
             'decoration' => 'app.decoration_url',
         };
 
-        if (hash_equals(rtrim((string) config($key), '/'), $origin)) {
-            return true;
-        }
-
-        foreach (config('cors.allowed_origins', []) as $allowed) {
-            if (hash_equals(rtrim((string) $allowed, '/'), $origin)) {
-                return true;
-            }
-        }
-
-        foreach (config('cors.allowed_origins_patterns', []) as $pattern) {
-            if (preg_match((string) $pattern, $origin) === 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return hash_equals(rtrim((string) config($key), '/'), $origin);
     }
 }

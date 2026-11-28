@@ -32,15 +32,15 @@ angkasabooth/
 ├── docker-compose.yml           # Dev compose
 ├── docker-compose.staging.yml   # Staging overlay
 ├── docker/
-│   ├── nginx/
-│   │   ├── default.conf         # Nginx config (dev)
-│   │   └── staging.conf         # Nginx config (staging + SSL)
-│   └── php/
-│       ├── php-dev.ini          # PHP config (dev)
-│       ├── php-prod.ini         # PHP config (prod/staging)
-│       └── xdebug.ini           # Xdebug config (dev)
+│   └── nginx/
+│       ├── default.conf         # Nginx config (dev)
+│       └── staging.conf         # Nginx config (staging + SSL)
 └── backend/
-    └── Dockerfile               # Multi-stage: base → dev/prod
+    ├── Dockerfile               # Multi-stage: base → dev/prod
+    └── docker/php/              # PHP config used by the Dockerfile
+        ├── php-dev.ini          # PHP config (dev)
+        ├── php-prod.ini         # PHP config (prod/staging)
+        └── xdebug.ini           # Xdebug config (dev)
 ```
 
 ---

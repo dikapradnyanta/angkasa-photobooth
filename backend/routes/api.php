@@ -91,15 +91,16 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AdminLoginController::class, 'login'])->middleware('throttle:login');
 });
 
-Route::prefix('v1')->middleware(['auth:sanctum', 'role.admin'])->group(function () {
+Route::prefix('v1')->middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin'])->group(function () {
     Route::post('session/{id}', [ContractDashboardController::class, 'syncPhotos'])->middleware('throttle:60,1');
     Route::get('session/{id}', [ContractDashboardController::class, 'sessionPhotos'])->middleware('throttle:60,1');
-    Route::middleware('dashboard.cache')->get('dashboard', [ContractDashboardController::class, 'summary']);
+    Route::middleware(['kiosk.scope', 'dashboard.cache'])->get('dashboard', [ContractDashboardController::class, 'summary']);
     Route::get('sessions', [ContractDashboardController::class, 'sessions']);
     Route::get('sessions/{id}', [ContractDashboardController::class, 'sessionDetail']);
     Route::get('presets', [ContractDashboardController::class, 'presets']);
     Route::get('assets', [ContractDashboardController::class, 'assets']);
     Route::get('booths/me', [ContractDashboardController::class, 'booth']);
+    Route::put('booths/me', [ContractDashboardController::class, 'updateBooth']);
 });
 
 // ─── Admin Routes (auth:sanctum + role.admin + ability) ───────────────────────
@@ -135,7 +136,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
     // AB-20: cursor pagination — Sesi Terbaru & Riwayat (harus di atas {id})
     Route::get('sessions/list', [SessionController::class, 'listCursor']);
     // AB-23: Live-status polling — snapshot sesi aktif (harus di atas {id})
-    Route::get('sessions/live-status', [LiveStatusController::class, 'index']);
+    Route::middleware('kiosk.scope')->get('sessions/live-status', [LiveStatusController::class, 'index']);
     Route::get('sessions', [SessionController::class, 'index']);
     Route::get('sessions/{id}', [SessionController::class, 'show']);
     Route::patch('sessions/{id}/status', [SessionController::class, 'updateStatus']);
@@ -160,7 +161,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
 
     // ── Dashboard Analytics ───────────────────────────────────────
     // AB-17: 3 kartu statistik (sesi, pendapatan, selesai) — snapshot hari ini
-    Route::middleware('dashboard.cache')->group(function () {
+    Route::middleware(['kiosk.scope', 'dashboard.cache'])->group(function () {
         Route::get('dashboard/summary', [SummaryController::class, 'index']);
         Route::get('dashboard/trend', [TrendController::class, 'index']);
         Route::get('dashboard/top-presets', [TopPresetsController::class, 'index']);
@@ -188,6 +189,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
 Route::prefix('booth')->middleware(['auth:sanctum', 'role.admin', 'token.ability:booth'])->group(function () {
     Route::get('/presets', [BoothController::class, 'presets']);
     Route::get('/me', [BoothController::class, 'me']);
+    Route::post('/heartbeat', [BoothController::class, 'heartbeat']);
     Route::post('/sessions', [BoothController::class, 'storeSession'])->middleware('idempotency');
     Route::post('/sessions/{session}/release', [BoothController::class, 'releaseSession'])->middleware('idempotency');
 });

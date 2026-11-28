@@ -33,13 +33,15 @@ class TopPresetsController extends Controller
      * GET /api/admin/dashboard/top-presets
      *
      * Query params:
-     *   period : week | month | year  (default: month)
-     *   limit  : 1–20                 (default: 4)
+     *   period   : week | month | year  (default: month)
+     *   limit    : 1–20                 (default: 4)
+     *   kiosk_id : string              (opsional, filter per kiosk; disuntikkan middleware)
      */
     public function index(TopPresetsRequest $request): JsonResponse
     {
         $period = $request->input('period', 'month');
         $limit = (int) $request->input('limit', 4);
+        $kioskId = $request->input('kiosk_id');
 
         // Hitung rentang periode dalam WIB → UTC
         $tz = new CarbonTimeZone(self::TIMEZONE);
@@ -66,9 +68,10 @@ class TopPresetsController extends Controller
         // ── Agregasi sesi per preset ─────────────────────────────────────────
         $pipeline = [
             [
-                '$match' => [
-                    'created_at' => ['$gte' => $fromMs, '$lte' => $toMs],
-                ],
+                '$match' => array_merge(
+                    ['created_at' => ['$gte' => $fromMs, '$lte' => $toMs]],
+                    $kioskId !== null ? ['kiosk_id' => $kioskId] : [],
+                ),
             ],
             [
                 '$group' => [
@@ -85,9 +88,14 @@ class TopPresetsController extends Controller
         );
 
         // Total sesi dalam periode (untuk share_pct)
-        $totalSessions = Session::where('created_at', '>=', $fromMs)
-            ->where('created_at', '<=', $toMs)
-            ->count();
+        $totalQuery = Session::where('created_at', '>=', $fromMs)
+            ->where('created_at', '<=', $toMs);
+
+        if ($kioskId !== null) {
+            $totalQuery->where('kiosk_id', $kioskId);
+        }
+
+        $totalSessions = $totalQuery->count();
 
         // ── Ambil info preset (nama, deskripsi) ───────────────────────────────
         $presetIds = $rows->pluck('_id')->filter()->values()->all();

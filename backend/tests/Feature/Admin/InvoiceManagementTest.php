@@ -6,6 +6,7 @@ use App\Models\AdminUser;
 use App\Models\AuditLog;
 use App\Models\Payment;
 use App\Models\Session;
+use Carbon\Carbon;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -169,6 +170,28 @@ class InvoiceManagementTest extends TestCase
             ->assertJson(['meta' => ['total' => 1]]);
 
         $this->assertStringContainsString('00001', $response->json('data.0.invoice_ref'));
+    }
+
+    #[Test]
+    public function list_invoices_date_filter_matches_payments_made_early_in_wib(): void
+    {
+        Payment::factory()->create([
+            'invoice_number' => 1,
+            'invoice_ref' => 'INV-20261110-00001',
+            'created_at' => Carbon::parse('2026-11-10 01:00:00', 'Asia/Jakarta')->utc(),
+        ]);
+
+        Payment::factory()->create([
+            'invoice_number' => 2,
+            'invoice_ref' => 'INV-20261109-00002',
+            'created_at' => Carbon::parse('2026-11-09 23:30:00', 'Asia/Jakarta')->utc(),
+        ]);
+
+        $response = $this->getJson('/api/admin/invoices?date_from=2026-11-10&date_to=2026-11-10');
+
+        $response->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.invoice_ref', 'INV-20261110-00001');
     }
 
     #[Test]
@@ -672,16 +695,24 @@ class InvoiceManagementTest extends TestCase
     public function generate_invoice_ref_formats_correctly(): void
     {
         // Format yang diharapkan: INV-YYYYMMDD-XXXXX
-        $date = now()->format('Ymd');
+        $date = Carbon::now('Asia/Jakarta')->format('Ymd');
         $ref = Payment::generateInvoiceRef(42);
 
         $this->assertEquals("INV-{$date}-00042", $ref);
     }
 
     #[Test]
+    public function generate_invoice_ref_uses_wib_date_across_utc_boundary(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-28 20:00:00', 'UTC'));
+
+        $this->assertSame('INV-20261129-00042', Payment::generateInvoiceRef(42));
+    }
+
+    #[Test]
     public function generate_invoice_ref_zero_pads_number(): void
     {
-        $date = now()->format('Ymd');
+        $date = Carbon::now('Asia/Jakarta')->format('Ymd');
 
         $this->assertEquals("INV-{$date}-00001", Payment::generateInvoiceRef(1));
         $this->assertEquals("INV-{$date}-00100", Payment::generateInvoiceRef(100));

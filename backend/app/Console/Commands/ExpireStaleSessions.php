@@ -92,12 +92,15 @@ class ExpireStaleSessions extends Command
                     }
 
                     try {
-                        $oldStatus = $session->status;
-                        $session->status = 'EXPIRED';
-                        $session->save();
+                        $updated = Session::query()
+                            ->where('_id', $session->getKey())
+                            ->where('status', $status)
+                            ->update(['status' => 'EXPIRED']);
 
-                        SessionStatusChanged::dispatch($session, $oldStatus, 'EXPIRED');
-                        $count++;
+                        if ($updated === 1) {
+                            SessionStatusChanged::dispatch($session, $status, 'EXPIRED');
+                            $count++;
+                        }
                     } catch (\Throwable $e) {
                         Log::error('[sessions:expire-stale] Gagal expire sesi', [
                             'session_id' => (string) $session->_id,

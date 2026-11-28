@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
   sessionId: {
@@ -41,6 +41,7 @@ const emit = defineEmits(['session-expired'])
 
 const now = ref(Date.now())
 let intervalId = null
+let expiredEmitted = false
 
 // Resolusi target expiration time
 const targetTime = computed(() => {
@@ -103,14 +104,25 @@ const badgeClasses = computed(() => {
   return 'bg-secondary-fixed text-primary border-secondary/20'
 })
 
-onMounted(() => {
+function startTimer() {
   intervalId = setInterval(() => {
     now.value = Date.now()
-    if (remainingMs.value <= 0) {
+    if (!expiredEmitted && remainingMs.value <= 0) {
+      expiredEmitted = true
+      clearInterval(intervalId)
+      intervalId = null
       emit('session-expired')
     }
   }, 1000)
+}
+
+// Sesi baru harus bisa mengirim notifikasi kadaluarsa lagi
+watch([() => props.sessionId, () => props.expiresAt], () => {
+  expiredEmitted = false
+  if (!intervalId) startTimer()
 })
+
+onMounted(startTimer)
 
 onUnmounted(() => {
   if (intervalId) clearInterval(intervalId)

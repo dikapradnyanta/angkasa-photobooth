@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Database\Factories\KioskFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Log;
 use MongoDB\Laravel\Eloquent\Model as MongoModel;
 use Throwable;
 
@@ -73,7 +74,7 @@ class Kiosk extends MongoModel
     }
 
     /**
-     * Kiosk milik admin — backfill sekali untuk admin lama yang belum punya kiosk_id.
+     * Kiosk milik admin — dibuat khusus untuk admin bila belum punya kiosk_id.
      * Mengembalikan null bila gagal, tanpa melempar exception.
      */
     public static function forAdmin(AdminUser $admin): ?self
@@ -87,16 +88,7 @@ class Kiosk extends MongoModel
                 }
             }
 
-            $claimed = AdminUser::whereNotNull('kiosk_id')
-                ->pluck('kiosk_id')
-                ->map(fn ($id): string => (string) $id)
-                ->all();
-
-            $kiosk = self::all()->first(
-                fn (self $candidate): bool => ! in_array((string) $candidate->_id, $claimed, true)
-            );
-
-            $kiosk ??= self::create([
+            $kiosk = self::create([
                 'name' => 'Kiosk '.$admin->name,
                 'location' => '-',
                 'status' => 'OFFLINE',
@@ -108,7 +100,12 @@ class Kiosk extends MongoModel
             $admin->update(['kiosk_id' => (string) $kiosk->_id]);
 
             return $kiosk;
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            Log::warning('Kiosk assignment failed', [
+                'admin_id' => (string) $admin->_id,
+                'error' => $e->getMessage(),
+            ]);
+
             return null;
         }
     }

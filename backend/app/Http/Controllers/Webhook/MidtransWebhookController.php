@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Webhook;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Services\MidtransService;
 use App\Services\PaymentStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,11 +21,11 @@ use Illuminate\Support\Facades\Log;
  *   1. Validasi payload lengkap (order_id, status_code, gross_amount, signature_key)
  *   2. Verifikasi HMAC-SHA512 signature → 403 jika tidak cocok
  *   3. Cari Payment berdasarkan midtrans_order_id → 404 jika tidak ada
- *   4. Cek kesesuaian nominal (amount_idr) → 422 jika berbeda
- *   5. Idempotensi: jika sudah PAID, kembalikan 200 tanpa proses ulang
- *   6. Update status Payment dan Session sesuai transaction_status Midtrans
+ *   4. Ambil status dari Midtrans API → 502 jika gagal
+ *   5. Cek nominal dari respons gateway (bukan body notifikasi) → 422 jika beda
+ *   6. Terapkan status gateway via PaymentStateService (idempoten)
  *
- * Status Midtrans yang diproses:
+ * Status Midtrans yang diproses (dari respons gateway, bukan body notifikasi):
  *   - capture / settlement + fraud_status=accept → PAID
  *   - deny / cancel                              → FAILED
  *   - expire                                     → EXPIRED
@@ -34,7 +35,7 @@ class MidtransWebhookController extends Controller
     /**
      * Terima dan proses notifikasi Midtrans.
      */
-    public function handle(Request $request, PaymentStateService $payments): JsonResponse
+    public function handle(Request $request, PaymentStateService $payments, MidtransService $midtrans): JsonResponse
     {
         // ── 1. Ambil & validasi field wajib dari payload ──────────────────────
         $orderId = $request->input('order_id');
@@ -110,13 +111,32 @@ class MidtransWebhookController extends Controller
             ], 404);
         }
 
-        // ── 4. Cek kesesuaian nominal (amount tampering check) ────────────────
-        // gross_amount dari Midtrans bertipe string, cast ke int untuk perbandingan
-        if ((int) $payment->amount_idr !== (int) $grossAmount) {
+        // ── 4. Ambil status otoritatif dari Midtrans ──────────────────────────
+        // Body notifikasi hanya dipakai untuk verifikasi signature; status final
+        // (status transaksi, fraud, nominal, transaction_id) berasal dari gateway.
+        try {
+            $gateway = $midtrans->getStatus($orderId);
+        } catch (\Throwable $e) {
+            Log::error('Midtrans webhook: status lookup failed', [
+                'order_id' => $orderId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'error' => [
+                    'code' => 'MIDTRANS_ERROR',
+                    'message' => 'Gagal mengambil status dari Midtrans: '.$e->getMessage(),
+                ],
+            ], 502);
+        }
+
+        // ── 5. Cek kesesuaian nominal dari respons gateway ────────────────────
+        $gatewayAmount = $gateway['gross_amount'] ?? null;
+        if (! is_scalar($gatewayAmount) || (int) $payment->amount_idr !== (int) $gatewayAmount) {
             Log::warning('Midtrans webhook: amount mismatch', [
                 'order_id' => $orderId,
                 'expected' => $payment->amount_idr,
-                'received' => $grossAmount,
+                'received' => $gatewayAmount,
             ]);
 
             return response()->json([
@@ -127,24 +147,8 @@ class MidtransWebhookController extends Controller
             ], 422);
         }
 
-        $transactionStatus = $request->input('transaction_status');
-        $fraudStatus = $request->input('fraud_status', 'accept');
-        $hasSuccessCode = in_array((string) $statusCode, ['200', '201'], true);
-        $isSettlement = in_array($transactionStatus, ['capture', 'settlement'], true) && $hasSuccessCode && $fraudStatus === 'accept';
-
-        // Job expire bisa mendahului notifikasi settlement yang sebenarnya berhasil.
-        if ($isSettlement && in_array($payment->status, ['EXPIRED', 'FAILED'], true)) {
-            Payment::query()
-                ->where('_id', $payment->getKey())
-                ->where('status', $payment->status)
-                ->update(['status' => 'PENDING']);
-
-            $payment->status = 'PENDING';
-        }
-
-        // ── 5. Idempotensi: abaikan notifikasi duplikat jika sudah final ──────
-        // Mencegah double-update apabila Midtrans mengirim notifikasi lebih dari sekali.
-        if ($payment->status !== 'PENDING') {
+        // ── 6. Terapkan status gateway (termasuk idempotensi & revive) ────────
+        if (! $payments->applyGatewayStatus($payment, $gateway)) {
             Log::info('Midtrans webhook: already processed (idempotent)', [
                 'order_id' => $orderId,
                 'status' => $payment->status,
@@ -156,40 +160,11 @@ class MidtransWebhookController extends Controller
             ]);
         }
 
-        // ── 6. Update status berdasarkan transaction_status Midtrans ──────────
-        if ($isSettlement) {
-            $processed = $payments->markPaid($payment, [
-                'midtrans_txn_id' => $request->input('transaction_id') ?? $payment->midtrans_txn_id,
-                'midtrans_payload' => $request->all(),
-            ]);
-
-            if (! $processed) {
-                return response()->json([
-                    'data' => ['status' => 'already_processed'],
-                    'message' => 'Notifikasi sudah diproses sebelumnya.',
-                ]);
-            }
-
-            Log::info('Midtrans webhook: payment settled', [
-                'order_id' => $orderId,
-                'session_id' => $payment->session_id,
-            ]);
-        } elseif (in_array($transactionStatus, ['deny', 'cancel', 'expire'], true)) {
-            $status = $transactionStatus === 'expire' ? 'EXPIRED' : 'FAILED';
-
-            if (! $payments->markUnsettled($payment, $status, ['midtrans_payload' => $request->all()])) {
-                return response()->json([
-                    'data' => ['status' => 'already_processed'],
-                    'message' => 'Notifikasi sudah diproses sebelumnya.',
-                ]);
-            }
-
-            Log::info('Midtrans webhook: payment failed', [
-                'order_id' => $orderId,
-                'transaction_status' => $transactionStatus,
-                'new_status' => $status,
-            ]);
-        }
+        Log::info('Midtrans webhook: gateway status applied', [
+            'order_id' => $orderId,
+            'transaction_status' => $gateway['transaction_status'] ?? null,
+            'session_id' => $payment->session_id,
+        ]);
 
         return response()->json([
             'data' => ['status' => 'processed'],

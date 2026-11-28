@@ -507,6 +507,9 @@ const isLocked = ref(false)
 const isLocking = ref(false)
 const decorationSaved = ref(false)
 const paymentPollingTimer = ref(null)
+const PAYMENT_POLL_BASE_MS = 10000
+const PAYMENT_POLL_MAX_MS = 30000
+let paymentPollErrors = 0
 
 // 3. Editor Tabs
 const activeTab = ref('stiker')
@@ -737,19 +740,34 @@ async function finishDecoration() {
   }
 }
 
+function startPaymentPolling() {
+  if (paymentPollingTimer.value) {
+    clearInterval(paymentPollingTimer.value)
+  }
+  const delay = Math.min(PAYMENT_POLL_BASE_MS + paymentPollErrors * PAYMENT_POLL_BASE_MS, PAYMENT_POLL_MAX_MS)
+  paymentPollingTimer.value = setInterval(pollPaymentStatus, delay)
+}
+
 async function pollPaymentStatus() {
   if (!shareToken.value || isPaid.value) return
   try {
     const response = await clientApi.paymentStatus(shareToken.value)
+    paymentPollErrors = 0
     if (response?.data?.is_paid === true || response?.data?.status === 'PAID') {
       isPaid.value = true
       if (paymentPollingTimer.value) {
         clearInterval(paymentPollingTimer.value)
         paymentPollingTimer.value = null
       }
+    } else if (paymentPollingTimer.value) {
+      startPaymentPolling()
     }
   } catch (e) {
     console.warn('Gagal memeriksa status pembayaran:', e)
+    paymentPollErrors += 1
+    if (paymentPollingTimer.value) {
+      startPaymentPolling()
+    }
   }
 }
 
@@ -772,6 +790,7 @@ watch(screen, async (value) => {
     clearInterval(paymentPollingTimer.value)
     paymentPollingTimer.value = null
   }
+  paymentPollErrors = 0
   if (value !== 'payment') return
 
   paymentError.value = ''
@@ -792,7 +811,7 @@ watch(screen, async (value) => {
 
   await pollPaymentStatus()
   if (!isPaid.value) {
-    paymentPollingTimer.value = setInterval(pollPaymentStatus, 3000)
+    startPaymentPolling()
   }
 })
 

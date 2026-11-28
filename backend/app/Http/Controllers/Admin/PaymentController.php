@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Session;
 use App\Services\MidtransApiException;
 use App\Services\MidtransService;
+use App\Services\PaymentStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -220,7 +221,7 @@ class PaymentController extends Controller
      * POST /api/admin/payments/{id}/cancel
      * Batalkan pembayaran yang masih PENDING.
      */
-    public function cancel(string $id, MidtransService $midtrans): JsonResponse
+    public function cancel(string $id, MidtransService $midtrans, PaymentStateService $payments): JsonResponse
     {
         $payment = Payment::find($id);
 
@@ -242,19 +243,55 @@ class PaymentController extends Controller
             ], 422);
         }
 
-        // Coba batalkan di Midtrans (best-effort, tidak blocking)
+        $gatewayStatus = null;
+
         try {
-            $midtrans->cancel($payment->midtrans_order_id);
+            $gatewayStatus = $midtrans->getStatus($payment->midtrans_order_id);
         } catch (\Throwable $e) {
-            // Log tapi tetap lanjut — sisi kita tetap cancel
-            Log::warning('Midtrans cancel failed (non-blocking)', [
+            // Status check hanya informasi; cancel gateway yang akan menolak order yang sudah lunas.
+            Log::warning('Midtrans status check before cancel failed', [
                 'order_id' => $payment->midtrans_order_id,
                 'error' => $e->getMessage(),
             ]);
         }
 
-        $payment->status = 'FAILED';
-        $payment->save();
+        if (
+            $gatewayStatus !== null
+            && in_array($gatewayStatus['transaction_status'] ?? null, ['capture', 'settlement'], true)
+            && in_array((string) ($gatewayStatus['status_code'] ?? ''), ['200', '201'], true)
+            && ($gatewayStatus['fraud_status'] ?? 'accept') === 'accept'
+        ) {
+            $payments->applyGatewayStatus($payment, $gatewayStatus);
+            $payment->refresh();
+
+            return response()->json([
+                'data' => $payment,
+                'message' => 'Pembayaran sudah lunas di Midtrans.',
+            ]);
+        }
+
+        try {
+            $midtrans->cancel($payment->midtrans_order_id);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'error' => [
+                    'code' => 'MIDTRANS_ERROR',
+                    'message' => 'Gagal membatalkan pembayaran di Midtrans: '.$e->getMessage(),
+                    'details' => $e instanceof MidtransApiException ? $e->getResponseBody() : [],
+                ],
+            ], $e instanceof MidtransApiException && in_array($e->getCode(), [400, 404, 409], true) ? 409 : 502);
+        }
+
+        if (! $payments->markUnsettled($payment, 'FAILED')) {
+            $payment->refresh();
+
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_CANCEL',
+                    'message' => "Pembayaran dengan status '{$payment->status}' tidak bisa dibatalkan.",
+                ],
+            ], 422);
+        }
 
         return response()->json([
             'data' => $payment,

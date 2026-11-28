@@ -60,6 +60,47 @@ class PaymentStateService
     }
 
     /**
+     * Terapkan status gateway Midtrans ke payment secara idempoten.
+     *
+     * @param  array<string, mixed>  $gateway
+     */
+    public function applyGatewayStatus(Payment $payment, array $gateway): bool
+    {
+        $transactionStatus = $gateway['transaction_status'] ?? null;
+        $statusCode = (string) ($gateway['status_code'] ?? '');
+        $fraudStatus = $gateway['fraud_status'] ?? 'accept';
+
+        $isSettlement = in_array($transactionStatus, ['capture', 'settlement'], true)
+            && in_array($statusCode, ['200', '201'], true)
+            && $fraudStatus === 'accept';
+
+        if ($isSettlement) {
+            // Expire job bisa mendahului notifikasi settlement yang sebenarnya berhasil.
+            if (in_array($payment->status, ['EXPIRED', 'FAILED'], true)) {
+                Payment::query()
+                    ->where('_id', $payment->getKey())
+                    ->where('status', $payment->status)
+                    ->update(['status' => 'PENDING']);
+
+                $payment->refresh();
+            }
+
+            return $this->markPaid($payment, [
+                'midtrans_txn_id' => $gateway['transaction_id'] ?? $payment->midtrans_txn_id,
+                'midtrans_payload' => $gateway,
+            ]);
+        }
+
+        if (in_array($transactionStatus, ['deny', 'cancel', 'expire'], true)) {
+            $status = $transactionStatus === 'expire' ? 'EXPIRED' : 'FAILED';
+
+            return $this->markUnsettled($payment, $status, ['midtrans_payload' => $gateway]);
+        }
+
+        return false;
+    }
+
+    /**
      * Tandai payment sebagai REFUNDED.
      */
     public function refund(Payment $payment): bool
@@ -88,11 +129,41 @@ class PaymentStateService
             return;
         }
 
+        $oldStatus = $session->status;
+
+        // Pembayaran yang masuk setelah sesi expired/cancelled harus membuka sesi kembali.
+        if (in_array($oldStatus, ['EXPIRED', 'CANCELLED'], true)) {
+            if ($session->canTransitionTo('ACTIVE')) {
+                $session->transitionTo('ACTIVE');
+                $session->booth_released_at = null;
+            } else {
+                $reopened = Session::query()
+                    ->where('_id', $session->getKey())
+                    ->where('status', $oldStatus)
+                    ->update([
+                        'status' => 'ACTIVE',
+                        'booth_released_at' => null,
+                        'started_at' => now(),
+                        'phase_started_at' => now(),
+                    ]);
+
+                if ($reopened === 0) {
+                    Log::warning('Session reopen after late payment skipped', [
+                        'session_id' => (string) $session->getKey(),
+                        'status' => $oldStatus,
+                    ]);
+
+                    return;
+                }
+
+                $session->refresh();
+            }
+        }
+
         if ($session->isTerminal()) {
             return;
         }
 
-        $oldStatus = $session->status;
         $session->payment_id = (string) $payment->getKey();
 
         if ($oldStatus === 'PENDING') {

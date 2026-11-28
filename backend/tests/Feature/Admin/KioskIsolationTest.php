@@ -185,6 +185,150 @@ class KioskIsolationTest extends TestCase
             ->assertJsonPath('data.0.status', 'CANCELLED');
     }
 
+    #[Test]
+    public function dashboard_endpoints_only_expose_the_admins_kiosk(): void
+    {
+        [$adminA, , $sessionA, $sessionB] = $this->makeTwoIsolatedAdmins();
+        $presetA = Preset::factory()->create(['name' => 'Preset A']);
+        $presetB = Preset::factory()->create(['name' => 'Preset B']);
+        $sessionA->update(['preset_id' => (string) $presetA->_id]);
+        $sessionB->update(['preset_id' => (string) $presetB->_id]);
+
+        Payment::factory()->paid()->create([
+            'session_id' => (string) $sessionA->_id,
+            'kiosk_id' => (string) $sessionA->kiosk_id,
+            'amount_idr' => 25000,
+        ]);
+        Payment::factory()->paid()->create([
+            'session_id' => (string) $sessionB->_id,
+            'kiosk_id' => (string) $sessionB->kiosk_id,
+            'amount_idr' => 75000,
+        ]);
+
+        Sanctum::actingAs($adminA);
+
+        $this->assertDashboardKioskTotals(1, 25000);
+
+        $this->getJson('/api/admin/dashboard/summary')
+            ->assertOk()
+            ->assertJsonPath('data.kiosk_id', (string) $sessionA->kiosk_id);
+
+        $this->getJson('/api/admin/dashboard/trend?granularity=daily')
+            ->assertOk()
+            ->assertJsonPath('data.kiosk_id', (string) $sessionA->kiosk_id);
+
+        $topPresets = $this->getJson('/api/admin/dashboard/top-presets')->assertOk();
+        $this->assertSame(
+            [(string) $presetA->_id],
+            collect($topPresets->json('data.top_presets'))->pluck('preset_id')->all()
+        );
+    }
+
+    #[Test]
+    public function dashboard_endpoints_reject_a_foreign_kiosk_id(): void
+    {
+        [$adminA, , , $sessionB] = $this->makeTwoIsolatedAdmins();
+        $foreignKioskId = (string) $sessionB->kiosk_id;
+
+        Sanctum::actingAs($adminA);
+
+        foreach ([
+            '/api/admin/dashboard/summary?kiosk_id='.$foreignKioskId,
+            '/api/admin/dashboard/trend?granularity=daily&kiosk_id='.$foreignKioskId,
+            '/api/admin/dashboard/top-presets?kiosk_id='.$foreignKioskId,
+        ] as $uri) {
+            $this->getJson($uri)
+                ->assertStatus(403)
+                ->assertJsonPath('error.code', 'FORBIDDEN')
+                ->assertJsonPath('error.message', 'Akses ke kiosk lain tidak diizinkan.');
+        }
+    }
+
+    #[Test]
+    public function legacy_admins_and_superadmins_keep_global_dashboard_scope(): void
+    {
+        $kioskA = Kiosk::factory()->create();
+        $kioskB = Kiosk::factory()->create();
+        $preset = Preset::factory()->create();
+
+        foreach ([[$kioskA, 25000], [$kioskB, 75000]] as [$kiosk, $amount]) {
+            $session = Session::factory()->active()->create([
+                'kiosk_id' => (string) $kiosk->_id,
+                'preset_id' => (string) $preset->_id,
+            ]);
+            Payment::factory()->paid()->create([
+                'session_id' => (string) $session->_id,
+                'kiosk_id' => (string) $kiosk->_id,
+                'amount_idr' => $amount,
+            ]);
+        }
+
+        Sanctum::actingAs(AdminUser::factory()->create());
+        $this->assertDashboardKioskTotals(2, 100000);
+
+        $this->getJson('/api/admin/dashboard/top-presets?kiosk_id='.$kioskA->_id)
+            ->assertOk()
+            ->assertJsonPath('data.total_sessions', 1);
+
+        auth()->forgetGuards();
+        $superadmin = AdminUser::factory()->superAdmin()->create(['kiosk_id' => (string) $kioskB->_id]);
+        Sanctum::actingAs($superadmin);
+
+        $this->assertDashboardKioskTotals(2, 100000);
+    }
+
+    #[Test]
+    public function reassigning_an_admin_does_not_reuse_a_stale_kiosk_cache_entry(): void
+    {
+        $kioskA = Kiosk::factory()->create();
+        $kioskB = Kiosk::factory()->create();
+
+        foreach ([[$kioskA, 25000], [$kioskB, 75000]] as [$kiosk, $amount]) {
+            $session = Session::factory()->active()->create(['kiosk_id' => (string) $kiosk->_id]);
+            Payment::factory()->paid()->create([
+                'session_id' => (string) $session->_id,
+                'kiosk_id' => (string) $kiosk->_id,
+                'amount_idr' => $amount,
+            ]);
+        }
+
+        $admin = AdminUser::factory()->create(['kiosk_id' => (string) $kioskA->_id]);
+        Sanctum::actingAs($admin);
+
+        $this->getJson('/api/admin/dashboard/summary')
+            ->assertOk()
+            ->assertJsonPath('data.pendapatan.total_idr', 25000)
+            ->assertHeader('X-Dashboard-Cache', 'MISS');
+
+        $admin->update(['kiosk_id' => (string) $kioskB->_id]);
+        auth()->forgetGuards();
+        Sanctum::actingAs($admin->fresh());
+
+        $this->getJson('/api/admin/dashboard/summary')
+            ->assertOk()
+            ->assertJsonPath('data.pendapatan.total_idr', 75000)
+            ->assertHeader('X-Dashboard-Cache', 'MISS');
+    }
+
+    /**
+     * Assert that all three dashboard endpoints agree on the same tenant view.
+     */
+    private function assertDashboardKioskTotals(int $expectedSessions, int $expectedRevenue): void
+    {
+        $summary = $this->getJson('/api/admin/dashboard/summary')->assertOk();
+        $summary->assertJsonPath('data.sesi.total', $expectedSessions)
+            ->assertJsonPath('data.pendapatan.total_idr', $expectedRevenue);
+
+        $trend = $this->getJson('/api/admin/dashboard/trend?granularity=daily')->assertOk();
+        $this->assertSame($expectedSessions, collect($trend->json('data.time_series'))->sum('sessions'));
+        $this->assertSame($expectedRevenue, collect($trend->json('data.time_series'))->sum('revenue_idr'));
+        $this->assertSame($expectedSessions, collect($trend->json('data.peak_hours'))->sum('sessions'));
+
+        $topPresets = $this->getJson('/api/admin/dashboard/top-presets')->assertOk();
+        $topPresets->assertJsonPath('data.total_sessions', $expectedSessions);
+        $this->assertSame($expectedSessions, collect($topPresets->json('data.top_presets'))->sum('sessions'));
+    }
+
     /**
      * @return array{AdminUser, AdminUser, Session, Session}
      */

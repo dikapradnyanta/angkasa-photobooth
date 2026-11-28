@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureClientToken;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\EnsureTokenAbility;
+use App\Http\Middleware\KioskScope;
 use App\Http\Middleware\SanitizeApiInput;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -38,6 +39,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'token.ability' => EnsureTokenAbility::class,
 
             'dashboard.cache' => CacheDashboardResponse::class,
+
+            // Isolasi kiosk untuk endpoint dashboard yang menerima kiosk_id
+            'kiosk.scope' => KioskScope::class,
         ]);
 
         $middleware->redirectGuestsTo(fn (Request $request) => response()->json([

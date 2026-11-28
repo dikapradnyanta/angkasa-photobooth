@@ -66,6 +66,9 @@ async function loadDashboard(range = 'Harian') {
       dashboardApi.getSessions({ limit: 5 })
     ])
 
+    // 304: server mengatakan data tidak berubah, biarkan state apa adanya.
+    if (summaryRes == null || sessionsRes == null) return
+
     // ── Summary, Chart, Top Presets ──
     const d = summaryRes?.data
     if (!d) throw new Error('Data summary kosong dari API')
@@ -102,6 +105,7 @@ async function loadDashboard(range = 'Harian') {
 function startPolling(rangeRef) {
   stopPolling()
   _pollingTimer = setInterval(() => {
+    if (document.hidden) return
     loadDashboard(rangeRef.value)
   }, 60_000)
 }

@@ -5,6 +5,7 @@ const API_ROOT_URL = API_BASE_URL.replace(/\/v1\/?$/, '')
 const TOKEN_KEY = 'angkasa_admin_token'
 
 const idempotencyKeys = new Map()
+const etags = new Map()
 
 function withIdempotency(action, send) {
   const key = idempotencyKeys.get(action) || crypto.randomUUID()
@@ -37,9 +38,12 @@ function getAuthHeader() {
 
 async function request(path, options = {}, baseUrl = API_BASE_URL) {
   const { idempotencyKey, ...fetchOptions } = options
+  const method = (fetchOptions.method || 'GET').toUpperCase()
+  const etag = method === 'GET' ? etags.get(path) : null
   const headers = {
     ...getAuthHeader(),
     ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    ...(etag ? { 'If-None-Match': etag } : {}),
     ...(options.headers || {})
   }
   if (options.body instanceof FormData) {
@@ -55,6 +59,11 @@ async function request(path, options = {}, baseUrl = API_BASE_URL) {
     localStorage.removeItem(TOKEN_KEY)
     throw apiError('Sesi admin berakhir. Silakan login ulang.', 401)
   }
+
+  const responseEtag = res.headers.get('ETag')
+  if (method === 'GET' && responseEtag) etags.set(path, responseEtag)
+
+  if (res.status === 304) return null
 
   if (!res.ok) {
     let body = null
@@ -161,26 +170,12 @@ export const dashboardApi = {
     return request(`/dashboard?range=${encodeURIComponent(range)}`)
   },
 
-  async getSessions({ page = 1, limit = 10, search = '', status = 'Semua', from = '', to = '' } = {}) {
+  getSessions({ page = 1, limit = 10, search = '', status = 'Semua', from = '', to = '' } = {}) {
     const params = { page, limit, search, status }
     if (from) params.from = from
     if (to) params.to = to
     const query = new URLSearchParams(params).toString()
-    const res = await request(`/sessions?${query}`)
-
-    // id/status invoice lengkap hanya ada di listCursor admin, bukan /v1/sessions.
-    try {
-      const admin = await request('/admin/sessions/list?limit=100', {}, API_ROOT_URL)
-      const payments = new Map((admin?.data || []).map((session) => [session.id, session.payment]))
-      res.data = (res.data || []).map((session) => {
-        const payment = payments.get(session._id)
-        return payment ? { ...session, payment: { ...(session.payment || {}), ...payment } } : session
-      })
-    } catch {
-      // Enrichment opsional: data sesi tetap dipakai jika lookup admin gagal.
-    }
-
-    return res
+    return request(`/sessions?${query}`)
   },
 
   getSessionDetail(sessionId) {
@@ -221,6 +216,10 @@ export const dashboardApi = {
 
   getBoothStatus() {
     return request('/booths/me')
+  },
+
+  updateBooth(payload) {
+    return request('/booths/me', { method: 'PUT', body: JSON.stringify(payload) })
   },
 
   getAdminPresets() {

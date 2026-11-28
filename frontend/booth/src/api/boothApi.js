@@ -68,6 +68,10 @@ export const boothApi = {
     return request('/booth/me')
   },
 
+  heartbeat() {
+    return request('/booth/heartbeat', { method: 'POST' })
+  },
+
   createSession(presetId, frameId = null) {
     return request('/booth/sessions', {
       method: 'POST',

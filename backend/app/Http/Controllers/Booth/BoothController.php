@@ -92,6 +92,26 @@ class BoothController extends Controller
         return app(DashboardController::class)->booth($request);
     }
 
+    /**
+     * POST /api/booth/heartbeat — tandai kiosk online dan perbarui last ping.
+     */
+    public function heartbeat(Request $request): JsonResponse
+    {
+        $kiosk = Kiosk::forAdmin($request->user());
+
+        if (! $kiosk) {
+            return response()->json([
+                'error' => ['code' => 'KIOSK_NOT_FOUND', 'message' => 'Kiosk belum terdaftar.'],
+            ], 404);
+        }
+
+        $kiosk->status = 'ONLINE';
+        $kiosk->last_ping_at = now();
+        $kiosk->save();
+
+        return $this->me($request);
+    }
+
     public function storeSession(Request $request): JsonResponse
     {
         $validated = $request->validate([

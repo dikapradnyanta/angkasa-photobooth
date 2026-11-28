@@ -98,7 +98,7 @@
             <span class="w-2 h-2 rounded-full shrink-0" :class="kioskStatus?.isOnline ? 'bg-success' : 'bg-error'"></span>
             <span class="font-semibold text-primary">{{ kioskStatus?.isOnline ? 'Tersinkron Live' : 'Booth Offline' }}</span>
             <span class="text-on-surface-variant text-[11px] bg-surface-container px-1.5 py-0.5 rounded-md font-bold">
-              {{ autoRefreshSeconds }}s
+              60s
             </span>
           </div>
 
@@ -222,7 +222,6 @@ const profileInitials = computed(() => {
 
 const showNotifications = ref(false)
 const notifications = ref([])
-const autoRefreshSeconds = ref(60)
 let refreshTimer = null
 
 async function refreshData() {
@@ -231,14 +230,7 @@ async function refreshData() {
 
 onMounted(() => {
   refreshData()
-  refreshTimer = setInterval(() => {
-    if (autoRefreshSeconds.value > 1) {
-      autoRefreshSeconds.value--
-    } else {
-      autoRefreshSeconds.value = 60
-      refreshData()
-    }
-  }, 1000)
+  refreshTimer = setInterval(refreshData, 60_000)
 })
 
 onUnmounted(() => {
@@ -290,7 +282,6 @@ const isSyncing = ref(false)
 
 async function handleSync() {
   isSyncing.value = true
-  autoRefreshSeconds.value = 60
   try {
     await refreshData()
     showToast(boothState.value === 'error' ? 'Gagal menyinkronkan status booth.' : 'Status booth berhasil disinkronkan dari server.', boothState.value === 'error' ? 'error' : 'success')

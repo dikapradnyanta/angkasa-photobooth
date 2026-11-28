@@ -12,6 +12,10 @@ info:
     4. Pengelolaan Preset Foto & Paket
     5. Pengelolaan Aset Visual (Frame & Stiker)
     6. Mock Data lengkap untuk keadaan Normal dan **Keadaan Kosong (Empty State)**
+    7. Handoff sekali pakai antar-aplikasi dengan pemeriksaan `Origin`
+    8. Webhook Midtrans yang memverifikasi status dari gateway, bukan dari body request
+    9. Semua endpoint `/api/v1/*` memakai token dengan ability `admin` atau `superadmin`
+    10. Filter tanggal invoice dalam WIB (`Asia/Jakarta`) dan paginasi export CSV
   version: 1.0.0
   contact:
     name: Dika Pradnyanta (Project Lead / PM)
@@ -46,8 +50,11 @@ paths:
     post:
       tags:
         - Auth
-      summary: Login Admin dengan Google
-      description: Memverifikasi Google ID Token, mencocokkan email dengan daftar admin terdaftar, dan menerbitkan token JWT.
+      summary: Login Operator Booth dengan Google
+      description: |
+        Memverifikasi Google ID Token. Email yang belum terdaftar otomatis dibuat sebagai
+        operator booth beserta kiosknya; email yang sudah ada diaktifkan dan diberi token
+        Sanctum. Akun yang nonaktif ditolak. Ini bukan akses administrator website.
       requestBody:
         required: true
         content:
@@ -70,12 +77,6 @@ paths:
                 $ref: '#/components/schemas/AuthSuccessResponse'
         '401':
           description: Token Google tidak valid atau kedaluwarsa
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Email Google tidak terdaftar dalam daftar admin yang diizinkan
           content:
             application/json:
               schema:
@@ -115,6 +116,9 @@ paths:
         - Grafik tren (berdasarkan filter range Harian, Mingguan, Bulanan)
         - Daftar preset terpopuler dan proporsi pendapatan
         - Status perangkat bilik foto (Kamera, Printer DNP, Gateway QRIS)
+        - ETag untuk polling hemat bandwidth (kirim kembali sebagai `If-None-Match`; data belum berubah → 304 tanpa body)
+
+        Untuk admin yang terikat `kiosk_id`, filter kiosk dipaksa server-side: `?kiosk_id=` milik kiosk lain ditolak 403.
       security:
         - BearerAuth: []
       parameters:
@@ -126,9 +130,26 @@ paths:
             type: string
             enum: [Harian, Mingguan, Bulanan]
             default: Harian
+        - name: kiosk_id
+          in: query
+          required: false
+          description: Filter kiosk; untuk admin scoped, nilai harus kiosk miliknya sendiri (jika tidak → 403 FORBIDDEN)
+          schema:
+            type: string
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag dari respons sebelumnya; jika konten belum berubah, server mengembalikan 304 tanpa body
+          schema:
+            type: string
       responses:
         '200':
           description: Data ringkasan berhasil diambil (Mendukung contoh normal dan contoh kosong)
+          headers:
+            ETag:
+              description: Hash konten respons, kirim kembali pada `If-None-Match` untuk request berikutnya
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -312,6 +333,53 @@ paths:
                       recent_sessions: []
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Admin scoped mencoba mengakses kiosk lain
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
+        '304':
+          description: Data belum berubah sesuai `If-None-Match`; respons tanpa body
+
+  /api/booth/heartbeat:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Booth
+      summary: Heartbeat Kiosk & Perbarui Status ONLINE
+      description: |
+        Dipanggil saat kiosk dipasang (mount) dan setiap 30 detik berikutnya.
+        Menandai kiosk milik admin sebagai `ONLINE`, memperbarui `last_ping_at = now()`,
+        lalu mengembalikan payload telemetri yang sama dengan `GET /api/v1/booths/me`.
+        Membutuhkan token Sanctum dengan role admin dan ability `booth`. Tidak ada request body.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Status kiosk diperbarui; telemetri terkini berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothTelemetryResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Token tidak memiliki ability `booth`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
+        '404':
+          description: Kiosk admin belum terdaftar (`KIOSK_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
 
   /sessions:
     get:
@@ -684,6 +752,10 @@ paths:
       tags:
         - Booth
       summary: Perbarui Konfigurasi Booth & Kiosk
+      description: |
+        Memperbarui nama, lokasi, dan batas waktu layar kiosk milik admin, lalu mengembalikan
+        payload telemetri yang sama dengan `GET /api/v1/booths/me`.
+        `hardware_info` adalah data milik perangkat bersifat read-only dan tidak dapat ditulis admin.
       security:
         - BearerAuth: []
       requestBody:
@@ -692,16 +764,48 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+                - name
+                - location
+                - screen_timeout_seconds
+              additionalProperties: false
               properties:
                 name:
                   type: string
+                  maxLength: 120
+                  example: AngkasaBooth Grand Atrium
                 location:
                   type: string
+                  maxLength: 160
+                  example: Grand Atrium, Lantai GF - Mall Living World
                 screen_timeout_seconds:
                   type: integer
+                  minimum: 30
+                  maximum: 600
+                  example: 120
       responses:
         '200':
-          description: Konfigurasi berhasil disimpan
+          description: Konfigurasi berhasil disimpan; telemetri terkini dikembalikan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothTelemetryResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Admin mencoba mengubah kiosk lain (`kiosk_id` asing)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
+        '404':
+          description: Kiosk admin belum terdaftar (`KIOSK_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   /invoices:
     get:
@@ -711,13 +815,15 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - name: from
+        - name: date_from
           in: query
+          description: Batas awal tanggal dalam WIB (`Asia/Jakarta`), dimulai dari 00:00
           schema:
             type: string
             format: date
-        - name: to
+        - name: date_to
           in: query
+          description: Batas akhir tanggal dalam WIB (`Asia/Jakarta`), termasuk sampai 23:59:59
           schema:
             type: string
             format: date
@@ -735,7 +841,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Masukkan Token JWT Sanctum yang diperoleh dari endpoint `/auth/google`
+      description: Token Sanctum dari handoff OAuth Google; endpoint `/api/v1/*` menerima ability `admin` atau `superadmin`, sedangkan ability `booth`/`decoration` ditolak
 
   responses:
     UnauthorizedError:
@@ -802,6 +908,20 @@ components:
           example:
             preset_id:
               - "Bidang preset id wajib diisi."
+
+    BoothErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum: [FORBIDDEN, KIOSK_NOT_FOUND]
+              example: KIOSK_NOT_FOUND
+            message:
+              type: string
+              example: Kiosk belum terdaftar.
 
     AuthSuccessResponse:
       type: object

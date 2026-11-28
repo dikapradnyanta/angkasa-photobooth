@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AdminUser;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,10 @@ class CacheDashboardResponse
         $identity = $user === null
             ? 'guest'
             : get_class($user).':'.$user->getAuthIdentifier();
+
+        // Kiosk scope bisa berubah (reassign) tanpa mengubah identity user.
+        $kioskScope = $user instanceof AdminUser ? $user->scopedKioskId() : null;
+        $identity .= ':'.($kioskScope ?? 'global');
 
         $query = [];
         foreach ($request->query() as $key => $value) {
