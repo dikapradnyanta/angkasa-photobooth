@@ -183,6 +183,13 @@
                 }
               ],
               "body": ""
+            },
+            {
+              "name": "403 Forbidden - Kiosk Lain Ditolak (KioskScope)",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
             }
           ]
         },
@@ -469,6 +476,240 @@
               "code": 200,
               "_postman_previewlanguage": "json",
               "body": "{\n  \"status\": \"success\",\n  \"message\": \"Status sesi berhasil diubah menjadi PAID\",\n  \"data\": {\n    \"id\": \"SES-20261025-089\",\n    \"status\": \"PAID\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Charge Payment (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"6701a91cf8234a1b8c913089\",\n  \"method\": \"QRIS\"\n}"
+            },
+            "url": {
+              "raw": "{{apiRoot}}/admin/payments/charge",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "payments", "charge"]
+            },
+            "description": "403 di sini berasal dari pemeriksaan canAccessKiosk di PaymentController, bukan dari middleware kiosk.scope."
+          },
+          "response": [
+            {
+              "name": "403 Forbidden - Sesi Milik Kiosk Lain",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Tagihan Masih Aktif",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"PAYMENT_ALREADY_EXISTS\",\n    \"message\": \"Sudah ada tagihan pembayaran yang masih aktif untuk sesi ini.\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Sesi Sudah Dibayar",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"ALREADY_PAID\",\n    \"message\": \"Sesi ini sudah dibayar.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Sesi Sudah Berakhir",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"SESSION_ENDED\",\n    \"message\": \"Sesi sudah berakhir, tidak bisa membuat tagihan baru.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Nominal Tidak Valid",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_AMOUNT\",\n    \"message\": \"Nominal sesi tidak valid (harus > 0).\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Cancel Payment (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiRoot}}/admin/payments/6701a91cf8234a1b8c913089/cancel",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "payments", "6701a91cf8234a1b8c913089", "cancel"]
+            },
+            "description": "422 CANNOT_CANCEL dipakai bila status pembayaran bukan PENDING; pesan memakai kata 'Pembayaran', berbeda dengan varian invoice."
+          },
+          "response": [
+            {
+              "name": "422 Unprocessable Entity - Status Bukan PENDING",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_CANCEL\",\n    \"message\": \"Pembayaran dengan status 'PAID' tidak bisa dibatalkan.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Cancel Invoice (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Dibatalkan oleh admin\"\n}"
+            },
+            "url": {
+              "raw": "{{apiRoot}}/admin/invoices/6701a91cf8234a1b8c913089/cancel",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "invoices", "6701a91cf8234a1b8c913089", "cancel"]
+            },
+            "description": "409 CANNOT_CANCEL terjadi saat status berubah menjadi PAID sebelum penulisan dibatalkan dijaga; 403 berasal dari canAccessKiosk di resolvePayment (bukan middleware kiosk.scope)."
+          },
+          "response": [
+            {
+              "name": "409 Conflict - Status Berubah Menjadi PAID",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_CANCEL\",\n    \"message\": \"Invoice tidak bisa dibatalkan karena statusnya sudah berubah menjadi 'PAID'.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Status Bukan PENDING",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_CANCEL\",\n    \"message\": \"Invoice dengan status 'PAID' tidak bisa dibatalkan.\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden - Invoice Milik Kiosk Lain",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Mark Invoice Paid (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiRoot}}/admin/invoices/6701a91cf8234a1b8c913089/mark-paid",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "invoices", "6701a91cf8234a1b8c913089", "mark-paid"]
+            },
+            "description": "409 CANNOT_UPDATE terjadi saat status berubah menjadi PAID sebelum transisi mark-paid dijaga; 403 berasal dari canAccessKiosk di resolvePayment (bukan middleware kiosk.scope)."
+          },
+          "response": [
+            {
+              "name": "409 Conflict - Status Berubah Menjadi PAID",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_UPDATE\",\n    \"message\": \"Invoice tidak bisa ditandai sebagai PAID karena statusnya sudah berubah menjadi 'PAID'.\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Invoice Sudah PAID",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"ALREADY_PAID\",\n    \"message\": \"Invoice sudah berstatus PAID.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Status Bukan PENDING",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_UPDATE\",\n    \"message\": \"Invoice dengan status 'FAILED' tidak bisa ditandai sebagai PAID.\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden - Invoice Milik Kiosk Lain",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Refund Invoice (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiRoot}}/admin/invoices/6701a91cf8234a1b8c913089/refund",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "invoices", "6701a91cf8234a1b8c913089", "refund"]
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict - Invoice Sudah Di-refund",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"ALREADY_REFUNDED\",\n    \"message\": \"Invoice sudah di-refund.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Invoice Belum PAID",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_REFUND\",\n    \"message\": \"Invoice dengan status 'PENDING' tidak bisa di-refund.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Refund Gagal Diproses",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_REFUND\",\n    \"message\": \"Refund gagal diproses.\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden - Kiosk Lain Ditolak (KioskScope)",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
             }
           ]
         }
