@@ -218,7 +218,7 @@ class ClientHandoffFlowTest extends TestCase
 
         $this->withHeaders(['X-Client-Token' => $session->share_token])
             ->postJson('/api/client/payments/charge', ['method' => 'QRIS'])
-            ->assertCreated()
+            ->assertOk()
             ->assertJsonPath('data.qr_url', 'https://api.sandbox.midtrans.com/v2/qris/TXN-QR/qr-code');
     }
 
