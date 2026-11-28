@@ -19,16 +19,11 @@
           v-for="(item, index) in presets"
           :key="item.id"
           class="bg-surface-container-lowest rounded-[20px] p-5 border border-surface-container-high/70 shadow-soft-sm hover:shadow-soft-md hover:border-secondary/40 transition-colors flex flex-col justify-between group"
+          @click="openMenuId = null"
         >
           <div>
             <!-- Visual Mockup: Pinterest Stacked Photo Prints -->
-            <div class="relative w-full h-44 rounded-xl bg-gradient-to-b from-surface-container-low/90 to-surface-container/50 border border-surface-container-high/60 flex items-center justify-center p-3 overflow-hidden">
-              <!-- Category / Preset Tag (Top Left) -->
-              <div class="absolute top-2.5 left-2.5 z-20">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-surface-container-lowest/90 text-primary border border-surface-container-high shadow-xs backdrop-blur-md">
-                  #{{ item.id }}
-                </span>
-              </div>
+            <div class="relative w-full h-44 rounded-xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-center p-3 overflow-hidden">
 
               <!-- Status Badge (Top Right) -->
               <div class="absolute top-2.5 right-2.5 z-20">
@@ -51,8 +46,9 @@
 
                 <!-- Layer 3: Front Main Photo Card -->
                 <div class="relative w-28 h-36 bg-surface-container-lowest p-1.5 pb-3 rounded-lg shadow-soft-lg rotate-[-1deg] border border-surface-container-high/80 transform transition-transform duration-300 group-hover:-translate-y-1">
-                  <div class="w-full h-24 rounded overflow-hidden bg-surface-container relative">
-                    <img :src="getPresetThumbnail(item, index)" :alt="item.name" class="w-full h-full object-cover" />
+                  <div class="w-full h-24 rounded overflow-hidden bg-surface-container relative flex items-center justify-center">
+                    <img v-if="item.thumbnail" :src="item.thumbnail" :alt="item.name" class="w-full h-full object-cover" />
+                    <span v-else class="text-[11px] text-on-surface-variant">Belum ada thumbnail</span>
                   </div>
                   <div class="mt-1 flex items-center justify-between px-0.5">
                     <span class="text-[7.5px] font-bold text-primary">ANGKASA</span>
@@ -84,7 +80,7 @@
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex items-center gap-2 pt-2 border-t border-surface-container-high/50">
+            <div class="flex items-center gap-2 pt-2 border-t border-surface-container-high/50 relative">
               <button
                 @click="openEdit(item)"
                 class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary font-bold text-xs border border-surface-container-high/60 transition-colors flex items-center justify-center gap-1.5 shadow-xs"
@@ -92,32 +88,42 @@
                 <span class="material-symbols-outlined text-[15px]">edit</span>
                 <span>Ubah</span>
               </button>
-              <button
-                @click="duplicatePreset(item)"
-                :disabled="isSaving"
-                class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary font-bold text-xs border border-surface-container-high/60 transition-colors flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
-              >
-                <span class="material-symbols-outlined text-[15px]">content_copy</span>
-                <span>Duplikat</span>
-              </button>
-              <button
-                @click="togglePreset(item)"
-                :disabled="isSaving"
-                class="w-9 h-9 rounded-xl bg-surface-container hover:bg-secondary-fixed text-secondary flex items-center justify-center border border-surface-container-high/60 transition-colors disabled:opacity-50 shrink-0"
-                :title="item.active ? 'Nonaktifkan' : 'Aktifkan'"
-              >
-                <span class="material-symbols-outlined text-[16px]">
-                  {{ item.active ? 'visibility_off' : 'visibility' }}
-                </span>
-              </button>
-              <button
-                @click="confirmDelete(item)"
-                :disabled="isSaving"
-                class="w-9 h-9 rounded-xl bg-error-container hover:bg-error-container text-error flex items-center justify-center border border-error-container/60 transition-colors disabled:opacity-50 shrink-0"
-                title="Hapus"
-              >
-                <span class="material-symbols-outlined text-[16px]">delete</span>
-              </button>
+              <div class="relative shrink-0">
+                <button
+                  @click.stop="openMenuId = openMenuId === item.id ? null : item.id"
+                  class="w-9 h-9 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary flex items-center justify-center border border-surface-container-high/60 transition-colors"
+                  title="Opsi lainnya"
+                  aria-label="Opsi lainnya"
+                >
+                  <span class="material-symbols-outlined text-[16px]">more_vert</span>
+                </button>
+                <div
+                  v-if="openMenuId === item.id"
+                  class="absolute right-0 bottom-11 z-20 w-40 rounded-xl bg-surface-container-lowest border border-surface-container-high shadow-soft-lg p-1.5"
+                >
+                  <button
+                    @click.stop="duplicatePreset(item); openMenuId = null"
+                    :disabled="isSaving"
+                    class="w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold text-primary hover:bg-surface-container disabled:opacity-50"
+                  >
+                    Duplikat
+                  </button>
+                  <button
+                    @click.stop="togglePreset(item); openMenuId = null"
+                    :disabled="isSaving"
+                    class="w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold text-primary hover:bg-surface-container disabled:opacity-50"
+                  >
+                    {{ item.active ? 'Nonaktifkan' : 'Aktifkan' }}
+                  </button>
+                  <button
+                    @click.stop="confirmDelete(item); openMenuId = null"
+                    :disabled="isSaving"
+                    class="w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold text-error hover:bg-error-container disabled:opacity-50"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -260,19 +266,7 @@ import { showToast, formatRupiah, assetFrames, loadAssets } from '@/composables/
 import { dashboardApi } from '@/api/dashboardApi'
 
 const presets = ref([])
-
-const PRESET_MOCKUP_PHOTOS = [
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80',
-  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80'
-]
-
-function getPresetThumbnail(item, index) {
-  if (item?.thumbnail) return item.thumbnail
-  return PRESET_MOCKUP_PHOTOS[index % PRESET_MOCKUP_PHOTOS.length]
-}
+const openMenuId = ref(null)
 
 onMounted(async () => {
   if (!assetFrames.value.length) {

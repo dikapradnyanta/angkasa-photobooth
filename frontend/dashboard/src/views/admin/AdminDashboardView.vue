@@ -2,7 +2,10 @@
   <AdminLayout title="Ringkasan Operasional" subtitle="Pantau performa sesi, pendapatan, dan kesehatan perangkat photobooth">
 
     <!-- Top Action Bar -->
-    <div class="flex items-center justify-end mb-6 pb-2">
+    <div class="flex items-center justify-between gap-3 mb-6 pb-2">
+      <span class="text-xs text-on-surface-variant">
+        {{ isRefreshing ? 'Menyinkronkan data...' : loadedAtLabel ? `Diperbarui ${loadedAtLabel}` : '' }}
+      </span>
       <!-- Export Report Button -->
       <button
         @click="showExportModal = true"
@@ -115,15 +118,15 @@
         <!-- Card 3: Jam Puncak Sesi -->
         <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-on-surface-variant">Jam Puncak Hari Ini</span>
+            <span class="text-xs font-bold text-on-surface-variant">{{ peakRangeLabel }}</span>
             <div class="w-9 h-9 rounded-xl bg-secondary-container/40 text-on-secondary-container flex items-center justify-center">
               <span class="material-symbols-outlined text-[20px]">timer</span>
             </div>
           </div>
           <div class="text-2xl font-bold text-primary">{{ peakHour }} WIB</div>
-          <div class="mt-2 flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+          <div class="mt-2 flex items-center gap-1.5 text-xs text-on-surface-variant">
             <span class="material-symbols-outlined text-[16px]">speed</span>
-            <span>{{ summary?.today?.sessions ?? 0 }} sesi hari ini</span>
+            <span>{{ peakSessions }} sesi pada jam puncak</span>
           </div>
         </div>
 
@@ -156,8 +159,8 @@
         <div class="lg:col-span-2 p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
           <div class="flex items-center justify-between mb-6">
             <div>
-              <h3 class="text-base font-bold text-primary">Aktivitas Sesi &amp; Tren Pendapatan</h3>
-              <p class="text-xs text-on-surface-variant">Jumlah pengunjung dan foto yang dicetak</p>
+              <h3 class="text-base font-bold text-primary">Aktivitas Sesi</h3>
+              <p class="text-xs text-on-surface-variant">Jumlah sesi foto per periode</p>
             </div>
 
             <!-- Time Range Selector -->
@@ -178,8 +181,8 @@
           <div class="w-full overflow-x-auto pb-2 -mx-2 px-2">
             <div class="h-56 min-w-[560px] flex items-end justify-between gap-2.5 pt-6 px-2 border-b border-surface-container-high/50">
               <div
-                v-for="(bar, idx) in chartData"
-                :key="idx"
+                v-for="(bar, idx) in visibleChartData"
+                :key="bar.label"
                 class="flex-1 flex flex-col items-center gap-2 group cursor-pointer"
               >
                 <div class="relative w-full flex justify-center">
@@ -189,7 +192,7 @@
                   <div
                     class="w-full max-w-[28px] rounded-t-xl transition-colors duration-500 group-hover:brightness-95"
                     :style="{ height: `${(bar.value / maxChartValue) * 160}px` }"
-                    :class="idx === chartData.length - 1 ? 'bg-secondary' : 'bg-secondary-fixed'"
+                    :class="idx === visibleChartData.length - 1 ? 'bg-secondary' : 'bg-secondary-fixed'"
                   ></div>
                 </div>
                 <span class="text-[11px] font-semibold text-on-surface-variant whitespace-nowrap">{{ bar.label }}</span>
@@ -200,8 +203,7 @@
           <div class="mt-4 flex items-center justify-between text-xs text-on-surface-variant">
             <span>Puncak kepadatan: {{ peakHour }} WIB</span>
             <span class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-full bg-secondary inline-block"></span> Periode Berjalan
-              <span class="w-3 h-3 rounded-full bg-secondary-fixed inline-block ml-2"></span> Sebelumnya
+              <span class="w-3 h-3 rounded-full bg-secondary inline-block"></span> Periode berjalan
             </span>
           </div>
         </div>
@@ -341,8 +343,8 @@
                 <!-- Progress bar -->
                 <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
                   <div
-                    class="h-full rounded-full transition-colors duration-500"
-                    :style="{ width: item.percentage + '%', backgroundColor: item.color }"
+                    class="h-full rounded-full bg-secondary"
+                    :style="{ width: item.percentage + '%' }"
                   ></div>
                 </div>
                 <div class="flex justify-between items-center mt-2 text-[11px] text-on-surface-variant">
@@ -390,7 +392,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-surface-container-high/40">
-                <tr v-for="item in sessions.slice(0, 5)" :key="item.id" class="hover:bg-surface-container-low/50 transition-colors">
+                <tr v-for="item in sessions.slice(0, 5)" :key="item.id" class="group hover:bg-surface-container-low/50 transition-colors">
                   <td class="py-3 px-3 font-bold text-primary">{{ item.id }}</td>
                   <td class="py-3 px-3 font-semibold text-primary">{{ item.customer }}</td>
                   <td class="py-3 px-3 text-on-surface-variant">{{ item.preset }}</td>
@@ -409,24 +411,25 @@
                     </span>
                   </td>
                   <td class="py-3 px-3 text-right">
-                    <!-- Price Override Button -->
-                    <button
-                      @click="openPriceOverride(item)"
-                      class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-secondary-fixed text-primary text-[11px] font-semibold border border-surface-container-high transition-colors"
-                      title="Override Harga Sesi"
-                    >
-                      <span class="material-symbols-outlined text-[14px] align-middle mr-1">tune</span>
-                      <span>Ubah Harga</span>
-                    </button>
-                    <button
-                      @click="unlockDecoration(item)"
-                      :disabled="isUnlockingDecoration"
-                      class="ml-2 px-2.5 py-1 rounded-lg bg-warning-container hover:bg-warning-container text-on-warning-container text-[11px] font-semibold border border-warning-container transition-colors disabled:opacity-50"
-                      title="Buka Kunci Dekorasi"
-                    >
-                      <span class="material-symbols-outlined text-[14px] align-middle mr-1">lock_open</span>
-                      <span>Buka Kunci Dekorasi</span>
-                    </button>
+                    <div class="flex justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-md:opacity-100">
+                      <button
+                        @click="openPriceOverride(item)"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-container text-primary transition-colors hover:bg-secondary-fixed"
+                        title="Ubah Harga Sesi"
+                        aria-label="Ubah Harga Sesi"
+                      >
+                        <span class="material-symbols-outlined text-[16px]">tune</span>
+                      </button>
+                      <button
+                        @click="unlockDecoration(item)"
+                        :disabled="isUnlockingDecoration"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-warning-container text-on-warning-container transition-colors hover:bg-warning disabled:opacity-50"
+                        title="Buka Kunci Dekorasi"
+                        aria-label="Buka Kunci Dekorasi"
+                      >
+                        <span class="material-symbols-outlined text-[16px]">lock_open</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
                 <!-- Empty sessions -->
@@ -462,20 +465,7 @@
         </div>
 
         <div class="space-y-4 text-xs">
-          <div>
-            <label class="block font-bold text-primary mb-1.5 text-[11px]">Format Dokumen</label>
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                v-for="fmt in ['CSV (.csv)']"
-                :key="fmt"
-                @click="exportForm.format = fmt"
-                class="py-2 px-2.5 rounded-xl border text-center font-semibold transition-colors text-[11px]"
-                :class="exportForm.format === fmt ? 'bg-primary-container text-on-primary border-primary-container' : 'border-surface-container-high bg-surface-container-low text-primary'"
-              >
-                {{ fmt }}
-              </button>
-            </div>
-          </div>
+          <p class="text-xs text-on-surface-variant">Format: CSV (.csv)</p>
 
           <div>
             <label class="block font-bold text-primary mb-1.5 text-[11px]">Rentang Waktu</label>
@@ -483,7 +473,7 @@
               <option value="today">Hari Ini</option>
               <option value="7days">7 Hari Terakhir</option>
               <option value="30days">Bulan Ini</option>
-              <option value="all">Seluruh Riwayat Sesi</option>
+              <option value="all">100 Sesi Terakhir</option>
             </select>
           </div>
 
@@ -643,6 +633,22 @@ const loadedAtLabel = computed(() => {
   return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} WIB`
 })
 
+const peakRangeLabel = computed(() => ({
+  Harian: 'Jam Puncak Hari Ini',
+  Mingguan: 'Jam Puncak 7 Hari',
+  Bulanan: 'Jam Puncak 30 Hari'
+}[selectedRange.value] || 'Jam Puncak'))
+
+const peakSessions = computed(() => Math.max(0, ...chartData.value.map(d => d.value)))
+
+const visibleChartData = computed(() => {
+  if (selectedRange.value !== 'Harian') return chartData.value
+  const hour = Number(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta', hour: '2-digit', hour12: false
+  }).format(new Date()))
+  return chartData.value.filter(d => Number(d.label.slice(0, 2)) <= hour)
+})
+
 const isCameraOnline = computed(() => {
   const s = kioskStatus.value?.camera?.status?.toLowerCase() || ''
   return s.includes('optimal') || s.includes('standby') || s.includes('ready') || s.includes('online') || s.includes('siap')
@@ -657,10 +663,7 @@ const isPrinterOnline = computed(() => {
 const showExportModal = ref(false)
 const isExporting = ref(false)
 const exportProgress = ref(0)
-const exportForm = ref({
-  format: 'CSV (.csv)',
-  range: 'today'
-})
+const exportForm = ref({ range: 'today' })
 
 function jakartaDate(daysAgo) {
   const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000)

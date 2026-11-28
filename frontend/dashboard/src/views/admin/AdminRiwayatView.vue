@@ -17,7 +17,7 @@
         <!-- Status Filter Pills -->
         <div class="hidden md:flex items-center gap-1 p-1 bg-surface-container-low rounded-full border border-surface-container-high/60">
           <button
-            v-for="st in ['Semua', 'Lunas', 'Kedaluwarsa', 'Dibatalkan']"
+            v-for="st in ['Semua', 'Lunas', 'Proses', 'Kedaluwarsa', 'Dibatalkan']"
             :key="st"
             @click="handleStatusChange(st)"
             class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors"
@@ -26,6 +26,15 @@
             {{ st }}
           </button>
         </div>
+
+        <select
+          :value="selectedStatus"
+          @change="handleStatusChange($event.target.value)"
+          aria-label="Filter status pembayaran"
+          class="md:hidden w-full rounded-full bg-surface-container-lowest border border-surface-container-high px-4 py-2.5 text-xs text-on-surface"
+        >
+          <option v-for="st in ['Semua', 'Lunas', 'Proses', 'Kedaluwarsa', 'Dibatalkan']" :key="st" :value="st">{{ st }}</option>
+        </select>
       </div>
 
       <button
@@ -48,7 +57,7 @@
               <th class="py-3.5 px-6">Paket Preset</th>
               <th class="py-3.5 px-6">Waktu Transaksi</th>
               <th class="py-3.5 px-6">Pembayaran</th>
-              <th class="py-3.5 px-6">Total Biaya</th>
+              <th class="py-3.5 px-6 text-right">Total Biaya</th>
               <th class="py-3.5 px-6">Status Bayar</th>
               <th class="py-3.5 px-6">Cetak DNP</th>
               <th class="py-3.5 px-6 text-right">Aksi</th>
@@ -58,32 +67,19 @@
             <tr
               v-for="item in sessions"
               :key="item.id"
-              class="hover:bg-surface-container-low/50 transition-colors cursor-pointer group"
+              tabindex="0"
+              class="hover:bg-surface-container-low/50 focus-visible:bg-surface-container-low/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary transition-colors cursor-pointer group"
               @click="openDetail(item)"
+              @keydown.enter="openDetail(item)"
             >
               <td class="py-4 px-6 font-bold text-primary">{{ item.id }}</td>
               <td class="py-4 px-6 font-semibold text-primary">{{ item.customer }}</td>
               <td class="py-4 px-6 text-on-surface-variant">{{ item.preset }}</td>
-              <td class="py-4 px-6 text-on-surface-variant">{{ item.timestamp }}</td>
+              <td class="py-4 px-6 text-on-surface-variant whitespace-nowrap" :title="item.timestamp">{{ item.timestamp }}</td>
               <td class="py-4 px-6 text-on-surface-variant font-medium">{{ item.paymentMethod }}</td>
-              <td class="py-4 px-6 font-bold text-primary">{{ formatRupiah(item.amount) }}</td>
+              <td class="py-4 px-6 text-right font-bold text-primary tabular-nums">{{ formatRupiah(item.amount) }}</td>
               <td class="py-4 px-6">
-                <div class="flex items-center gap-2">
-                  <span
-                    class="px-3 py-1 rounded-full text-[11px] font-bold"
-                    :class="item.status === 'Lunas' ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
-                  >
-                    {{ item.status }}
-                  </span>
-                  <button
-                    v-if="item.invoiceId && item.paymentStatus !== 'PAID'"
-                    @click.stop="markPaid(item)"
-                    :disabled="isMarkingPaid"
-                    class="px-2 py-1 rounded-full bg-warning-container hover:bg-warning-container text-on-warning-container text-[11px] font-semibold transition-colors disabled:opacity-50"
-                  >
-                    Tandai Lunas
-                  </button>
-                </div>
+                <Badge :variant="statusVariant(item.status)" size="sm" dot>{{ item.status }}</Badge>
               </td>
               <td class="py-4 px-6 text-on-surface-variant">{{ item.printStatus }}</td>
               <td class="py-4 px-6 text-right">
@@ -136,6 +132,7 @@
       v-if="selectedSession"
       class="fixed inset-0 z-50 flex justify-end bg-primary/30 backdrop-blur-xs transition-opacity"
       @click.self="selectedSession = null"
+      @keydown.esc.window="selectedSession = null"
     >
       <div class="w-full max-w-md bg-surface-container-lowest h-full shadow-soft-xl flex flex-col justify-between border-l border-surface-container-high/80 overflow-y-auto animate-in slide-in-from-right duration-300">
         <!-- Drawer Header -->
@@ -231,6 +228,15 @@
             <span>{{ isCancelling ? 'Membatalkan...' : 'Batalkan Sesi' }}</span>
           </button>
 
+          <button
+            v-if="selectedSession.invoiceId && selectedSession.paymentStatus !== 'PAID'"
+            @click="markPaid(selectedSession)"
+            :disabled="isMarkingPaid"
+            class="w-full py-2.5 rounded-full bg-warning-container text-on-warning-container text-xs font-semibold transition-colors disabled:opacity-50"
+          >
+            {{ isMarkingPaid ? 'Menandai...' : 'Tandai Invoice Lunas' }}
+          </button>
+
           <a
             v-if="shareLink"
             :href="shareLink"
@@ -244,7 +250,9 @@
 
           <button
             @click="copyShareLink"
-            class="w-full py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-primary transition-colors"
+            :disabled="!shareLink"
+            :title="!shareLink ? 'Tautan belum tersedia untuk sesi ini' : 'Salin tautan unduh foto'"
+            class="w-full py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Salin Tautan Unduh Foto
           </button>
@@ -257,6 +265,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
+import Badge from '@/components/ui/Badge.vue'
 import { useRiwayat } from '@/composables/useRiwayat'
 import { formatRupiah, showToast } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
@@ -286,6 +295,10 @@ function isTerminalStatus(status) {
   return ['DONE', 'COMPLETED', 'PAID', 'EXPIRED', 'CANCELLED'].includes(status)
 }
 
+function statusVariant(status) {
+  return { Lunas: 'success', Proses: 'warning', Kedaluwarsa: 'neutral', Dibatalkan: 'error' }[status] || 'neutral'
+}
+
 async function cancelSelectedSession() {
   if (!selectedSession.value) return
 
@@ -301,6 +314,7 @@ async function cancelSelectedSession() {
 }
 
 async function markPaid(item) {
+  if (!window.confirm(`Tandai invoice sesi ${item.id} sebagai lunas?`)) return
   try {
     await markInvoicePaid(item)
     showToast(`Invoice sesi ${item.id} berhasil ditandai lunas.`, 'success')
