@@ -160,7 +160,7 @@
             aria-label="Putar stiker"
             class="absolute top-1 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-secondary text-on-primary text-[15px] flex items-center justify-center shadow-soft-sm pointer-events-auto touch-none"
             @pointerdown.stop="beginTransform('rotate', selectedOverlay, $event)"
-          >⟳</button>
+          ><span class="material-symbols-outlined" aria-hidden="true">sync</span></button>
           <button
             type="button"
             aria-label="Ubah ukuran stiker"

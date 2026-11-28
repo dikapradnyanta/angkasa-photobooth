@@ -3,13 +3,13 @@
 
     <!-- Top Action Bar -->
     <div class="flex items-center justify-between gap-3 mb-6 pb-2">
-      <span class="text-xs text-on-surface-variant">
+      <span class="text-xs text-on-surface-variant tabular-nums">
         {{ isRefreshing ? 'Menyinkronkan data...' : loadedAtLabel ? `Diperbarui ${loadedAtLabel}` : '' }}
       </span>
       <!-- Export Report Button -->
       <button
         @click="showExportModal = true"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-primary text-xs font-bold transition-colors shadow-soft-sm hover:scale-[1.01]"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-primary text-xs font-bold transition-colors shadow-soft-sm hover:scale-[1.01] whitespace-nowrap"
       >
         <span class="material-symbols-outlined text-[18px]">download</span>
         <span>Unduh Laporan Sesi</span>
@@ -51,7 +51,7 @@
       <div class="flex items-center justify-center gap-3">
         <button
           @click="reload"
-          class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm flex items-center gap-1.5"
+          class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm flex items-center gap-1.5 whitespace-nowrap"
         >
           <span class="material-symbols-outlined text-[16px]">refresh</span>
           <span>Coba Muat Ulang</span>
@@ -71,7 +71,7 @@
       <button
         type="button"
         @click="openBooth({ newTab: true })"
-        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm"
+        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm whitespace-nowrap"
       >
         <span class="material-symbols-outlined text-[16px]">open_in_new</span>
         <span>Mulai Sesi Pertama di Kiosk</span>
@@ -92,11 +92,11 @@
               <span class="material-symbols-outlined text-[20px]">payments</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ todayRevenueFmt }}</div>
+          <div class="text-2xl font-bold text-primary tabular-nums">{{ todayRevenueFmt }}</div>
           <div class="mt-2 flex items-center gap-1.5 text-[11px] font-semibold"
             :class="yesterdayDeltaPct >= 0 ? 'text-success' : 'text-error'">
             <span class="material-symbols-outlined text-[16px]">{{ yesterdayDeltaPct >= 0 ? 'trending_up' : 'trending_down' }}</span>
-            <span>{{ yesterdayDeltaPct >= 0 ? '+' : '' }}{{ yesterdayDeltaPct }}% dibanding kemarin</span>
+            <span class="tabular-nums">{{ yesterdayDeltaPct >= 0 ? '+' : '' }}{{ yesterdayDeltaPct }}% dibanding kemarin</span>
           </div>
         </div>
 
@@ -108,10 +108,10 @@
               <span class="material-symbols-outlined text-[20px]">photo_camera</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ todaySessions }} Sesi</div>
+          <div class="text-2xl font-bold text-primary tabular-nums">{{ todaySessions }} Sesi</div>
           <div class="mt-2 flex items-center gap-1.5 text-[11px] text-success font-semibold">
             <span class="material-symbols-outlined text-[16px]">check_circle</span>
-            <span>{{ completionRate }}% sesi selesai</span>
+            <span class="tabular-nums">{{ completionRate }}% sesi selesai</span>
           </div>
         </div>
 
@@ -123,10 +123,10 @@
               <span class="material-symbols-outlined text-[20px]">timer</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ peakHour }} WIB</div>
+          <div class="text-2xl font-bold text-primary tabular-nums">{{ peakHour }} WIB</div>
           <div class="mt-2 flex items-center gap-1.5 text-xs text-on-surface-variant">
             <span class="material-symbols-outlined text-[16px]">speed</span>
-            <span>{{ peakSessions }} sesi pada jam puncak</span>
+            <span class="tabular-nums">{{ peakSessions }} sesi pada jam puncak</span>
           </div>
         </div>
 
@@ -138,15 +138,15 @@
               <span class="material-symbols-outlined text-[20px]">print</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">
+          <div class="text-2xl font-bold text-primary tabular-nums">
             <template v-if="boothState === 'normal' && kioskStatus">
               {{ kioskStatus.printer.paperRemaining }} / {{ kioskStatus.printer.totalCapacity }}
             </template>
-            <template v-else>{{ boothState === 'error' ? '—' : '...' }}</template>
+            <template v-else>{{ boothState === 'error' ? '-' : '...' }}</template>
           </div>
           <div class="mt-2 flex items-center gap-1.5 text-[11px] text-on-warning-container font-semibold">
             <span class="w-2 h-2 rounded-full bg-warning"></span>
-            <span v-if="boothState === 'normal' && kioskStatus">{{ kioskStatus.printer.paperPercentage }}% kapasitas tersisa</span>
+            <span v-if="boothState === 'normal' && kioskStatus" class="tabular-nums">{{ kioskStatus.printer.paperPercentage }}% kapasitas tersisa</span>
             <span v-else>{{ boothState === 'error' ? boothError : 'Memuat status printer...' }}</span>
           </div>
         </div>
@@ -186,7 +186,7 @@
                 class="flex-1 flex flex-col items-center gap-2 group cursor-pointer"
               >
                 <div class="relative w-full flex justify-center">
-                  <span class="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-primary-container text-on-primary text-[11px] font-bold px-2 py-0.5 rounded-md shadow-xs pointer-events-none whitespace-nowrap z-10">
+                  <span class="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-primary-container text-on-primary text-[11px] font-bold px-2 py-0.5 rounded-md shadow-xs pointer-events-none whitespace-nowrap tabular-nums z-10">
                     {{ bar.value }} sesi
                   </span>
                   <div
@@ -195,13 +195,13 @@
                     :class="idx === visibleChartData.length - 1 ? 'bg-secondary' : 'bg-secondary-fixed'"
                   ></div>
                 </div>
-                <span class="text-[11px] font-semibold text-on-surface-variant whitespace-nowrap">{{ bar.label }}</span>
+                <span class="text-[11px] font-semibold text-on-surface-variant whitespace-nowrap tabular-nums">{{ bar.label }}</span>
               </div>
             </div>
           </div>
 
           <div class="mt-4 flex items-center justify-between text-xs text-on-surface-variant">
-            <span>Puncak kepadatan: {{ peakHour }} WIB</span>
+            <span class="tabular-nums">Puncak kepadatan: {{ peakHour }} WIB</span>
             <span class="flex items-center gap-2">
               <span class="w-3 h-3 rounded-full bg-secondary inline-block"></span> Periode berjalan
             </span>
@@ -231,7 +231,7 @@
               <p class="text-xs text-on-surface-variant mb-3">{{ boothError }}</p>
               <button
                 @click="loadBoothStatus"
-                class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold"
+                class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold whitespace-nowrap"
               >
                 Coba Muat Ulang
               </button>
@@ -256,7 +256,7 @@
                   </div>
                   <div>
                     <h4 class="text-xs font-bold text-primary">{{ kioskStatus.camera.name }}</h4>
-                    <p class="text-[11px] text-on-surface-variant">{{ kioskStatus.camera.resolution }} • {{ kioskStatus.camera.fps }} FPS</p>
+                    <p class="text-[11px] text-on-surface-variant tabular-nums">{{ kioskStatus.camera.resolution }} • {{ kioskStatus.camera.fps }} FPS</p>
                   </div>
                 </div>
                 <span 
@@ -286,7 +286,7 @@
                   </div>
                   <div>
                     <h4 class="text-xs font-bold text-primary">{{ kioskStatus.printer.name }}</h4>
-                    <p class="text-[11px] text-on-surface-variant">Sisa Kertas: {{ kioskStatus.printer.paperRemaining }} lembar</p>
+                    <p class="text-[11px] text-on-surface-variant tabular-nums">Sisa Kertas: {{ kioskStatus.printer.paperRemaining }} lembar</p>
                   </div>
                 </div>
                 <span 
@@ -302,7 +302,7 @@
 
           <router-link
             to="/admin/pengaturan"
-            class="w-full mt-6 py-2.5 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-semibold text-center border border-surface-container-high/60 transition-colors shadow-xs block"
+            class="w-full mt-6 py-2.5 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-semibold text-center border border-surface-container-high/60 transition-colors shadow-xs block whitespace-nowrap"
           >
             Konfigurasi Perangkat
           </router-link>
@@ -331,14 +331,14 @@
               >
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center gap-2">
-                    <span class="w-5 h-5 rounded-full flex items-center justify-center font-bold text-[11px]"
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center font-bold text-[11px] tabular-nums"
                       :class="idx === 0 ? 'bg-warning text-on-primary' : 'bg-surface-container text-on-surface-variant'"
                     >
                       #{{ idx + 1 }}
                     </span>
                     <span class="text-xs font-bold text-primary">{{ item.name }}</span>
                   </div>
-                  <span class="text-xs font-bold text-secondary">{{ item.percentage }}%</span>
+                  <span class="text-xs font-bold text-secondary tabular-nums">{{ item.percentage }}%</span>
                 </div>
                 <!-- Progress bar -->
                 <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
@@ -348,8 +348,8 @@
                   ></div>
                 </div>
                 <div class="flex justify-between items-center mt-2 text-[11px] text-on-surface-variant">
-                  <span>{{ item.count }} kali dicetak</span>
-                  <span class="font-bold text-primary">{{ formatRupiah(item.revenue) }}</span>
+                  <span class="tabular-nums">{{ item.count }} kali dicetak</span>
+                  <span class="font-bold text-primary tabular-nums">{{ formatRupiah(item.revenue) }}</span>
                 </div>
               </div>
             </div>
@@ -393,10 +393,10 @@
               </thead>
               <tbody class="divide-y divide-surface-container-high/40">
                 <tr v-for="item in sessions.slice(0, 5)" :key="item.id" class="group hover:bg-surface-container-low/50 transition-colors">
-                  <td class="py-3 px-3 font-bold text-primary">{{ item.id }}</td>
+                  <td class="py-3 px-3 font-bold text-primary tabular-nums">{{ item.id }}</td>
                   <td class="py-3 px-3 font-semibold text-primary">{{ item.customer }}</td>
                   <td class="py-3 px-3 text-on-surface-variant">{{ item.preset }}</td>
-                  <td class="py-3 px-3 font-bold text-primary">
+                  <td class="py-3 px-3 font-bold text-primary tabular-nums">
                     <span :class="item.originalPrice ? 'text-success' : ''">{{ formatRupiah(item.amount) }}</span>
                     <span v-if="item.originalPrice" class="block text-[11px] text-on-surface-variant line-through font-normal">
                       {{ formatRupiah(item.originalPrice) }}
@@ -480,7 +480,7 @@
           <div v-if="isExporting" class="pt-2">
             <div class="flex justify-between text-[11px] font-semibold text-primary mb-1">
               <span>Menyusun file laporan...</span>
-              <span>{{ exportProgress }}%</span>
+              <span class="tabular-nums">{{ exportProgress }}%</span>
             </div>
             <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
               <div
@@ -522,7 +522,7 @@
             </div>
             <div>
               <h3 class="text-sm font-bold text-primary">Override Harga Sesi</h3>
-              <p class="text-[11px] text-on-surface-variant">Sesi #{{ selectedSessionForOverride?.id }}</p>
+              <p class="text-[11px] text-on-surface-variant tabular-nums">Sesi #{{ selectedSessionForOverride?.id }}</p>
             </div>
           </div>
           <button @click="showPriceOverrideModal = false" class="text-on-surface-variant hover:text-primary">
@@ -538,7 +538,7 @@
             </div>
             <div class="text-right">
               <span class="text-[11px] text-on-surface-variant block font-bold">Harga Saat Ini</span>
-              <span class="text-sm font-bold text-primary">{{ formatRupiah(selectedSessionForOverride?.amount || 0) }}</span>
+              <span class="text-sm font-bold text-primary tabular-nums">{{ formatRupiah(selectedSessionForOverride?.amount || 0) }}</span>
             </div>
           </div>
 
@@ -549,7 +549,7 @@
               type="number"
               min="0"
               step="5000"
-              class="w-full p-3 rounded-2xl bg-surface border border-surface-container-high text-sm font-bold text-primary outline-none focus:border-secondary"
+              class="w-full p-3 rounded-2xl bg-surface border border-surface-container-high text-sm font-bold text-primary outline-none focus:border-secondary tabular-nums"
             />
           </div>
 
@@ -580,7 +580,7 @@
           <button
             @click="confirmPriceOverride"
             :disabled="isSavingPrice"
-            class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95 disabled:opacity-50"
+            class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95 disabled:opacity-50 whitespace-nowrap"
           >
             {{ isSavingPrice ? 'Menyimpan...' : 'Terapkan Perubahan' }}
           </button>

@@ -339,6 +339,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BoothErrorResponse'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: 'Akses ke kiosk lain tidak diizinkan.'
         '304':
           description: Data belum berubah sesuai `If-None-Match`; respons tanpa body
 
@@ -835,6 +839,243 @@ paths:
         '200':
           description: Daftar invoice berhasil diambil
 
+  /api/admin/payments/charge:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Buat Tagihan via Midtrans (Admin)
+      description: 403 berasal dari `canAccessKiosk` di PaymentController, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Tagihan berhasil dibuat
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/ChargeConflictError'
+        '422':
+          $ref: '#/components/responses/ChargeInvalidStateError'
+
+  /api/admin/payments/{id}:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    get:
+      tags:
+        - Invoices
+      summary: Detail Pembayaran (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detail pembayaran berhasil diambil
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/admin/payments/{id}/cancel:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Batalkan Pembayaran Pending (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pembayaran berhasil dibatalkan
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '422':
+          $ref: '#/components/responses/CannotCancelPaymentError'
+
+  /api/admin/payments/{id}/status:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    get:
+      tags:
+        - Invoices
+      summary: Cek Status Pembayaran ke Midtrans (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Status pembayaran berhasil diambil
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/admin/invoices/{id}:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    get:
+      tags:
+        - Invoices
+      summary: Detail Invoice (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detail invoice berhasil diambil
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/admin/invoices/by-session/{sessionId}:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    get:
+      tags:
+        - Invoices
+      summary: Invoice untuk Satu Sesi (Admin)
+      description: 403 berasal dari `canAccessKiosk` di InvoiceController, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice sesi berhasil diambil
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/admin/invoices/{id}/mark-paid:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Tandai Invoice sebagai PAID (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice berhasil ditandai sebagai PAID
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/CannotUpdateInvoiceError'
+        '422':
+          $ref: '#/components/responses/CannotUpdateInvoiceStateError'
+
+  /api/admin/invoices/{id}/refund:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Refund Invoice (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice berhasil di-refund
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/AlreadyRefundedError'
+        '422':
+          $ref: '#/components/responses/CannotRefundInvoiceError'
+
+  /api/admin/invoices/{id}/cancel:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Batalkan Invoice Pending (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice berhasil dibatalkan
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/CannotCancelInvoiceError'
+        '422':
+          $ref: '#/components/responses/CannotCancelInvoiceStateError'
+
 components:
   securitySchemes:
     BearerAuth:
@@ -872,6 +1113,144 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ValidationErrorResponse'
+
+    ForbiddenError:
+      description: Akses ke kiosk lain ditolak, baik oleh middleware `kiosk.scope` maupun pemeriksaan `canAccessKiosk` di controller admin
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: FORBIDDEN
+              message: 'Akses ke kiosk lain tidak diizinkan.'
+
+    CannotCancelInvoiceError:
+      description: Invoice tidak bisa dibatalkan karena statusnya berubah saat transisi dijaga
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: CANNOT_CANCEL
+              message: "Invoice tidak bisa dibatalkan karena statusnya sudah berubah menjadi 'PAID'."
+
+    CannotUpdateInvoiceError:
+      description: Invoice tidak bisa ditandai sebagai PAID (sudah PAID, atau status berubah saat transisi dijaga)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          examples:
+            AlreadyPaid:
+              value:
+                error:
+                  code: ALREADY_PAID
+                  message: 'Invoice sudah berstatus PAID.'
+            StateChanged:
+              value:
+                error:
+                  code: CANNOT_UPDATE
+                  message: "Invoice tidak bisa ditandai sebagai PAID karena statusnya sudah berubah menjadi 'PAID'."
+
+    CannotUpdateInvoiceStateError:
+      description: Invoice berstatus bukan PENDING tidak bisa ditandai sebagai PAID
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: CANNOT_UPDATE
+              message: "Invoice dengan status 'FAILED' tidak bisa ditandai sebagai PAID."
+
+    CannotCancelInvoiceStateError:
+      description: Invoice berstatus bukan PENDING tidak bisa dibatalkan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: CANNOT_CANCEL
+              message: "Invoice dengan status 'PAID' tidak bisa dibatalkan."
+
+    CannotCancelPaymentError:
+      description: Pembayaran berstatus bukan PENDING tidak bisa dibatalkan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: CANNOT_CANCEL
+              message: "Pembayaran dengan status 'PAID' tidak bisa dibatalkan."
+
+    ChargeConflictError:
+      description: Sesi sudah punya tagihan aktif atau sudah dibayar
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          examples:
+            PaymentAlreadyExists:
+              value:
+                error:
+                  code: PAYMENT_ALREADY_EXISTS
+                  message: 'Sudah ada tagihan pembayaran yang masih aktif untuk sesi ini.'
+            AlreadyPaid:
+              value:
+                error:
+                  code: ALREADY_PAID
+                  message: 'Sesi ini sudah dibayar.'
+
+    ChargeInvalidStateError:
+      description: Sesi sudah berakhir atau nominal sesi tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          examples:
+            SessionEnded:
+              value:
+                error:
+                  code: SESSION_ENDED
+                  message: 'Sesi sudah berakhir, tidak bisa membuat tagihan baru.'
+            InvalidAmount:
+              value:
+                error:
+                  code: INVALID_AMOUNT
+                  message: 'Nominal sesi tidak valid (harus > 0).'
+
+    AlreadyRefundedError:
+      description: Invoice sudah di-refund
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: ALREADY_REFUNDED
+              message: 'Invoice sudah di-refund.'
+
+    CannotRefundInvoiceError:
+      description: Invoice tidak bisa di-refund (belum PAID, atau refund gagal diproses)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          examples:
+            NotPaid:
+              value:
+                error:
+                  code: CANNOT_REFUND
+                  message: "Invoice dengan status 'PENDING' tidak bisa di-refund."
+            ProcessingFailed:
+              value:
+                error:
+                  code: CANNOT_REFUND
+                  message: 'Refund gagal diproses.'
 
   schemas:
     ErrorResponse:
@@ -917,7 +1296,7 @@ components:
           properties:
             code:
               type: string
-              enum: [FORBIDDEN, KIOSK_NOT_FOUND]
+              enum: [FORBIDDEN, KIOSK_NOT_FOUND, CANNOT_CANCEL, CANNOT_UPDATE, CANNOT_REFUND, ALREADY_REFUNDED, PAYMENT_ALREADY_EXISTS, ALREADY_PAID, SESSION_ENDED, INVALID_AMOUNT]
               example: KIOSK_NOT_FOUND
             message:
               type: string

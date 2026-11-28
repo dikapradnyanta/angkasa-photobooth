@@ -9,7 +9,7 @@
         <div class="absolute inset-0 rounded-full bg-secondary-fixed/50"></div>
         
         <!-- Custom Vector Illustration: Broken Photostrip with Cat Ghost -->
-        <svg class="w-32 h-32 relative z-10 drop-shadow-md" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg class="w-32 h-32 relative z-10 drop-shadow-md" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <!-- Film Strip Card tilted -->
           <rect x="22" y="16" width="46" height="88" rx="8" fill="#15102f" stroke="#e2dfff" stroke-width="2.5" transform="rotate(-6 22 16)"/>
           <rect x="28" y="24" width="34" height="22" rx="4" fill="#2a2545" transform="rotate(-6 28 24)"/>
@@ -57,7 +57,7 @@
             v-model="manualCode"
             type="text"
             placeholder="cth: ANGKASA-ABC123"
-            class="w-full pl-10 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs font-bold text-primary placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors text-center"
+            class="w-full pl-10 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs font-bold text-primary placeholder:text-outline focus:border-secondary focus:ring-2 focus:ring-secondary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary transition-colors text-center"
           />
         </div>
 

@@ -30,7 +30,7 @@
           Angkasa<br/><span class="font-bold text-secondary">Photobooth</span>
         </h1>
         <p class="text-xs text-on-surface-variant mb-6 leading-relaxed">
-          Kreasikan fotomu dengan stiker kartun lucu & gaya cetak 4R simetris ✨
+          Kreasikan fotomu dengan stiker kartun lucu & gaya cetak 4R simetris
         </p>
 
         <!-- Session Card -->
@@ -78,7 +78,7 @@
               <span class="material-symbols-outlined text-[16px]">photo_prints</span>
             </div>
             <div>
-              <span class="text-xs font-bold text-primary block leading-none">Layout Cetak 4R</span>
+              <h2 class="text-xs font-bold text-primary block leading-none">Layout Cetak 4R</h2>
               <span class="text-[11px] text-on-surface-variant">2 Strip Simetris</span>
             </div>
           </div>
@@ -89,7 +89,7 @@
             class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors flex items-center gap-1"
             :class="showCropGuide ? 'bg-secondary-fixed text-primary border-secondary/30' : 'bg-surface-container text-on-surface-variant border-surface-container-high'"
           >
-            <span class="text-xs">✂</span>
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_cut</span>
             <span>Garis Potong</span>
           </button>
         </div>
@@ -118,7 +118,10 @@
                 <span class="material-symbols-outlined text-[16px]">title</span>
                 <span>Ketuk area kanvas di bawah untuk menempel teks!</span>
               </div>
-              <button @click="clearPendingDecoration" class="underline text-[11px] opacity-80 hover:opacity-100">Batal</button>
+              <button @click="clearPendingDecoration" class="relative underline text-[11px] opacity-80 hover:opacity-100">
+                Batal
+                <span class="absolute -inset-x-3 -inset-y-4" aria-hidden="true"></span>
+              </button>
             </div>
 
             <!-- Ghost stiker saat ditarik dari panel -->
@@ -145,27 +148,29 @@
             </div>
 
             <!-- Single Source of Truth 4R Canvas: mengikuti layout frame aktif -->
-            <Print4RCanvas
-              :photos="photos"
-              :frame-color="selectedFrame"
-              :filter-css="selectedFilter"
-              :decor-elements="decorElements"
-              :strip-text="stripText"
-              :layout="frameLayout"
-              :frame-geometry="frameGeometry"
-              :display-width="310"
-              :show-crop-guide="showCropGuide"
-              :is-interactive="true"
-              :is-place-mode="Boolean(selectedTextToPlace)"
-              :selected-element-id="selectedElementId"
-              @canvas-click="handleCanvasClick"
-              @select-element="selectedElementId = $event"
-              @update-element="handleUpdateElement"
-              @remove-sticker="removeDecorElement"
-            />
+            <div class="w-full overflow-x-auto">
+              <Print4RCanvas
+                :photos="photos"
+                :frame-color="selectedFrame"
+                :filter-css="selectedFilter"
+                :decor-elements="decorElements"
+                :strip-text="stripText"
+                :layout="frameLayout"
+                :frame-geometry="frameGeometry"
+                :display-width="310"
+                :show-crop-guide="showCropGuide"
+                :is-interactive="true"
+                :is-place-mode="Boolean(selectedTextToPlace)"
+                :selected-element-id="selectedElementId"
+                @canvas-click="handleCanvasClick"
+                @select-element="selectedElementId = $event"
+                @update-element="handleUpdateElement"
+                @remove-sticker="removeDecorElement"
+              />
+            </div>
 
             <p class="text-[11px] text-on-surface-variant text-center my-2">
-              👆 Tarik stiker ke kanvas (atau ketuk untuk menempatkan di tengah). Pilih stiker untuk memindah, mengubah ukuran, memutar, atau menghapus.
+              Tarik stiker ke kanvas (atau ketuk untuk menempatkan di tengah). Pilih stiker untuk memindah, mengubah ukuran, memutar, atau menghapus.
             </p>
 
             <!-- ====== TAB 1: STIKER (MAKSIMAL 3 KATEGORI CUSTOM NON-EMOJI) ====== -->
@@ -203,7 +208,15 @@
                     @pointerup="finishStickerDrag($event)"
                     @pointercancel="stickerDrag = null"
                   >
-                    <img :src="stk.src" class="w-full h-full object-contain pointer-events-none drop-shadow-xs" />
+                    <img
+                      :src="stk.src"
+                      :alt="stk.name"
+                      width="64"
+                      height="64"
+                      loading="lazy"
+                      decoding="async"
+                      class="w-full h-full object-contain pointer-events-none drop-shadow-xs"
+                    />
                   </button>
                 </div>
                 <p v-if="!currentCategoryObj?.stickers?.length" class="text-[11px] text-center text-on-surface-variant py-4">
@@ -217,7 +230,10 @@
                   <span class="text-[11px] font-bold text-on-surface-variant">
                     Stiker Terpasang ({{ placedStickersList.length }})
                   </span>
-                  <button @click="clearAllStickers" class="text-[11px] text-error font-bold hover:underline">Hapus Semua</button>
+                  <button @click="clearAllStickers" class="relative text-[11px] text-error font-bold hover:underline">
+                    Hapus Semua
+                    <span class="absolute -inset-x-3 -inset-y-4" aria-hidden="true"></span>
+                  </button>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <div
@@ -225,8 +241,15 @@
                     :key="stk.id"
                     class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-surface-container border border-surface-container-high"
                   >
-                    <img :src="stk.src" class="w-5 h-5 object-contain" />
-                    <button @click="removeDecorElement(stk.id)" class="text-error font-bold text-xs ml-1 hover:scale-110">×</button>
+                    <img :src="stk.src" alt="" width="20" height="20" class="w-5 h-5 object-contain" />
+                    <button
+                      @click="removeDecorElement(stk.id)"
+                      aria-label="Hapus stiker"
+                      class="relative text-error font-bold text-xs ml-1 hover:scale-110"
+                    >
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                      <span class="absolute -inset-4" aria-hidden="true"></span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -236,15 +259,16 @@
             <div v-if="activeTab === 'teks'" class="space-y-3">
               <!-- Caption Bawah Strip 4R -->
               <div class="glass-card p-3.5 space-y-2">
-                <h4 class="text-xs font-bold text-primary flex items-center gap-1.5">
+                <h3 class="text-xs font-bold text-primary flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-[16px] text-secondary">label</span>
-                  <span>Teks Footer Strip</span>
-                </h4>
+                  <label for="strip-text">Teks Footer Strip</label>
+                </h3>
                 <input
+                  id="strip-text"
                   v-model="stripText"
                   type="text"
                   maxlength="26"
-                  placeholder="cth: ANGKASA Y2K MEMORIES ✨"
+                  placeholder="cth: ANGKASA Y2K MEMORIES"
                   class="input-field"
                 />
               </div>
@@ -252,10 +276,10 @@
               <!-- Teks di Atas Foto dengan CapCut Presets -->
               <div class="glass-card p-3.5 space-y-3">
                 <div class="flex items-center justify-between">
-                  <h4 class="text-xs font-bold text-primary flex items-center gap-1.5">
+                  <h3 class="text-xs font-bold text-primary flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-[16px] text-secondary">title</span>
                     <span>Teks di Atas Foto</span>
-                  </h4>
+                  </h3>
                   <span class="text-[11px] text-on-surface-variant font-medium">Gaya CapCut</span>
                 </div>
 
@@ -312,7 +336,16 @@
                     class="w-full aspect-video rounded-xl overflow-hidden border-2 transition-colors"
                     :class="selectedFilter === f.value ? 'border-secondary scale-105 ring-2 ring-secondary/40' : 'border-surface-container-high'"
                   >
-                    <img :src="photos[0]" class="w-full h-full object-cover" :style="{ filter: f.value }" />
+                    <img
+                      :src="photos[0]"
+                      alt=""
+                      width="640"
+                      height="480"
+                      loading="lazy"
+                      decoding="async"
+                      class="w-full h-full object-cover"
+                      :style="{ filter: f.value }"
+                    />
                   </div>
                   <span class="text-[11px] font-semibold text-on-surface-variant">{{ f.name }}</span>
                 </button>
@@ -345,17 +378,19 @@
         </div>
 
         <!-- Canvas 4R Full Ready -->
-        <Print4RCanvas
-          :photos="photos"
-          :frame-color="selectedFrame"
-          :filter-css="selectedFilter"
-          :decor-elements="decorElements"
-          :strip-text="stripText"
-          :layout="frameLayout"
-          :frame-geometry="frameGeometry"
-          :display-width="320"
-          :show-crop-guide="true"
-        />
+        <div class="w-full overflow-x-auto">
+          <Print4RCanvas
+            :photos="photos"
+            :frame-color="selectedFrame"
+            :filter-css="selectedFilter"
+            :decor-elements="decorElements"
+            :strip-text="stripText"
+            :layout="frameLayout"
+            :frame-geometry="frameGeometry"
+            :display-width="320"
+            :show-crop-guide="true"
+          />
+        </div>
 
         <div class="glass-card p-4 space-y-2 text-xs">
           <div class="flex justify-between">
@@ -401,7 +436,10 @@
               {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'Kode QRIS' }}
             </span>
             <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
-            <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">Salin Kode QRIS</button>
+            <button @click="copyQrisPayload" class="relative mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">
+              Salin Kode QRIS
+              <span class="absolute -inset-x-1 -inset-y-2" aria-hidden="true"></span>
+            </button>
           </div>
           <div class="text-lg font-bold text-primary">
             {{ paymentData?.formatted_amount || formatRupiah(paymentData?.amount_idr || 0) }}
@@ -962,13 +1000,13 @@ onUnmounted(() => {
   z-index: 0;
 }
 .blob-1 {
+  @apply bg-secondary-container/35;
   width: 280px; height: 280px;
-  background: rgba(171, 167, 255, 0.35);
   top: -80px; left: -80px;
 }
 .blob-2 {
+  @apply bg-primary-fixed/45;
   width: 240px; height: 240px;
-  background: rgba(230, 222, 255, 0.45);
   bottom: 60px; right: -60px;
 }
 
@@ -983,8 +1021,7 @@ onUnmounted(() => {
 }
 
 .glass-card {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  @apply bg-white border border-black/[0.08];
   border-radius: 20px;
   width: 100%;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
@@ -994,9 +1031,8 @@ onUnmounted(() => {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   padding: 13px 20px;
   border-radius: 9999px;
+  @apply text-white bg-primary-container;
   font-weight: 700; font-size: 13px;
-  color: #ffffff;
-  background: #2a2545;
   border: none; cursor: pointer;
   transition: all 0.15s;
   box-shadow: 0 4px 15px rgba(42, 37, 69, 0.25);
@@ -1008,10 +1044,8 @@ onUnmounted(() => {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   padding: 12px 20px;
   border-radius: 9999px;
+  @apply text-on-surface bg-secondary-fixed border border-black/[0.06];
   font-weight: 600; font-size: 13px;
-  color: #1a1c1d;
-  background: #e3dfff;
-  border: 1px solid rgba(0,0,0,0.06);
   cursor: pointer; transition: all 0.15s;
 }
 
@@ -1019,23 +1053,19 @@ onUnmounted(() => {
   display: flex; align-items: center; gap: 6px;
   padding: 6px 12px;
   border-radius: 9999px;
+  @apply text-on-surface bg-surface-container border border-black/[0.06];
   font-size: 11px; font-weight: 600;
-  color: #1a1c1d;
-  background: #eeeef0;
-  border: 1px solid rgba(0,0,0,0.06);
   cursor: pointer;
 }
 
 .input-field {
-  width: 100%;
+  @apply w-full bg-surface-container-low border border-surface-container-highest text-on-surface;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary;
   padding: 10px 14px;
   border-radius: 14px;
-  background: #f3f3f5;
-  border: 1px solid #e2e2e4;
-  color: #1a1c1d;
   font-size: 12px;
-  outline: none;
+  min-height: 44px;
   transition: border-color 0.2s;
 }
-.input-field:focus { border-color: #5854a6; }
+.input-field:focus { @apply border-secondary; }
 </style>

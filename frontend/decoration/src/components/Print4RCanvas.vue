@@ -48,6 +48,11 @@
         >
           <img
             :src="photos[rect.photoIndex] || ''"
+            width="120"
+            height="180"
+            loading="lazy"
+            decoding="async"
+            alt="Foto hasil photobooth"
             class="w-full h-full pointer-events-none"
             :style="photoImageStyle(rect.slot)"
           />
@@ -57,7 +62,7 @@
           <p class="text-[11px] font-bold truncate px-1" :class="isDarkFrame ? 'text-on-primary/90' : 'text-primary/90'">
             {{ stripText }}
           </p>
-          <div class="mt-0.5 flex items-center justify-between text-[7px] font-bold px-1" :class="isDarkFrame ? 'text-on-primary/40' : 'text-primary/40'">
+          <div class="mt-0.5 flex items-center justify-between text-[7px] font-bold px-1" :class="isDarkFrame ? 'text-on-primary' : 'text-primary'">
             <span>ANGKASA PHOTOBOOTH</span>
             <span>{{ printLayoutLabel }}</span>
           </div>
@@ -79,7 +84,7 @@
               :style="{ aspectRatio: photoSlotAspect(photos.length, geometry), filter: filterCss }"
               @click.stop="strip === 0 ? $emit('photo-click', { photoIdx: idx, event: $event }) : undefined"
             >
-              <img :src="photo" class="w-full h-full object-cover pointer-events-none" />
+              <img :src="photo" width="120" height="180" loading="lazy" decoding="async" alt="Foto hasil photobooth" class="w-full h-full object-cover pointer-events-none" />
             </div>
           </div>
 
@@ -90,7 +95,7 @@
               {{ stripText }}
             </p>
             <div class="mt-1 flex items-center justify-between text-[7px] font-bold px-0.5"
-              :class="isDarkFrame ? 'text-on-primary/40' : 'text-primary/40'"
+              :class="isDarkFrame ? 'text-on-primary' : 'text-primary'"
             >
               <span>ANGKASA PHOTOBOOTH</span>
               <span>{{ printLayoutLabel }}</span>
@@ -122,7 +127,7 @@
         @click.stop
         @dblclick.stop="isInteractive ? $emit('remove-sticker', el.id) : undefined"
       >
-        <img v-if="el.type === 'sticker'" :src="el.src" class="w-full h-full object-contain pointer-events-none drop-shadow-sm" />
+        <img v-if="el.type === 'sticker'" :src="el.src" width="100" height="100" loading="lazy" decoding="async" :alt="el.name || 'Stiker dekorasi'" class="w-full h-full object-contain pointer-events-none drop-shadow-sm" />
         <span v-else class="block whitespace-nowrap" :style="el.style">{{ el.content }}</span>
       </div>
 
@@ -145,7 +150,7 @@
             aria-label="Putar stiker"
             class="absolute top-1 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-secondary text-on-primary text-[15px] flex items-center justify-center shadow-soft-sm pointer-events-auto touch-none"
             @pointerdown.stop="beginTransform('rotate', selectedOverlay, $event)"
-          >⟳</button>
+          ><span class="material-symbols-outlined" aria-hidden="true">sync</span></button>
           <button
             type="button"
             aria-label="Ubah ukuran stiker"

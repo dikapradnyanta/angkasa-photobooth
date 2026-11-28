@@ -109,9 +109,9 @@
           </div>
 
           <!-- VISUAL PREVIEW: 4R DUA STRIP KEMBAR (2 STRIP IDENTIK BERDAMPINGAN) -->
-          <div v-if="activeViewMode === 'twin4r'" class="relative mb-6">
+          <div v-if="activeViewMode === 'twin4r'" class="relative mb-6 overflow-x-auto">
             <div 
-              class="p-4 rounded-2xl border border-rule bg-surface-container-lowest flex gap-3"
+              class="p-4 rounded-2xl border border-rule bg-surface-container-lowest flex gap-3 min-w-max"
               style="box-shadow: 0 16px 45px rgba(21, 16, 47, 0.09);"
             >
               <!-- Strip Kiri -->
@@ -123,14 +123,14 @@
                     class="w-full rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/40 shadow-sm"
                     :style="{ aspectRatio: slotAspect }"
                   >
-                    <img :src="img" :alt="'Pose ' + (idx + 1)" class="w-full h-full object-cover" />
+                    <img :src="img" :alt="photoAlt(img, idx + 1)" class="w-full h-full object-cover" />
                     <span class="absolute top-1 left-1.5 text-[7px] bg-primary/75 text-on-primary px-1 rounded font-bold">0{{ idx + 1 }}</span>
                   </div>
                 </div>
                 <!-- Strip Footer -->
                 <div class="mt-3 text-center">
                   <p class="text-[8px] font-bold text-primary">ANGKASA PHOTOBOOTH</p>
-                  <p class="text-[6px] text-on-surface-variant mt-0.5">{{ formattedDate }} • STRIP A</p>
+                  <p class="text-[6px] text-on-surface-variant mt-0.5">{{ formattedDate }}, STRIP A</p>
                 </div>
               </div>
 
@@ -150,19 +150,19 @@
                     class="w-full rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/40 shadow-sm"
                     :style="{ aspectRatio: slotAspect }"
                   >
-                    <img :src="img" :alt="'Pose ' + (idx + 1)" class="w-full h-full object-cover" />
+                    <img :src="img" :alt="photoAlt(img, idx + 1)" class="w-full h-full object-cover" />
                     <span class="absolute top-1 left-1.5 text-[7px] bg-primary/75 text-on-primary px-1 rounded font-bold">0{{ idx + 1 }}</span>
                   </div>
                 </div>
                 <!-- Strip Footer -->
                 <div class="mt-3 text-center">
                   <p class="text-[8px] font-bold text-primary">ANGKASA PHOTOBOOTH</p>
-                  <p class="text-[6px] text-on-surface-variant mt-0.5">{{ formattedDate }} • STRIP B</p>
+                  <p class="text-[6px] text-on-surface-variant mt-0.5">{{ formattedDate }}, STRIP B</p>
                 </div>
               </div>
             </div>
             <p class="text-center text-[11px] text-on-surface-variant font-medium mt-2">
-              Format Kertas Cetak 4R (4x6") • 2 Strip Identik Siap Potong
+              Format Kertas Cetak 4R (4x6"), 2 Strip Identik Siap Potong
             </p>
           </div>
 
@@ -179,7 +179,7 @@
                   class="w-full rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/50 shadow-sm"
                   :style="{ aspectRatio: slotAspect }"
                 >
-                  <img :src="img" :alt="'Pose ' + (idx + 1)" class="w-full h-full object-cover" />
+                  <img :src="img" :alt="photoAlt(img, idx + 1)" class="w-full h-full object-cover" />
                   <span class="absolute top-1 left-1.5 text-[8px] bg-primary/75 text-on-primary px-1.5 py-0.5 rounded font-bold">0{{ idx + 1 }}</span>
                 </div>
               </div>
@@ -187,7 +187,7 @@
               <!-- Strip Footer Branding -->
               <div class="mt-4 text-center">
                 <p class="text-[11px] font-bold text-primary">ANGKASA PHOTOBOOTH</p>
-                <p class="text-[8px] text-on-surface-variant mt-0.5">{{ formattedDate }} • BOOTH #01</p>
+                <p class="text-[8px] text-on-surface-variant mt-0.5">{{ formattedDate }}, BOOTH #01</p>
               </div>
             </div>
             <p class="text-center text-[11px] text-on-surface-variant font-medium mt-2">
@@ -234,7 +234,7 @@
               :style="{ aspectRatio: slotAspect }"
               @click="downloadSinglePhoto(photo, index)"
             >
-              <img :src="photo" class="w-full h-full object-cover transition-transform duration-300" />
+              <img :src="photo" :alt="photoAlt(photo, index + 1)" width="600" height="400" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-300" />
               
               <!-- Badge nomor pose -->
               <div class="absolute top-1.5 left-1.5 bg-black/60 text-on-primary text-[8px] font-bold px-1.5 py-0.5 rounded">
@@ -254,7 +254,7 @@
     </main>
 
     <!-- Footer -->
-    <footer class="w-full max-w-lg text-center py-4 text-[11px] text-on-surface-variant/70 relative z-10 border-t border-surface-container-high/60">
+    <footer class="w-full max-w-lg text-center py-4 text-[11px] text-on-surface-variant relative z-10 border-t border-surface-container-high/60">
       &copy; 2026 Angkasa Photobooth. Foto tersimpan aman secara privat selama 24 jam.
     </footer>
   </div>
@@ -282,11 +282,19 @@ const shareGeometry = ref(null)
 
 const slotAspect = computed(() => photoSlotAspect(sessionPhotos.value.length || 4, shareGeometry.value))
 
-const DEFAULT_SAMPLE_PHOTOS = [
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80'
-]
+const SAMPLE_PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">' +
+  '<rect width="600" height="400" fill="#efecf7"/>' +
+  '<rect x="8" y="8" width="584" height="384" rx="16" fill="none" stroke="#d8d3e6" stroke-width="4"/>' +
+  '<text x="300" y="205" fill="#15102f" font-family="sans-serif" font-size="44" font-weight="700" text-anchor="middle">Contoh Foto</text>' +
+  '</svg>'
+)
+const DEFAULT_SAMPLE_PHOTOS = [SAMPLE_PHOTO, SAMPLE_PHOTO, SAMPLE_PHOTO]
+
+// Alt menyebut "contoh" hanya untuk placeholder lokal, bukan foto sesi asli.
+function photoAlt(photo, number) {
+  return photo === SAMPLE_PHOTO ? `Contoh Foto Pose ${number}` : `Foto Pose ${number}`
+}
 
 // Mulai kosong: foto asli diisi dari API. Foto contoh hanya dipakai mode demo.
 const sessionPhotos = ref([])
@@ -309,7 +317,7 @@ const badgeDotClass = computed(() => {
 
 const badgeText = computed(() => {
   if (isExpired.value) return 'Tautan Kedaluwarsa'
-  return `Aktif • ${timeRemaining.value}`
+  return `Aktif, ${timeRemaining.value}`
 })
 
 function formatRemaining(expiresAt) {
@@ -412,7 +420,7 @@ async function downloadFullStrip() {
       ctx.fillText('ANGKASA PHOTOBOOTH', left + stripWidth / 2, footerY)
       ctx.fillStyle = '#6b6b7b'
       ctx.font = '11px monospace'
-      ctx.fillText(`${formattedDate.value} • ${label}`, left + stripWidth / 2, footerY + 18)
+      ctx.fillText(`${formattedDate.value}, ${label}`, left + stripWidth / 2, footerY + 18)
     }
 
     drawStrip(0, 'STRIP A')

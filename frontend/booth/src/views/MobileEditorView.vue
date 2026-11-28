@@ -30,7 +30,7 @@
           Angkasa<br/><span class="font-bold text-secondary">Photobooth</span>
         </h1>
         <p class="text-xs text-on-surface-variant mb-6 leading-relaxed">
-          Kreasikan fotomu dengan stiker kartun lucu & gaya cetak 4R simetris ✨
+          Kreasikan fotomu dengan stiker kartun lucu & gaya cetak 4R simetris
         </p>
 
         <!-- Session Card -->
@@ -161,7 +161,7 @@
             />
 
             <p class="text-[11px] text-on-surface-variant text-center my-2">
-              👆 Tarik stiker ke kanvas (atau ketuk untuk menempatkan di tengah). Pilih stiker untuk memindah, mengubah ukuran, memutar, atau menghapus.
+              Tarik stiker ke kanvas (atau ketuk untuk menempatkan di tengah). Pilih stiker untuk memindah, mengubah ukuran, memutar, atau menghapus.
             </p>
 
             <!-- ====== TAB 1: STIKER (MAKSIMAL 3 KATEGORI CUSTOM NON-EMOJI) ====== -->
@@ -240,7 +240,7 @@
                   v-model="stripText"
                   type="text"
                   maxlength="26"
-                  placeholder="cth: ANGKASA Y2K MEMORIES ✨"
+                  placeholder="cth: ANGKASA Y2K MEMORIES"
                   class="input-field"
                 />
               </div>

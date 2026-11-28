@@ -24,7 +24,7 @@
         </div>
 
         <!-- Fluffy Mascot Character (SVG Vector Cute Blue Fur Monster) -->
-        <svg class="w-48 sm:w-56 h-48 sm:h-56 relative z-10 drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)] animate-float" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg aria-hidden="true" class="w-48 sm:w-56 h-48 sm:h-56 relative z-10 drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)] animate-float" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
           <!-- Fluffy Cloud Under Feet -->
           <ellipse cx="80" cy="148" rx="45" ry="8" fill="rgba(0,0,0,0.4)" filter="blur(4px)"/>
           <ellipse cx="80" cy="145" rx="35" ry="6" fill="#38bdf8" opacity="0.3"/>
@@ -39,13 +39,13 @@
           <ellipse cx="112" cy="36" rx="6" ry="12" fill="#0284c7" transform="rotate(25 112 36)"/>
 
           <!-- Big Cute Confused Eyes -->
-          <circle cx="65" cy="62" r="13" fill="#ffffff"/>
-          <circle cx="95" cy="62" r="13" fill="#ffffff"/>
+          <circle cx="65" cy="62" r="13" class="fill-on-primary"/>
+          <circle cx="95" cy="62" r="13" class="fill-on-primary"/>
           <!-- Pupils looking up / confused -->
           <circle cx="67" cy="59" r="6" fill="#0f172a"/>
           <circle cx="97" cy="59" r="6" fill="#0f172a"/>
-          <circle cx="65" cy="57" r="2.5" fill="#ffffff"/>
-          <circle cx="95" cy="57" r="2.5" fill="#ffffff"/>
+          <circle cx="65" cy="57" r="2.5" class="fill-on-primary"/>
+          <circle cx="95" cy="57" r="2.5" class="fill-on-primary"/>
 
           <!-- Little Eyebrows (Confused slant) -->
           <path d="M56 46 Q66 50 72 45" stroke="#0369a1" stroke-width="3" stroke-linecap="round"/>
@@ -83,7 +83,7 @@
         </p>
         <p
           v-if="apiMessage && apiMessage !== headerDescription"
-          class="mt-2 text-[11px] text-outline/80 break-words"
+          class="mt-2 text-[11px] text-rule/70 break-words"
         >
           Pesan server: {{ apiMessage }}
         </p>
@@ -93,7 +93,7 @@
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-sm">
         <router-link
           to="/admin/login"
-          class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-full bg-surface-container-lowest text-[#15102f] font-bold text-xs shadow-soft-lg hover:bg-surface-container hover:scale-[1.02] active:scale-95 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-full bg-surface-container-lowest text-primary font-bold text-xs shadow-soft-lg hover:bg-surface-container hover:scale-[1.02] active:scale-95 transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
           <span class="material-symbols-outlined text-[18px]">login</span>
           <span>Kembali ke Login</span>
@@ -109,7 +109,7 @@
       </div>
 
       <!-- Quick Tips Pill -->
-      <p class="mt-8 text-[11px] text-outline">
+      <p class="mt-8 text-[11px] text-rule/80">
         {{ quickTip }}
       </p>
     </div>
@@ -155,7 +155,7 @@ const headerDescription = computed(() => {
     return 'Halaman yang kamu cari sepertinya sudah dipindahkan atau belum tersedia di bilik studio kami.'
   }
   if (errorCode.value === '429') {
-    return 'Demi keamanan akun bilik fotomu, sistem membatasi permintaan login sementara. Tarik napas sejenak dan coba masuk 1–2 menit lagi ya!'
+    return 'Demi keamanan akun bilik fotomu, sistem membatasi permintaan login sementara. Tarik napas sejenak dan coba masuk 1-2 menit lagi ya!'
   }
   if (errorCode.value.startsWith('5')) {
     return 'Server sedang mengalami gangguan. Permintaanmu belum dapat diproses, silakan coba beberapa saat lagi.'
