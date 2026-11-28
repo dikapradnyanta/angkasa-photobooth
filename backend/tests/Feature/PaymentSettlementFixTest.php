@@ -56,6 +56,61 @@ class PaymentSettlementFixTest extends TestCase
     }
 
     #[Test]
+    public function settlement_of_decorating_session_without_handoff_releases_booth(): void
+    {
+        $session = Session::factory()->decorating()->create([
+            'booth_release_pending_at' => now(),
+            'handoff_used_at' => null,
+        ]);
+        $payment = Payment::factory()->create([
+            'session_id' => (string) $session->_id,
+        ]);
+
+        $applied = app(PaymentStateService::class)->applyGatewayStatus($payment, [
+            'order_id' => $payment->midtrans_order_id,
+            'status_code' => '200',
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+            'transaction_id' => 'TXN-NO-HANDOFF',
+        ]);
+
+        $this->assertTrue($applied);
+
+        $session->refresh();
+
+        $this->assertSame('DONE', $session->status);
+        $this->assertNotNull($session->booth_released_at);
+        $this->assertNull(Session::activeForKiosk((string) $session->kiosk_id)->first());
+    }
+
+    #[Test]
+    public function settlement_of_decorating_session_with_handoff_keeps_booth_release_pending(): void
+    {
+        $session = Session::factory()->decorating()->create([
+            'booth_release_pending_at' => now(),
+            'handoff_used_at' => now(),
+        ]);
+        $payment = Payment::factory()->create([
+            'session_id' => (string) $session->_id,
+        ]);
+
+        $applied = app(PaymentStateService::class)->applyGatewayStatus($payment, [
+            'order_id' => $payment->midtrans_order_id,
+            'status_code' => '200',
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+            'transaction_id' => 'TXN-WITH-HANDOFF',
+        ]);
+
+        $this->assertTrue($applied);
+
+        $session->refresh();
+
+        $this->assertSame('DONE', $session->status);
+        $this->assertNull($session->booth_released_at);
+    }
+
+    #[Test]
     public function gateway_deny_marks_pending_payment_failed(): void
     {
         $payment = Payment::factory()->create();

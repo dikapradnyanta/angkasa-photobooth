@@ -256,6 +256,15 @@ class PaymentStateService
             $session->transitionTo('ACTIVE');
         } elseif ($oldStatus === 'DECORATING') {
             $session->transitionTo('DONE');
+
+            // Tanpa handoff, kasir tidak bisa melepas bilik → kiosk tetap aktif selamanya.
+            if (! $session->handoff_used_at) {
+                $session->booth_released_at = now();
+                Log::info('Booth auto-released after settlement without handoff', [
+                    'session_id' => (string) $session->getKey(),
+                    'payment_id' => (string) $payment->getKey(),
+                ]);
+            }
         }
 
         $session->save();
