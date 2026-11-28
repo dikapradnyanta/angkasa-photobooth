@@ -48,6 +48,10 @@ async function request(path, { token, method = 'GET', body, idempotencyKey } = {
 }
 
 export const clientApi = {
+  handoffExchange(handoffToken) {
+    return request('/client/handoff/exchange', { method: 'POST', body: { handoff_token: handoffToken } })
+  },
+
   getSession(token) {
     return request('/client/session', { token })
   },

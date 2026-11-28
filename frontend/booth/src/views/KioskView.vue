@@ -532,14 +532,18 @@
               <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">
                 {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'URL QR Midtrans' }}
               </span>
-              <template v-if="paymentQrUrls.length">
-                <div v-for="item in paymentQrUrls" :key="item.name" class="mt-1">
-                  <span class="block text-[10px] font-bold text-secondary">{{ item.name }}</span>
-                  <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ item.url }}</code>
-                </div>
-              </template>
-              <code v-else class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
-              <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">{{ isSimulatedQris ? 'Salin Kode QRIS' : 'Salin URL QR' }}</button>
+              <SnippetCopy
+                v-for="item in paymentQrUrls"
+                :key="item.name"
+                :label="item.name"
+                :value="item.url"
+                button-label="Salin URL QR"
+              />
+              <SnippetCopy
+                v-if="isSimulatedQris"
+                :value="paymentQrPayload"
+                button-label="Salin Kode QRIS"
+              />
             </div>
             <span v-if="!paymentData" class="text-[11px] text-on-surface-variant mt-1">Bayar juga bisa lewat HP</span>
           </div>
@@ -802,14 +806,18 @@
             <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">
               {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'URL QR Midtrans' }}
             </span>
-            <template v-if="paymentQrUrls.length">
-              <div v-for="item in paymentQrUrls" :key="item.name" class="mt-1">
-                <span class="block text-[10px] font-bold text-secondary">{{ item.name }}</span>
-                <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ item.url }}</code>
-              </div>
-            </template>
-            <code v-else class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
-            <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">{{ isSimulatedQris ? 'Salin Kode QRIS' : 'Salin URL QR' }}</button>
+            <SnippetCopy
+              v-for="item in paymentQrUrls"
+              :key="item.name"
+              :label="item.name"
+              :value="item.url"
+              button-label="Salin URL QR"
+            />
+            <SnippetCopy
+              v-if="isSimulatedQris"
+              :value="paymentQrPayload"
+              button-label="Salin Kode QRIS"
+            />
           </div>
         </div>
       </div>
@@ -986,6 +994,7 @@ import { TEXT_PRESETS } from '@/composables/textPresets'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import AngkasaLogo from '@/components/AngkasaLogo.vue'
 import FramePreview from '@shared/components/FramePreview.vue'
+import SnippetCopy from '@shared/components/SnippetCopy.vue'
 import { qrDataUrl, simulatedQrisPayload } from '@shared/composables/qrImage'
 import {
   migrateDecorationElements,
@@ -1007,6 +1016,7 @@ const boothLabel = computed(() => {
 
 // Sesi dibuat oleh backend; QR memakai share_token yang dikembalikan API.
 const sessionToken = ref('')
+const handoffToken = ref('')
 const sessionId = ref('')
 const sessionNumber = ref(null)
 const isReleasing = ref(false)
@@ -1045,7 +1055,8 @@ const networkHost = computed(() => {
 })
 const mobileEditorUrl = computed(() => {
   if (!sessionToken.value) return ''
-  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&frameLayout=${encodeURIComponent(frameLayout.value)}`
+  const handoff = handoffToken.value ? `&handoff_token=${encodeURIComponent(handoffToken.value)}` : ''
+  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}${handoff}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&frameLayout=${encodeURIComponent(frameLayout.value)}`
 })
 const decorationOrigin = computed(() => {
   const configured = import.meta.env.VITE_DECORATION_URL
@@ -1436,6 +1447,7 @@ async function continueAfterPhotos() {
     if (! sessionToken.value) {
       const response = await boothApi.createSession(selectedPreset.value.id, selectedFrameId.value || null)
       sessionToken.value = response?.data?.share_token || ''
+      handoffToken.value = response?.data?.handoff_token || ''
       sessionId.value = response?.data?.id || ''
       sessionNumber.value = response?.data?.session_number ?? null
     }
@@ -1804,6 +1816,7 @@ function resetSession() {
   selectedFilter.value = 'none'
   currentPose.value = 1
   sessionToken.value = ''
+  handoffToken.value = ''
   sessionId.value = ''
   sessionNumber.value = null
   paymentData.value = null
@@ -1877,19 +1890,6 @@ watch(mobileEditorUrl, async (url) => {
 watch([() => paymentData.value?.qr_url, paymentQrPayload], async ([url, payload]) => {
   paymentQrUrl.value = url || (payload ? await qrDataUrl(payload) : '')
 }, { immediate: true })
-
-async function copyQrisPayload() {
-  const text = paymentQrUrls.value.length
-    ? paymentQrUrls.value.map((item) => item.url).join('\n')
-    : paymentQrPayload.value
-  if (!text) return
-  try {
-    await navigator.clipboard.writeText(text)
-    showToast(isSimulatedQris.value ? 'Kode QRIS disalin.' : 'URL QR Midtrans disalin.', 'success')
-  } catch (e) {
-    showToast('Gagal menyalin QRIS.', 'error')
-  }
-}
 
 watch([stage, sessionToken], async ([currentStage, token]) => {
   if (currentStage !== 'qr-connect' || !token || paymentData.value) return
