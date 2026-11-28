@@ -43,7 +43,7 @@
           </div>
           <div class="p-3.5">
             <h4 class="text-xs font-bold text-primary truncate">{{ item.name }}</h4>
-            <p class="text-[11px] text-on-surface-variant truncate mt-0.5">{{ item.category }} • {{ item.type === 'FRAME' ? (item.layout === 'sheet' ? 'Sheet 4R' : 'Strip 2x6') : 'Stiker' }} • {{ formatDate(item.created) }}</p>
+            <p class="text-[11px] text-on-surface-variant truncate mt-0.5">{{ assetMeta(item) }}</p>
             <div class="flex gap-2 mt-3">
               <button
                 @click="toggleAsset(item)"
@@ -246,6 +246,11 @@ import {
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString('id-ID') : '-'
+}
+
+function assetMeta(item) {
+  const format = item.type === 'FRAME' ? (item.layout === 'sheet' ? 'Sheet 4R' : 'Strip 2x6') : 'Stiker'
+  return [item.category, format, item.created ? formatDate(item.created) : ''].filter(Boolean).join(' • ')
 }
 
 loadAssets()

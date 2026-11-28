@@ -95,8 +95,8 @@
 
           <!-- Live Sync Badge with 60s Auto Refresh -->
           <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-surface-container-high/70 text-xs">
-            <span class="w-2 h-2 rounded-full bg-success"></span>
-            <span class="font-semibold text-primary">Tersinkron Live</span>
+            <span class="w-2 h-2 rounded-full shrink-0" :class="kioskStatus?.isOnline ? 'bg-success' : 'bg-error'"></span>
+            <span class="font-semibold text-primary">{{ kioskStatus?.isOnline ? 'Tersinkron Live' : 'Booth Offline' }}</span>
             <span class="text-on-surface-variant text-[11px] bg-surface-container px-1.5 py-0.5 rounded-md font-bold">
               {{ autoRefreshSeconds }}s
             </span>
@@ -125,17 +125,16 @@
             >
               <div class="flex items-center justify-between pb-3 mb-3 border-b border-surface-container-high/60">
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-primary">Aktivitas & Notifikasi Booth</span>
+                  <span class="text-xs font-bold text-primary">Aktivitas Booth Terbaru</span>
                   <span class="text-[11px] px-2 py-0.5 rounded-full bg-secondary-fixed text-primary font-bold">
-                    {{ unreadCount }} Baru
+                    {{ notifications.length }} item
                   </span>
                 </div>
-                <button 
-                  v-if="unreadCount > 0" 
-                  @click="markAllNotificationsRead" 
+                <button
+                  @click="showNotifications = false"
                   class="text-[11px] text-secondary hover:underline font-semibold"
                 >
-                  Tandai Dibaca
+                  Tutup
                 </button>
               </div>
 
@@ -286,11 +285,6 @@ watch(showNotifications, (open) => {
 })
 
 const unreadCount = computed(() => notifications.value.filter(n => !n.read).length)
-
-function markAllNotificationsRead() {
-  notifications.value.forEach(n => n.read = true)
-  showToast('Semua notifikasi ditandai telah dibaca')
-}
 
 const isSyncing = ref(false)
 

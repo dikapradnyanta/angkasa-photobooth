@@ -77,8 +77,7 @@ async function loadDashboard(range = 'Harian') {
       name:       p.name,
       count:      p.count,
       percentage: Math.round(p.percentage),
-      revenue:    p.revenue,
-      color:      p.color || '#8E8AE0'
+      revenue:    p.revenue
     }))
 
     // ── Sessions ──

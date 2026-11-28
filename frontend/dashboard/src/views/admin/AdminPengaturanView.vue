@@ -215,7 +215,7 @@
             <!-- ====== PERIFERAL 1: KAMERA BOOTH ====== -->
             <div 
               class="p-5 rounded-2xl border transition-colors relative overflow-hidden flex flex-col justify-between"
-              :class="isCameraOnline ? 'bg-gradient-to-br from-success-container/50 via-surface-container-lowest to-surface-container-lowest border-success-container/90 shadow-soft-sm' : 'bg-error-container/30 border-error-container shadow-soft-sm'"
+              :class="isCameraOnline ? 'bg-success-container/50 border-success-container/90 shadow-soft-sm' : 'bg-error-container/30 border-error-container shadow-soft-sm'"
             >
               <div>
                 <!-- Top Status Banner -->
@@ -279,7 +279,7 @@
                   class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-bold border border-surface-container-high/60 transition-colors flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
                 >
                   <span class="material-symbols-outlined text-[16px] text-secondary">shutter_speed</span>
-                  <span>Tes Shutter Kamera</span>
+                  <span>Simulasi Shutter</span>
                 </button>
                 <button
                   @click="toggleCameraSim"
@@ -294,7 +294,7 @@
             <!-- ====== PERIFERAL 2: PRINTER DNP DS-RX1HS ====== -->
             <div 
               class="p-5 rounded-2xl border transition-colors relative overflow-hidden flex flex-col justify-between"
-              :class="isPrinterOnline ? 'bg-gradient-to-br from-success-container/50 via-surface-container-lowest to-surface-container-lowest border-success-container/90 shadow-soft-sm' : 'bg-error-container/30 border-error-container shadow-soft-sm'"
+              :class="isPrinterOnline ? 'bg-success-container/50 border-success-container/90 shadow-soft-sm' : 'bg-error-container/30 border-error-container shadow-soft-sm'"
             >
               <div>
                 <!-- Top Status Banner -->
@@ -362,7 +362,7 @@
                   class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-bold border border-surface-container-high/60 transition-colors flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
                 >
                   <span class="material-symbols-outlined text-[16px] text-secondary">receipt_long</span>
-                  <span>Tes Cetak Kertas</span>
+                  <span>Simulasi Cetak</span>
                 </button>
                 <button
                   @click="togglePrinterSim"
@@ -511,10 +511,10 @@ onMounted(() => {
 })
 
 function testCamera() {
-  showToast(`Tes Shutter berhasil: Kamera ${kioskStatus.value.camera.name} (${kioskStatus.value.camera.status})`)
+  showToast(`Simulasi: shutter ${kioskStatus.value.camera.name} (${kioskStatus.value.camera.status})`)
 }
 
 function testPrinter() {
-  showToast(`Tes Cetak dikirim: Printer ${kioskStatus.value.printer.name} (${kioskStatus.value.printer.status})`)
+  showToast(`Simulasi: cetak ${kioskStatus.value.printer.name} (${kioskStatus.value.printer.status})`)
 }
 </script>
