@@ -435,17 +435,18 @@
             <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">
               {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'URL QR Midtrans' }}
             </span>
-            <template v-if="paymentQrUrls.length">
-              <div v-for="item in paymentQrUrls" :key="item.name" class="mt-1">
-                <span class="block text-[10px] font-bold text-secondary">{{ item.name }}</span>
-                <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ item.url }}</code>
-              </div>
-            </template>
-            <code v-else class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
-            <button @click="copyQrisPayload" class="relative mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">
-              {{ isSimulatedQris ? 'Salin Kode QRIS' : 'Salin URL QR' }}
-              <span class="absolute -inset-x-1 -inset-y-2" aria-hidden="true"></span>
-            </button>
+            <SnippetCopy
+              v-for="item in paymentQrUrls"
+              :key="item.name"
+              :label="item.name"
+              :value="item.url"
+              button-label="Salin URL QR"
+            />
+            <SnippetCopy
+              v-if="isSimulatedQris"
+              :value="paymentQrPayload"
+              button-label="Salin Kode QRIS"
+            />
           </div>
           <div class="text-lg font-bold text-primary">
             {{ paymentData?.formatted_amount || formatRupiah(paymentData?.amount_idr || 0) }}
@@ -488,7 +489,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
 import { migrateDecorationElements } from '@/composables/useFrameSlots'
@@ -498,12 +499,15 @@ import clientApi from '@/api/clientApi'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import InvalidSessionState from '@/components/InvalidSessionState.vue'
 import SessionExpiryTimer from '@/components/SessionExpiryTimer.vue'
+import SnippetCopy from '@shared/components/SnippetCopy.vue'
 
 const route = useRoute()
+const router = useRouter()
 
 // 1. Session verification & Token handling
 const rawSessionQuery = computed(() => route.query.session || '')
-const shareToken = computed(() => route.query.share_token || rawSessionQuery.value || route.query.token || '')
+const exchangedToken = ref('')
+const shareToken = computed(() => exchangedToken.value || route.query.share_token || rawSessionQuery.value || route.query.token || '')
 const hasValidSession = ref(Boolean(shareToken.value || route.query.token))
 const sessionId = ref(route.query.session || 'ANGKASA-SESSION')
 const sessionPackage = computed(() => route.query.package || 'Single Wide Polaroid Frame')
@@ -823,19 +827,6 @@ watch([() => paymentData.value?.qr_url, paymentQrPayload], async ([url, payload]
   paymentQrUrl.value = url || (payload ? await qrDataUrl(payload, 224) : '')
 }, { immediate: true })
 
-async function copyQrisPayload() {
-  const text = paymentQrUrls.value.length
-    ? paymentQrUrls.value.map((item) => item.url).join('\n')
-    : paymentQrPayload.value
-  if (!text) return
-  try {
-    await navigator.clipboard.writeText(text)
-    showToast(isSimulatedQris.value ? 'Kode QRIS disalin.' : 'URL QR Midtrans disalin.', 'success')
-  } catch (e) {
-    showToast('Gagal menyalin QRIS.', 'error')
-  }
-}
-
 watch(screen, async (value) => {
   if (paymentPollingTimer.value) {
     clearInterval(paymentPollingTimer.value)
@@ -890,6 +881,22 @@ onMounted(async () => {
   window.addEventListener('gesturestart', preventGesture, { passive: false })
   window.addEventListener('gesturechange', preventGesture, { passive: false })
   window.addEventListener('gestureend', preventGesture, { passive: false })
+
+  if (route.query.handoff_token) {
+    try {
+      const exchange = await clientApi.handoffExchange(route.query.handoff_token)
+      const clientToken = exchange?.data?.client_token || ''
+      if (clientToken) {
+        exchangedToken.value = clientToken
+        router.replace({
+          query: { ...route.query, share_token: clientToken, handoff_token: undefined }
+        })
+      }
+    } catch (e) {
+      console.warn('Handoff exchange failed:', e)
+      showToast('QR handoff tidak valid atau kedaluwarsa. Minta operator untuk sesi baru.', 'error')
+    }
+  }
 
   let loadedClientPhotos = false
 
