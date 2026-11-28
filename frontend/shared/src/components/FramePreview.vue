@@ -41,7 +41,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { photoFitStyle, resolveGeometrySlots, shapeStyle } from '@/composables/useFrameSlots'
+import { photoFitStyle, resolveGeometrySlots, shapeStyle } from '@shared/composables/useFrameSlots'
 
 const props = defineProps({
   imageUrl: { type: String, default: '' },

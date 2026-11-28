@@ -846,7 +846,7 @@ onMounted(async () => {
         frameGeometry.value = frameOptions.value.find(option => option.asset_id === frameId)
       }
       const elements = decorationData.decor_elements || []
-      decorElements.value = migrateDecorationElements(elements, photos.value.length)
+      decorElements.value = migrateDecorationElements(elements, photos.value.length, frameGeometry.value)
       stripText.value = decorationData.strip_text || ''
     } catch (e) {
       console.warn('Could not fetch decoration:', e)

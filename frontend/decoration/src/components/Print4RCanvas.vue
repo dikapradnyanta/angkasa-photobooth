@@ -75,8 +75,8 @@
             <div
               v-for="(photo, idx) in photos"
               :key="'s' + strip + '-p-' + idx"
-              class="w-full aspect-[4/3] rounded-md overflow-hidden relative shadow-2xs border border-white/20 select-none"
-              :style="{ filter: filterCss }"
+              class="w-full rounded-md overflow-hidden relative shadow-2xs border border-white/20 select-none"
+              :style="{ aspectRatio: photoSlotAspect(photos.length, geometry), filter: filterCss }"
               @click.stop="strip === 0 ? $emit('photo-click', { photoIdx: idx, event: $event }) : undefined"
             >
               <img :src="photo" class="w-full h-full object-cover pointer-events-none" />
@@ -163,6 +163,7 @@ import { computed, ref } from 'vue'
 import {
   legacyLayoutToCanvas,
   photoFitStyle,
+  photoSlotAspect,
   resolveGeometrySlots,
   shapeStyle
 } from '@/composables/useFrameSlots'

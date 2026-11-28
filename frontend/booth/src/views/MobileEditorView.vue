@@ -109,13 +109,21 @@
           <div class="flex-1 overflow-y-auto p-3">
 
             <!-- Banner Notifikasi Saat Mode Tempel Stiker Aktif -->
-            <div v-if="pendingDecoration" class="mb-2 bg-secondary text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center justify-between shadow-xs animate-fade">
+            <div v-if="selectedTextToPlace" class="mb-2 bg-secondary text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center justify-between shadow-xs animate-fade">
               <div class="flex items-center gap-2">
-                <img v-if="selectedStickerToPlace" :src="selectedStickerToPlace.src" class="w-6 h-6 object-contain bg-white/20 rounded p-0.5" />
-                <span v-else class="material-symbols-outlined text-[16px]">title</span>
-                <span>Ketuk area kanvas di bawah untuk menempel!</span>
+                <span class="material-symbols-outlined text-[16px]">title</span>
+                <span>Ketuk area kanvas di bawah untuk menempel teks!</span>
               </div>
               <button @click="clearPendingDecoration" class="underline text-[10px] opacity-80 hover:opacity-100">Batal</button>
+            </div>
+
+            <!-- Ghost stiker saat ditarik dari panel -->
+            <div
+              v-if="stickerDrag?.moved"
+              class="fixed z-[9999] w-12 h-12 pointer-events-none rounded-xl bg-white/80 border border-secondary shadow-soft-md flex items-center justify-center"
+              :style="{ left: stickerDrag.x + 'px', top: stickerDrag.y + 'px', transform: 'translate(-50%, -50%)' }"
+            >
+              <img :src="stickerDrag.sticker.src" class="w-full h-full object-contain p-1" />
             </div>
 
             <div v-if="frameOptions.length > 1" class="mb-2 flex gap-2 overflow-x-auto pb-1">
@@ -144,16 +152,16 @@
               :display-width="310"
               :show-crop-guide="showCropGuide"
               :is-interactive="true"
-              :is-place-mode="Boolean(selectedStickerToPlace)"
+              :is-place-mode="Boolean(selectedTextToPlace)"
+              :selected-element-id="selectedElementId"
               @canvas-click="handleCanvasClick"
-              @drag-start="handleDragStart"
-              @decor-move="handleDecorMove"
-              @drag-end="handleDragEnd"
+              @select-element="selectedElementId = $event"
+              @update-element="handleUpdateElement"
               @remove-sticker="removeDecorElement"
             />
 
             <p class="text-[9px] text-on-surface-variant text-center my-2">
-              👆 Ketuk kanvas untuk menempel, geser ornamen untuk memindahkan, double-tap untuk hapus.
+              👆 Tarik stiker ke kanvas (atau ketuk untuk menempatkan di tengah). Pilih stiker untuk memindah, mengubah ukuran, memutar, atau menghapus.
             </p>
 
             <!-- ====== TAB 1: STIKER (MAKSIMAL 3 KATEGORI CUSTOM NON-EMOJI) ====== -->
@@ -178,17 +186,20 @@
               <div class="p-3 rounded-2xl bg-surface-container-lowest border border-surface-container-high/70 shadow-soft-xs">
                 <div class="flex items-center justify-between mb-2">
                   <span class="text-[10px] font-bold text-primary uppercase tracking-wider">{{ currentCategoryObj?.name }}</span>
-                  <span class="text-[9px] text-on-surface-variant">Pilih stiker lalu ketuk foto</span>
+                  <span class="text-[9px] text-on-surface-variant">Tarik ke kanvas atau ketuk</span>
                 </div>
 
                 <div class="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto p-1">
                   <button
                     v-for="stk in currentCategoryObj?.stickers"
                     :key="stk.id"
-                    @click="selectStickerToPlace(stk)"
-                    class="aspect-square rounded-xl p-2 bg-surface-container-low hover:bg-secondary-fixed/50 border transition-all active:scale-95 flex items-center justify-center relative group"
-                    :class="selectedStickerToPlace?.id === stk.id ? 'border-secondary bg-secondary-fixed ring-2 ring-secondary' : 'border-surface-container-high'"
+                    type="button"
                     :title="stk.name"
+                    class="aspect-square rounded-xl p-2 bg-surface-container-low hover:bg-secondary-fixed/50 border border-surface-container-high transition-all active:scale-95 flex items-center justify-center relative group touch-none"
+                    @pointerdown="startStickerDrag(stk, $event)"
+                    @pointermove.prevent="moveStickerDrag($event)"
+                    @pointerup="finishStickerDrag($event)"
+                    @pointercancel="stickerDrag = null"
                   >
                     <img :src="stk.src" class="w-full h-full object-contain pointer-events-none drop-shadow-xs" />
                   </button>
@@ -465,20 +476,15 @@ const placedStickersList = computed(() =>
   decorElements.value.filter(el => el.type === 'sticker')
 )
 
-const selectedStickerToPlace = ref(null)
 const selectedTextToPlace = ref(null)
-const draggedElementId = ref(null)
-const pendingDecoration = computed(() => selectedStickerToPlace.value || selectedTextToPlace.value)
-
-function selectStickerToPlace(sticker) {
-  selectedStickerToPlace.value = sticker
-  selectedTextToPlace.value = null
-}
+const selectedElementId = ref('')
+const stickerDrag = ref(null)
 
 function clearPendingDecoration() {
-  selectedStickerToPlace.value = null
   selectedTextToPlace.value = null
 }
+
+const clampPercent = value => Math.max(5, Math.min(95, value))
 
 function canvasPoint(event) {
   const rect = event.currentTarget.getBoundingClientRect()
@@ -491,71 +497,95 @@ function canvasPoint(event) {
   }
 }
 
+function addSticker(sticker, point) {
+  const id = 'stk_' + Date.now() + Math.random().toString(36).substr(2, 4)
+  decorElements.value.push({
+    id,
+    type: 'sticker',
+    src: sticker.src,
+    name: sticker.name,
+    ...point,
+    scale: 1,
+    rotation: 0,
+    zIndex: 50 + decorElements.value.length
+  })
+  selectedElementId.value = id
+  clearPendingDecoration()
+}
+
 function handleCanvasClick({ event }) {
-  const point = canvasPoint(event)
+  if (!selectedTextToPlace.value) return
 
-  if (selectedStickerToPlace.value) {
-    decorElements.value.push({
-      id: 'stk_' + Date.now() + Math.random().toString(36).substr(2, 4),
-      type: 'sticker',
-      src: selectedStickerToPlace.value.src,
-      name: selectedStickerToPlace.value.name,
-      ...point,
-      scale: 1,
-      rotation: 0,
-      zIndex: 50 + decorElements.value.length
-    })
-    return
-  }
-
-  if (selectedTextToPlace.value) {
-    decorElements.value.push({
-      id: 'txt_' + Date.now(),
-      type: 'text',
-      content: selectedTextToPlace.value.content,
-      ...point,
-      rotation: 0,
-      fontSize: 13,
-      style: { ...selectedTextToPlace.value.style },
-      zIndex: 50 + decorElements.value.length
-    })
-    clearPendingDecoration()
-  }
+  decorElements.value.push({
+    id: 'txt_' + Date.now(),
+    type: 'text',
+    content: selectedTextToPlace.value.content,
+    ...canvasPoint(event),
+    rotation: 0,
+    fontSize: 13,
+    style: { ...selectedTextToPlace.value.style },
+    zIndex: 50 + decorElements.value.length
+  })
+  clearPendingDecoration()
 }
 
-function handleDragStart({ id, event }) {
-  event.stopPropagation()
-  draggedElementId.value = id
+function handleUpdateElement({ id, patch }) {
+  const targetEl = decorElements.value.find(el => el.id === id)
+  if (targetEl) Object.assign(targetEl, patch)
 }
 
-function handleDecorMove({ id, event }) {
-  if (draggedElementId.value !== id) return
-
-  const parent = event.currentTarget.parentElement
-  if (!parent) return
-
-  const rect = parent.getBoundingClientRect()
-  const clientX = event.touches ? event.touches[0].clientX : event.clientX
-  const clientY = event.touches ? event.touches[0].clientY : event.clientY
-  const targetEl = decorElements.value.find(el => el.id === draggedElementId.value)
-
-  if (targetEl) {
-    targetEl.x = Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100))
-    targetEl.y = Math.max(5, Math.min(95, ((clientY - rect.top) / rect.height) * 100))
+function startStickerDrag(sticker, event) {
+  if (event.button > 0) return
+  stickerDrag.value = {
+    sticker,
+    x: event.clientX,
+    y: event.clientY,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false
   }
+  event.currentTarget?.setPointerCapture?.(event.pointerId)
+  event.preventDefault()
 }
 
-function handleDragEnd() {
-  draggedElementId.value = null
+function moveStickerDrag(event) {
+  const drag = stickerDrag.value
+  if (!drag) return
+  drag.x = event.clientX
+  drag.y = event.clientY
+  if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 8) drag.moved = true
+}
+
+function finishStickerDrag(event) {
+  const drag = stickerDrag.value
+  if (!drag) return
+  stickerDrag.value = null
+  if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+    event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+
+  let point = { x: 50, y: 50 }
+  if (drag.moved) {
+    const canvas = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-print-canvas]')
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    point = {
+      x: clampPercent(((event.clientX - rect.left) / rect.width) * 100),
+      y: clampPercent(((event.clientY - rect.top) / rect.height) * 100)
+    }
+  }
+  addSticker(drag.sticker, point)
 }
 
 function removeDecorElement(id) {
   const idx = decorElements.value.findIndex(el => el.id === id)
   if (idx !== -1) decorElements.value.splice(idx, 1)
+  if (selectedElementId.value === id) selectedElementId.value = ''
 }
 
 function clearAllStickers() {
   decorElements.value = decorElements.value.filter(el => el.type !== 'sticker')
+  selectedElementId.value = ''
 }
 
 // 6. Teks & CapCut Presets
@@ -571,7 +601,6 @@ function addCapCutText() {
     content: customTextInput.value.trim(),
     style: { ...preset.style }
   }
-  selectedStickerToPlace.value = null
   customTextInput.value = ''
 }
 
@@ -692,7 +721,7 @@ onMounted(async () => {
         frameGeometry.value = frameOptions.value.find(option => option.asset_id === frameId)
       }
       const elements = decorationData.decor_elements || []
-      decorElements.value = migrateDecorationElements(elements, photos.value.length)
+      decorElements.value = migrateDecorationElements(elements, photos.value.length, frameGeometry.value)
       stripText.value = decorationData.strip_text || ''
     } catch (e) {
       console.warn('Could not fetch decoration:', e)

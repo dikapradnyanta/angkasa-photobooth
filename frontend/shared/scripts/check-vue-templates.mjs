@@ -11,7 +11,13 @@ const GLOBALS = new Set([
   'requestAnimationFrame', 'cancelAnimationFrame', 'structuredClone',
   'encodeURIComponent', 'decodeURIComponent', 'FormData', 'AbortController',
   'CustomEvent', 'Event', 'HTMLElement', 'ImageData', 'Audio', 'ResizeObserver',
-  'IntersectionObserver', 'crypto', 'performance', 'globalThis'
+  'IntersectionObserver', 'crypto', 'performance', 'globalThis',
+  'Map', 'Set', 'WeakMap', 'WeakSet', 'Reflect', 'Proxy', 'Infinity', 'NaN',
+  'undefined', 'BigInt', 'Int8Array', 'Uint8Array', 'Float32Array', 'Float64Array',
+  'ArrayBuffer', 'TextEncoder', 'TextDecoder', 'queueMicrotask', 'Symbol', 'RegExp',
+  'Error', 'TypeError', 'RangeError', 'AggregateError', 'WeakRef', 'FinalizationRegistry',
+  'Request', 'Response', 'Headers', 'AbortSignal', 'ReadableStream', 'WritableStream',
+  'DOMParser', 'Node'
 ])
 
 const skipDirs = new Set(['node_modules', 'dist', '.git'])

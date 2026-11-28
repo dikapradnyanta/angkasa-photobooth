@@ -740,7 +740,8 @@
                   <div
                     v-for="(photo, pIdx) in displayPhotos"
                     :key="pIdx"
-                    class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+                    class="w-full rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+                    :style="{ aspectRatio: photoSlotAspect(displayPhotos.length, frameGeometry) }"
                   >
                     <img :src="photo" class="w-full h-full object-cover" :style="{ filter: decorFilterCss }" />
                   </div>
@@ -874,8 +875,7 @@ import {
   photoFitStyle,
   photoSlotAspect,
   resolveGeometrySlots,
-  shapeStyle,
-  templateSlots
+  shapeStyle
 } from '@/composables/useFrameSlots'
 
 const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor, payment, print-success
@@ -1023,9 +1023,9 @@ const displayPhotos = computed(() => {
   return capturedPhotos.value.slice(0, selectedPreset.value.poses)
 })
 
-const captureAspect = computed(() => photoSlotAspect(selectedPreset.value?.poses || 4))
+const captureAspect = computed(() => photoSlotAspect(selectedPreset.value?.poses || 4, frameGeometry.value))
 const captureObjectPosition = computed(() => {
-  const focus = templateSlots(selectedPreset.value?.poses || 4)[0]?.focal_point || { x: 0.5, y: 0.5 }
+  const focus = resolveGeometrySlots(frameGeometry.value, 100, 150)[0]?.slot?.focal_point || { x: 0.5, y: 0.5 }
   return `${focus.x * 100}% ${focus.y * 100}%`
 })
 
@@ -1210,7 +1210,7 @@ function captureFrameFromWebcam() {
   if (isWebcamActive.value && videoElement.value && videoElement.value.videoWidth) {
     const video = videoElement.value
     // Potong sumber kamera memakai rasio slot 4R yang sama dengan preview besar & kanvas cetak.
-    const crop = photoCropRect(video.videoWidth, video.videoHeight, selectedPreset.value?.poses || 4)
+    const crop = photoCropRect(video.videoWidth, video.videoHeight, selectedPreset.value?.poses || 4, frameGeometry.value)
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(crop.width)
     canvas.height = Math.round(crop.height)
@@ -1428,7 +1428,7 @@ async function loadKioskDecoration() {
   try {
     const response = await clientApi.getDecoration(sessionToken.value)
     const decorationData = response?.data?.decoration_data || {}
-    decorElements.value = migrateDecorationElements(decorationData.decor_elements || [], displayPhotos.value.length)
+    decorElements.value = migrateDecorationElements(decorationData.decor_elements || [], displayPhotos.value.length, frameGeometry.value)
     stripText.value = decorationData.strip_text || ''
     if (decorationData.filter) selectedFilter.value = decorationData.filter
     if (frameOptions.value.some(option => option.asset_id === decorationData.frame_asset_id)) {
@@ -1513,7 +1513,7 @@ async function completePaidSession() {
     }
 
     const elements = decorationData.decor_elements || []
-    decorElements.value = migrateDecorationElements(elements, displayPhotos.value.length)
+    decorElements.value = migrateDecorationElements(elements, displayPhotos.value.length, frameGeometry.value)
     stripText.value = decorationData.strip_text || ''
     if (decorationData.filter) selectedFilter.value = decorationData.filter
   } catch (e) {

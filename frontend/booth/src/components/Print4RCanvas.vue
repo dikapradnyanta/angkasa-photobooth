@@ -1,9 +1,12 @@
 <template>
   <div class="w-full flex justify-center py-2 select-none">
     <div
+      ref="canvasRoot"
+      data-print-canvas
       class="relative bg-white shadow-soft-xl rounded-xl overflow-hidden border border-surface-container-high transition-all"
       :style="canvasStyle"
       @click="onCanvasClick"
+      @pointerdown.self="emit('select-element', '')"
     >
       <!-- Background Frame -->
       <template v-if="frameImageUrl && frameLayer === 'background'">
@@ -81,8 +84,8 @@
             <div
               v-for="(photo, idx) in photos"
               :key="'s' + strip + '-p-' + idx"
-              class="w-full aspect-[4/3] rounded-md overflow-hidden relative shadow-2xs border border-white/20 select-none"
-              :style="{ filter: filterCss }"
+              class="w-full rounded-md overflow-hidden relative shadow-2xs border border-white/20 select-none"
+              :style="{ aspectRatio: photoSlotAspect(photos.length, geometry), filter: filterCss }"
               @click.stop="strip === 0 ? $emit('photo-click', { photoIdx: idx, event: $event }) : undefined"
             >
               <img :src="photo" class="w-full h-full object-cover pointer-events-none" />
@@ -122,8 +125,10 @@
         v-for="el in decorElements"
         :key="'decor-' + el.id"
         class="absolute select-none"
-        :class="isInteractive ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'"
+        :class="isInteractive ? 'cursor-grab active:cursor-grabbing touch-none' : 'pointer-events-none'"
         :style="decorStyle(el)"
+        @pointerdown.stop="onDecorPointerDown(el, $event)"
+        @click.stop
         @mousedown.stop="isInteractive ? $emit('drag-start', { id: el.id, event: $event }) : undefined"
         @touchstart.stop="isInteractive ? $emit('drag-start', { id: el.id, event: $event }) : undefined"
         @mousemove="isInteractive ? $emit('decor-move', { id: el.id, event: $event }) : undefined"
@@ -135,6 +140,35 @@
         <img v-if="el.type === 'sticker'" :src="el.src" class="w-full h-full object-contain pointer-events-none drop-shadow-sm" />
         <span v-else class="block whitespace-nowrap" :style="el.style">{{ el.content }}</span>
       </div>
+
+      <!-- Selection box: Figma-style move / resize / rotate for stickers -->
+      <div
+        v-if="selectedOverlay"
+        class="absolute z-[70] pointer-events-none"
+        :style="decorStyle(selectedOverlay)"
+      >
+        <div
+          class="absolute inset-0 rounded-lg border-2 border-secondary pointer-events-auto touch-none"
+          @pointerdown.stop="beginTransform('move', selectedOverlay, $event)"
+          @pointermove="onTransformMove"
+          @pointerup="endTransform"
+          @pointercancel="endTransform"
+          @click.stop
+        >
+          <button
+            type="button"
+            aria-label="Putar stiker"
+            class="absolute top-1 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-secondary text-white text-[15px] flex items-center justify-center shadow-soft-sm pointer-events-auto touch-none"
+            @pointerdown.stop="beginTransform('rotate', selectedOverlay, $event)"
+          >⟳</button>
+          <button
+            type="button"
+            aria-label="Ubah ukuran stiker"
+            class="absolute bottom-1 right-1 w-7 h-7 rounded-lg bg-secondary border-2 border-white shadow-soft-sm pointer-events-auto touch-none cursor-nwse-resize"
+            @pointerdown.stop="beginTransform('resize', selectedOverlay, $event)"
+          ></button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -144,6 +178,7 @@ import { computed, ref } from 'vue'
 import {
   legacyLayoutToCanvas,
   photoFitStyle,
+  photoSlotAspect,
   resolveGeometrySlots,
   shapeStyle
 } from '@/composables/useFrameSlots'
@@ -200,6 +235,10 @@ const props = defineProps({
   isPlaceMode: {
     type: Boolean,
     default: false
+  },
+  selectedElementId: {
+    type: String,
+    default: ''
   }
 })
 
@@ -211,6 +250,8 @@ const emit = defineEmits([
   'drag-move',
   'decor-move',
   'drag-end',
+  'select-element',
+  'update-element',
   'remove-sticker'
 ])
 
@@ -284,7 +325,10 @@ const slotRects = computed(() => {
   return resolveGeometrySlots(effectiveGeometry.value, props.displayWidth, displayHeight.value)
 })
 const stripIndexes = computed(() => props.singleStrip ? [0] : [0, 1])
+const canvasRoot = ref(null)
 const stickerSize = computed(() => props.displayWidth * 0.14)
+const selectedOverlay = computed(() => props.decorElements.find(el => el.id === props.selectedElementId) || null)
+const transform = ref(null)
 const printLayoutLabel = computed(() => {
   if (props.singleStrip) return '2x6 STRIP'
   return canvasLayout.value === 'strip_2x6'
@@ -390,24 +434,83 @@ function onCanvasClick(event) {
   }
 }
 
+function onDecorPointerDown(el, event) {
+  if (!props.isInteractive || event.button > 0) return
+  emit('select-element', el.id)
+  beginTransform('move', el, event)
+}
+
+function beginTransform(mode, el, event) {
+  const rect = canvasRoot.value?.getBoundingClientRect()
+  if (!rect || !props.isInteractive) return
+
+  event.currentTarget?.setPointerCapture?.(event.pointerId)
+  const cx = rect.left + (Number(el.x) / 100) * rect.width
+  const cy = rect.top + (Number(el.y) / 100) * rect.height
+  const dx = event.clientX - cx
+  const dy = event.clientY - cy
+
+  transform.value = {
+    id: el.id,
+    mode,
+    rect,
+    cx,
+    cy,
+    startScale: Number(el.scale) || 1,
+    startRotation: Number(el.rotation) || 0,
+    startRadius: Math.hypot(dx, dy) || 1,
+    startAngle: Math.atan2(dy, dx) * 180 / Math.PI
+  }
+  event.preventDefault()
+}
+
+function onTransformMove(event) {
+  const active = transform.value
+  if (!active) return
+  event.preventDefault()
+
+  if (active.mode === 'move') {
+    const x = Math.max(5, Math.min(95, ((event.clientX - active.rect.left) / active.rect.width) * 100))
+    const y = Math.max(5, Math.min(95, ((event.clientY - active.rect.top) / active.rect.height) * 100))
+    emit('update-element', { id: active.id, patch: { x, y } })
+    return
+  }
+
+  if (active.mode === 'resize') {
+    const radius = Math.max(1, Math.hypot(event.clientX - active.cx, event.clientY - active.cy))
+    const scale = Math.max(0.35, Math.min(3, active.startScale * radius / active.startRadius))
+    emit('update-element', { id: active.id, patch: { scale: Math.round(scale * 100) / 100 } })
+    return
+  }
+
+  const angle = Math.atan2(event.clientY - active.cy, event.clientX - active.cx) * 180 / Math.PI
+  const rotation = active.startRotation + angle - active.startAngle
+  emit('update-element', { id: active.id, patch: { rotation: Math.round(rotation) % 360 } })
+}
+
+function endTransform(event) {
+  if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+    event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+  transform.value = null
+}
+
 function decorStyle(el) {
   const rawZ = Number(el.zIndex) || 0
   // Stiker dan teks wajib berada di layer paling atas mutlak (di atas foreground frame zIndex 20 & text zIndex 30)
   const zIndex = rawZ >= 50 ? rawZ : (50 + rawZ)
 
+  const scale = Number(el.scale) || 1
   const base = {
     left: `${el.x}%`,
     top: `${el.y}%`,
-    transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
+    transform: `translate(-50%, -50%) rotate(${Number(el.rotation) || 0}deg)`,
     zIndex
   }
 
   if (el.type === 'sticker') {
-    return {
-      ...base,
-      width: (el.scale * stickerSize.value) + 'px',
-      height: (el.scale * stickerSize.value) + 'px'
-    }
+    const size = scale * stickerSize.value + 'px'
+    return { ...base, width: size, height: size }
   }
 
   return {
