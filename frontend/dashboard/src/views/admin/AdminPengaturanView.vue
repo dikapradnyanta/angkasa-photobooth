@@ -416,8 +416,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
+import { dashboardApi } from '@/api/dashboardApi'
 import {
   kioskStatus,
   boothState,
@@ -452,7 +453,7 @@ function cancelEditBooth() {
   isEditingBooth.value = false
 }
 
-function saveEditBooth() {
+async function saveEditBooth() {
   if (!editForm.value.boothName.trim()) {
     showToast('Nama booth tidak boleh kosong.', 'error')
     return
@@ -462,13 +463,25 @@ function saveEditBooth() {
     return
   }
 
-  // Update reactive kioskStatus
-  kioskStatus.value.boothName = editForm.value.boothName
-  kioskStatus.value.location = editForm.value.location
-  kioskStatus.value.screenTimeout = editForm.value.screenTimeout
+  try {
+    const { data } = await dashboardApi.updateBooth({
+      name: editForm.value.boothName.trim(),
+      location: editForm.value.location.trim(),
+      screen_timeout_seconds: Number(editForm.value.screenTimeout)
+    })
+    if (!data) {
+      throw new Error('Data booth kosong dari server.')
+    }
 
-  isEditingBooth.value = false
-  showToast('Konfigurasi booth berhasil diperbarui!')
+    kioskStatus.value.boothName = data.booth_name ?? kioskStatus.value.boothName
+    kioskStatus.value.location = data.location ?? kioskStatus.value.location
+    kioskStatus.value.screenTimeout = data.screen_timeout_seconds ?? kioskStatus.value.screenTimeout
+
+    isEditingBooth.value = false
+    showToast('Konfigurasi booth berhasil diperbarui!')
+  } catch (err) {
+    showToast(err?.message || 'Gagal memperbarui konfigurasi booth.', 'error')
+  }
 }
 
 // Visual Online/Offline computed status
@@ -505,10 +518,6 @@ function togglePrinterSim() {
     showToast('Simulasi: Printer Online (Siap Cetak - 412 Lembar)')
   }
 }
-
-onMounted(() => {
-  loadBoothStatus()
-})
 
 function testCamera() {
   showToast(`Simulasi: shutter ${kioskStatus.value.camera.name} (${kioskStatus.value.camera.status})`)

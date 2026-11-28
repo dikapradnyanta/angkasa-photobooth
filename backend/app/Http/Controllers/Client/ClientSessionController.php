@@ -24,6 +24,15 @@ class ClientSessionController extends Controller
     {
         $session = $request->attributes->get('client_session') ?? $request->input('client_session');
 
+        if ($session->decoration_locked) {
+            return response()->json([
+                'error' => [
+                    'code' => 'DECORATION_LOCKED',
+                    'message' => 'Dekorasi sudah dikunci. Minta admin untuk membuka kembali.',
+                ],
+            ], 423);
+        }
+
         $maxPhotos = (int) ($session->preset_snapshot['photo_count'] ?? 0);
 
         if ($maxPhotos < 1) {

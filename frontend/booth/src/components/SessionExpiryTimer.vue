@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
   sessionId: {
@@ -41,6 +41,11 @@ const emit = defineEmits(['session-expired'])
 
 const now = ref(Date.now())
 let intervalId = null
+let hasEmittedExpiry = false
+
+watch(() => [props.sessionId, props.expiresAt], () => {
+  hasEmittedExpiry = false
+})
 
 // Resolusi target expiration time
 const targetTime = computed(() => {
@@ -106,7 +111,8 @@ const badgeClasses = computed(() => {
 onMounted(() => {
   intervalId = setInterval(() => {
     now.value = Date.now()
-    if (remainingMs.value <= 0) {
+    if (remainingMs.value <= 0 && !hasEmittedExpiry) {
+      hasEmittedExpiry = true
       emit('session-expired')
     }
   }, 1000)

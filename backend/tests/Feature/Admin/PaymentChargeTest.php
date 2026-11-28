@@ -388,20 +388,20 @@ class PaymentChargeTest extends TestCase
     }
 
     #[Test]
-    public function cancel_still_works_even_if_midtrans_api_fails(): void
+    public function cancel_does_not_mark_failed_when_midtrans_api_fails(): void
     {
         $payment = Payment::factory()->create(['status' => 'PENDING']);
 
-        // Mock Midtrans cancel — error (tapi kita tetap cancel di sisi kita)
         Http::fake([
             'api.sandbox.midtrans.com/*' => Http::response(['status_code' => '500'], 500),
         ]);
 
         $this->postJson("/api/admin/payments/{$payment->_id}/cancel")
-            ->assertStatus(200);
+            ->assertStatus(502)
+            ->assertJsonPath('error.code', 'MIDTRANS_ERROR');
 
         $payment->refresh();
-        $this->assertEquals('FAILED', $payment->status);
+        $this->assertEquals('PENDING', $payment->status);
     }
 
     // =========================================================================

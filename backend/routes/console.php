@@ -15,7 +15,8 @@ Artisan::command('inspire', function () {
 // Jalankan tiap 5 menit agar kiosk tidak terkunci oleh sesi/payment mati.
 Schedule::command(ExpireStaleSessions::class)
     ->everyFiveMinutes()
-    ->withoutOverlapping()
+    ->onOneServer()
+    ->withoutOverlapping(60)
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/expire-stale-sessions.log'));
 
@@ -24,7 +25,8 @@ Schedule::command(ExpireStaleSessions::class)
 // 00:15 WIB = 17:15 UTC (UTC+7)
 Schedule::command(ReconcileDailyStats::class)
     ->dailyAt('17:15')   // UTC — setara 00:15 WIB
-    ->withoutOverlapping()
+    ->onOneServer()
+    ->withoutOverlapping(60)
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/reconcile-daily-stats.log'));
 
@@ -32,6 +34,7 @@ Schedule::command(ReconcileDailyStats::class)
 // Jalankan setiap hari jam 02:00 pagi WIB (19:00 UTC).
 Schedule::command(PurgeExpiredPhotos::class)
     ->dailyAt('19:00')   // UTC — setara 02:00 WIB
-    ->withoutOverlapping()
+    ->onOneServer()
+    ->withoutOverlapping(60)
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/purge-expired-photos.log'));

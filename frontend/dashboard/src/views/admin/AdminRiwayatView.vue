@@ -356,12 +356,40 @@ function csvCell(value) {
 
 async function exportCsv() {
   try {
-    const res = await dashboardApi.getSessions({
+    const params = {
       limit: 100,
       search: searchQuery.value.trim(),
       status: selectedStatus.value === 'Semua' ? '' : selectedStatus.value,
-    })
-    const rows = (res.data || []).map((item) => [
+    }
+    const sessions = []
+    let page = 1
+    let isTruncated = false
+    while (true) {
+      const res = await dashboardApi.getSessions({ ...params, page })
+      const data = res?.data || []
+      sessions.push(...data)
+
+      const meta = res?.meta || {}
+      const currentPage = Number(meta.current_page ?? page)
+      const totalPages = Number(meta.total_pages)
+      const hasTotalPages = meta.total_pages !== undefined && Number.isFinite(totalPages)
+      const nextPage = currentPage + 1
+      const hasNext = typeof meta.has_next_page === 'boolean'
+        ? meta.has_next_page
+        : hasTotalPages && nextPage <= totalPages
+      if (!hasNext) {
+        isTruncated = data.length === 100 && typeof meta.has_next_page !== 'boolean' && !hasTotalPages
+        break
+      }
+      // Stop instead of looping forever if the server ignores `page` or reports stale metadata.
+      if (!Number.isFinite(nextPage) || currentPage !== page || data.length === 0 || (hasTotalPages && nextPage > totalPages)) {
+        isTruncated = true
+        break
+      }
+      page = nextPage
+    }
+
+    const rows = sessions.map((item) => [
       item.id,
       item.customer_name,
       item.preset?.name || '-',
@@ -376,7 +404,8 @@ async function exportCsv() {
     link.download = `laporan-angkasa-photobooth-${Date.now()}.csv`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 0)
-    showToast(`Laporan ${rows.length} sesi berhasil diunduh!`)
+    const message = `Laporan ${rows.length} sesi berhasil diunduh!`
+    showToast(isTruncated ? `${message} Hanya 100 sesi pertama yang tersedia.` : message, isTruncated ? 'warning' : 'success')
   } catch (err) {
     showToast(err.message || 'Gagal mengunduh laporan sesi.', 'error')
   }

@@ -685,8 +685,35 @@ async function buildSessionCsv() {
   const daysAgo = { today: 0, '7days': 6, '30days': 29 }[exportForm.value.range]
   if (daysAgo !== undefined) params.from = jakartaDate(daysAgo)
 
-  const res = await dashboardApi.getSessions(params)
-  const rows = (res.data || []).map((item) => [
+  const sessions = []
+  let page = 1
+  let isTruncated = false
+  while (true) {
+    const res = await dashboardApi.getSessions({ ...params, page })
+    const data = res?.data || []
+    sessions.push(...data)
+
+    const meta = res?.meta || {}
+    const currentPage = Number(meta.current_page ?? page)
+    const totalPages = Number(meta.total_pages)
+    const hasTotalPages = meta.total_pages !== undefined && Number.isFinite(totalPages)
+    const nextPage = currentPage + 1
+    const hasNext = typeof meta.has_next_page === 'boolean'
+      ? meta.has_next_page
+      : hasTotalPages && nextPage <= totalPages
+    if (!hasNext) {
+      isTruncated = data.length === 100 && typeof meta.has_next_page !== 'boolean' && !hasTotalPages
+      break
+    }
+    // Stop instead of looping forever if the server ignores `page` or reports stale metadata.
+    if (!Number.isFinite(nextPage) || currentPage !== page || data.length === 0 || (hasTotalPages && nextPage > totalPages)) {
+      isTruncated = true
+      break
+    }
+    page = nextPage
+  }
+
+  const rows = sessions.map((item) => [
     item.id,
     item.customer_name,
     item.preset?.name || '-',
@@ -698,6 +725,7 @@ async function buildSessionCsv() {
   return {
     csv: ['ID Sesi,Pelanggan,Paket,Waktu,Nominal,Status', ...rows].join('\n'),
     count: rows.length,
+    isTruncated,
   }
 }
 
@@ -706,7 +734,7 @@ async function processExportReport() {
   exportProgress.value = 15
 
   try {
-    const { csv, count } = await buildSessionCsv()
+    const { csv, count, isTruncated } = await buildSessionCsv()
     exportProgress.value = 100
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
@@ -716,7 +744,8 @@ async function processExportReport() {
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 0)
 
-    showToast(`Laporan ${count} sesi berhasil diunduh!`)
+    const message = `Laporan ${count} sesi berhasil diunduh!`
+    showToast(isTruncated ? `${message} Hanya 100 sesi pertama yang tersedia.` : message, isTruncated ? 'warning' : 'success')
   } catch (err) {
     showToast(err.message || 'Gagal mengunduh laporan sesi.', 'error')
   } finally {

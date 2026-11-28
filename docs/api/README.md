@@ -122,6 +122,20 @@ Jika `VITE_USE_MOCK=false`, klien akan mencoba memanggil backend Laravel lokal d
 | `POST` | `/api/v1/presets` | Bearer JWT | Buat paket preset baru | - |
 | `GET` | `/api/v1/assets` | Bearer JWT | Daftar frame & stiker booth | `{ frames: [], stickers: [] }` |
 | `GET` | `/api/v1/booths/me` | Bearer JWT | Konfigurasi booth & telemetri hardware | - |
+| `PUT` | `/api/v1/booths/me` | Bearer JWT | Perbarui nama, lokasi, dan `screen_timeout_seconds` (`hardware_info` read-only) | - |
+| `POST` | `/api/booth/heartbeat` | Bearer token ability `booth` | Tandai kiosk ONLINE & perbarui telemetri (saat mount dan tiap 30 detik) | - |
+
+> `GET /api/v1/dashboard` mendukung ETag: simpan header `ETag` dari respons pertama dan kirim kembali sebagai header `If-None-Match`; bila data belum berubah server mengembalikan `304 Not Modified` tanpa body. Untuk admin dengan `kiosk_id`, filter kiosk dipaksa server-side — `?kiosk_id=` milik kiosk lain ditolak `403 FORBIDDEN`.
+
+> **Catatan kontrak terbaru:**
+> - Email Google yang belum terdaftar otomatis dibuat sebagai **operator booth** beserta kiosknya; bukan akun administrator website.
+> - Seluruh endpoint `/api/v1/*` membutuhkan token dengan ability `admin` atau `superadmin`. Token `booth`/`decoration` ditolak `403`, dan akses sesi dibatasi ke kiosk milik admin.
+> - `POST /api/auth/handoff/exchange` wajib mengirim header `Origin` yang sama persis dengan URL aplikasi tujuan (`app.frontend_url`, `app.booth_url`, atau `app.decoration_url`). Kode hanya dihapus setelah validasi berhasil.
+> - `POST /api/webhooks/midtrans` memverifikasi signature, lalu mengambil status dan nominal dari Midtrans; payload yang dipalsukan tidak dapat menandai pembayaran menjadi `PAID`. Kegagalan gateway mengembalikan `502 MIDTRANS_ERROR`.
+> - `GET /api/admin/invoices` menerima `date_from` dan `date_to` dalam WIB (`Asia/Jakarta`); `date_to` termasuk sampai akhir hari, dan `invoice_ref` memakai tanggal WIB.
+> - `POST /api/admin/payments/{id}/cancel` mengembalikan `502 MIDTRANS_ERROR` jika gateway gagal dan tidak menimpa status menjadi `FAILED`; pembayaran yang sudah lunas dipulihkan menjadi `PAID`.
+> - `GET /api/client/payments/status` dapat mengembalikan `200` dengan `data.gateway_error: true` saat gateway bermasalah; klien sebaiknya polling ulang.
+> - `Idempotency-Key` yang masih diproses mengembalikan `409 IDEMPOTENCY_IN_PROGRESS` (lock 60 detik).
 
 ---
 

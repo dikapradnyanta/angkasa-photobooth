@@ -26,7 +26,7 @@ class MidtransService
 
     public function __construct()
     {
-        $this->serverKey = config('services.midtrans.server_key', '');
+        $this->serverKey = (string) config('services.midtrans.server_key', '');
         $isProduction = config('services.midtrans.is_production', false);
         $this->baseUrl = $isProduction
             ? 'https://api.midtrans.com'
@@ -73,6 +73,22 @@ class MidtransService
             // HTTP 500 juga retry meski body tidak membawa status_code.
             if (($response->status() !== 500 && $statusCode !== '500') || $attempt === 3) {
                 break;
+            }
+
+            // Order bisa saja sudah dibuat meski charge membalas 500 — cek dulu sebelum POST ulang.
+            try {
+                return $this->getStatus($orderId);
+            } catch (MidtransApiException $e) {
+                $existing = $e->getResponseBody();
+
+                // shortcut: hanya pakai body tanpa transaction_status bila ada id transaksi/order; upgrade jika format Midtrans berubah.
+                if (
+                    $e->getCode() === 200
+                    && in_array((string) ($existing['status_code'] ?? ''), ['200', '201'], true)
+                    && ($existing['transaction_id'] ?? $existing['order_id'] ?? null) !== null
+                ) {
+                    return $existing;
+                }
             }
 
             usleep(250_000);
@@ -196,6 +212,8 @@ class MidtransService
      *
      * @param  string  $orderId  Order ID yang ingin dibatalkan
      * @return array Response dari Midtrans
+     *
+     * @throws MidtransApiException
      */
     public function cancel(string $orderId): array
     {
@@ -203,6 +221,17 @@ class MidtransService
             ->acceptJson()
             ->post("{$this->baseUrl}/v2/{$orderId}/cancel");
 
-        return $response->json();
+        $body = $response->json() ?? [];
+        $statusCode = (string) ($body['status_code'] ?? '');
+
+        if (! $response->successful() || ! in_array($statusCode, ['200', '201'], true)) {
+            throw new MidtransApiException(
+                $body['status_message'] ?? 'Midtrans cancel gagal (HTTP '.$response->status().').',
+                (int) ($body['status_code'] ?? $response->status()),
+                $body
+            );
+        }
+
+        return $body;
     }
 }

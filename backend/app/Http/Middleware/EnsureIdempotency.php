@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -67,32 +68,41 @@ class EnsureIdempotency
         // Namespace mencegah key tabrakan antar endpoint, client, dan payload berbeda
         $cacheKey = $this->buildCacheKey($request, $idempotencyKey);
 
-        return Cache::lock($cacheKey.':lock', 10)->block(5, function () use ($next, $request, $cacheKey) {
-            $cached = Cache::get($cacheKey);
+        try {
+            return Cache::lock($cacheKey.':lock', 60)->block(5, function () use ($next, $request, $cacheKey) {
+                $cached = Cache::get($cacheKey);
 
-            if ($cached !== null) {
-                return response()->json(
-                    $cached['body'],
-                    $cached['status'],
-                    ['X-Idempotent-Replayed' => 'true'],
-                );
-            }
+                if ($cached !== null) {
+                    return response()->json(
+                        $cached['body'],
+                        $cached['status'],
+                        ['X-Idempotent-Replayed' => 'true'],
+                    );
+                }
 
-            /** @var JsonResponse $response */
-            $response = $next($request);
+                /** @var JsonResponse $response */
+                $response = $next($request);
 
-            $statusCode = $response->getStatusCode();
-            if ($statusCode < 500) {
-                $body = json_decode($response->getContent(), true) ?? [];
+                $statusCode = $response->getStatusCode();
+                if ($statusCode < 500) {
+                    $body = json_decode($response->getContent(), true) ?? [];
 
-                Cache::put($cacheKey, [
-                    'status' => $statusCode,
-                    'body' => $body,
-                ], self::TTL_SECONDS);
-            }
+                    Cache::put($cacheKey, [
+                        'status' => $statusCode,
+                        'body' => $body,
+                    ], self::TTL_SECONDS);
+                }
 
-            return $response;
-        });
+                return $response;
+            });
+        } catch (LockTimeoutException) {
+            return response()->json([
+                'error' => [
+                    'code' => 'IDEMPOTENCY_IN_PROGRESS',
+                    'message' => 'Permintaan dengan kunci idempotensi ini sedang diproses.',
+                ],
+            ], 409);
+        }
     }
 
     /**
@@ -108,8 +118,27 @@ class EnsureIdempotency
             ?? $clientSession?->_id
             ?? $request->ip();
         $identityHash = md5((string) $identity);
-        $bodyHash = md5(serialize($request->all()));
+        $bodyHash = md5(serialize($this->canonicalize($request->all())));
 
         return "idempotency:{$method}:{$pathHash}:{$identityHash}:{$bodyHash}:{$idempotencyKey}";
+    }
+
+    /**
+     * Urutan kunci JSON tidak boleh mengubah cache key.
+     *
+     * @param  array<string|int, mixed>  $data
+     * @return array<string|int, mixed>
+     */
+    private function canonicalize(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $this->canonicalize($value);
+            }
+        }
+
+        ksort($data);
+
+        return $data;
     }
 }

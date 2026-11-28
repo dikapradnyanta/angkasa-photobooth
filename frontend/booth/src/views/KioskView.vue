@@ -463,7 +463,6 @@
             <div class="p-4 bg-surface-container-lowest rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
               <img :src="mobileEditorQR" alt="QR Code Editor Mobile" class="w-44 h-44" />
             </div>
-            <span class="text-[11px] bg-surface-container px-3 py-1.5 rounded-full text-primary break-all mb-1">{{ mobileEditorUrl }}</span>
             <span class="text-[11px] font-bold text-secondary">Kode Sesi: {{ sessionCode }}</span>
             <span class="text-[11px] text-on-surface-variant mt-1">Buka di HP → dekorasi → bayar di HP / kasir</span>
           </div>
@@ -1634,6 +1633,11 @@ async function startPayment() {
     return
   }
 
+  if (paymentData.value) {
+    stage.value = 'payment'
+    return
+  }
+
   try {
     const current = await clientApi.getDecoration(sessionToken.value)
     const currentData = current?.data?.decoration_data || {}
@@ -1854,6 +1858,16 @@ watch([stage, sessionToken], async ([currentStage, token]) => {
 
 let paymentTimer = null
 let paymentTick = 0
+let heartbeatTimer = null
+
+async function sendHeartbeat() {
+  if (!localStorage.getItem('angkasa_booth_token')) return
+  try {
+    await boothApi.heartbeat()
+  } catch (e) {
+    console.warn('Gagal mengirim heartbeat kiosk:', e)
+  }
+}
 
 async function pollPaymentStatus() {
   if (!sessionToken.value) return
@@ -1880,7 +1894,7 @@ watch(stage, (value) => {
   paymentTimer = setInterval(() => {
     paymentNow.value = Date.now()
     paymentTick += 1
-    if (paymentTick % 3 === 0) pollPaymentStatus()
+    if (paymentTick % 10 === 0) pollPaymentStatus()
   }, 1000)
 })
 
@@ -1888,6 +1902,8 @@ onMounted(() => {
   window.addEventListener('beforeprint', onBeforePrint)
   window.addEventListener('afterprint', onAfterPrint)
   loadKioskData()
+  sendHeartbeat()
+  heartbeatTimer = setInterval(sendHeartbeat, 30000)
 
   // If directly opened at camera stage
   if (stage.value === 'camera') {
@@ -1899,6 +1915,7 @@ onUnmounted(() => {
   window.removeEventListener('beforeprint', onBeforePrint)
   window.removeEventListener('afterprint', onAfterPrint)
   if (paymentTimer) clearInterval(paymentTimer)
+  if (heartbeatTimer) clearInterval(heartbeatTimer)
   if (poseCountdownInterval) clearInterval(poseCountdownInterval)
   clearAutoConfirm()
   stopWebcam()

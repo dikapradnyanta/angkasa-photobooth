@@ -26,6 +26,15 @@ class DashboardController extends Controller
     public function syncPhotos(Request $request, string $id): JsonResponse
     {
         $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
+
+        if (! $session) {
+            abort(404);
+        }
+
+        if (! $request->user()->canAccessKiosk((string) $session->kiosk_id)) {
+            return $this->forbidden();
+        }
+
         $maxPhotos = (int) ($session->preset_snapshot['photo_count'] ?? 20);
 
         $data = $request->validate([
@@ -46,8 +55,18 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function sessionPhotos(string $id): JsonResponse
+    public function sessionPhotos(Request $request, string $id): JsonResponse
     {
+        $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
+
+        if (! $session) {
+            abort(404);
+        }
+
+        if (! $request->user()->canAccessKiosk((string) $session->kiosk_id)) {
+            return $this->forbidden();
+        }
+
         $data = Cache::get('session:'.$id, []);
 
         return response()->json([
@@ -327,6 +346,35 @@ class DashboardController extends Controller
         ]);
     }
 
+    public function updateBooth(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'location' => ['required', 'string', 'max:160'],
+            'screen_timeout_seconds' => ['required', 'integer', 'min:30', 'max:600'],
+        ]);
+
+        if ($forbidden = $this->forbiddenKiosk($request)) {
+            return $forbidden;
+        }
+
+        $kiosk = Kiosk::forAdmin($request->user());
+
+        if (! $kiosk) {
+            return response()->json([
+                'error' => ['code' => 'KIOSK_NOT_FOUND', 'message' => 'Kiosk belum terdaftar.'],
+            ], 404);
+        }
+
+        Kiosk::where('_id', (string) $kiosk->_id)->update([
+            'name' => $data['name'],
+            'location' => $data['location'],
+            'screen_timeout_seconds' => $data['screen_timeout_seconds'],
+        ]);
+
+        return $this->booth($request);
+    }
+
     private function kioskIdFor(Request $request): ?string
     {
         /** @var AdminUser $admin */
@@ -580,7 +628,7 @@ class DashboardController extends Controller
                     'qris_active' => (bool) ($payment['qris_active'] ?? $online),
                 ],
             ],
-            'screen_timeout_seconds' => (int) ($info['screen_timeout_seconds'] ?? 120),
+            'screen_timeout_seconds' => (int) ($kiosk?->screen_timeout_seconds ?? $info['screen_timeout_seconds'] ?? 120),
         ];
     }
 

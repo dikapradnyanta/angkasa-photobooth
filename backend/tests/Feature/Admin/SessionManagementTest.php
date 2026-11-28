@@ -242,6 +242,8 @@ class SessionManagementTest extends TestCase
     #[Test]
     public function booth_store_rejects_frame_with_different_photo_count(): void
     {
+        $this->bindAdminToKiosk();
+
         $threePose = Asset::factory()->ofType('FRAME')->create([
             'admin_user_id' => (string) $this->admin->_id,
             'meta' => ['slots' => Asset::defaultFrameSlots(3, 'strip_2x6')],
@@ -349,6 +351,8 @@ class SessionManagementTest extends TestCase
     #[Test]
     public function booth_release_rejects_session_without_handoff(): void
     {
+        $this->bindAdminToKiosk();
+
         $session = Session::factory()->active()->create([
             'kiosk_id' => (string) $this->kiosk->_id,
         ]);
@@ -366,6 +370,8 @@ class SessionManagementTest extends TestCase
     #[Test]
     public function booth_release_rejects_unpaid_or_mismatched_invoice(): void
     {
+        $this->bindAdminToKiosk();
+
         $session = Session::factory()->active()->create([
             'kiosk_id' => (string) $this->kiosk->_id,
             'handoff_used_at' => now(),
@@ -396,6 +402,8 @@ class SessionManagementTest extends TestCase
     #[Test]
     public function booth_release_frees_kiosk_while_old_decoration_continues(): void
     {
+        $this->bindAdminToKiosk();
+
         $session = Session::factory()->decorating()->create([
             'kiosk_id' => (string) $this->kiosk->_id,
             'handoff_used_at' => now(),
@@ -428,6 +436,8 @@ class SessionManagementTest extends TestCase
     #[Test]
     public function paid_done_session_still_waits_for_invoice_release(): void
     {
+        $this->bindAdminToKiosk();
+
         $session = Session::factory()->done()->create([
             'kiosk_id' => (string) $this->kiosk->_id,
             'handoff_used_at' => now(),
@@ -1087,5 +1097,10 @@ class SessionManagementTest extends TestCase
         $this->preset = Preset::factory()->create(['price_idr' => 35000]);
 
         Sanctum::actingAs($this->admin);
+    }
+
+    private function bindAdminToKiosk(): void
+    {
+        $this->admin->update(['kiosk_id' => (string) $this->kiosk->_id]);
     }
 }

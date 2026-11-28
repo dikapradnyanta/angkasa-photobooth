@@ -7,8 +7,10 @@ use App\Models\Payment;
 use App\Models\Session;
 use App\Services\AuditLogger;
 use App\Services\PaymentStateService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use MongoDB\BSON\UTCDateTime;
 
 /**
  * Controller untuk manajemen invoice & status pembayaran — AB-14.
@@ -52,12 +54,14 @@ class InvoiceController extends Controller
             $query->where('method', strtoupper($request->method));
         }
 
-        // Filter: tanggal (range)
+        // Filter: tanggal (range) — WIB dikonversi ke UTC sebelum query BSON date
         if ($request->filled('date_from')) {
-            $query->where('created_at', '>=', $request->date_from);
+            $from = Carbon::parse((string) $request->input('date_from'), 'Asia/Jakarta')->startOfDay()->utc();
+            $query->where('created_at', '>=', new UTCDateTime($from->getTimestampMs()));
         }
         if ($request->filled('date_to')) {
-            $query->where('created_at', '<=', $request->date_to.' 23:59:59');
+            $to = Carbon::parse((string) $request->input('date_to'), 'Asia/Jakarta')->endOfDay()->utc();
+            $query->where('created_at', '<=', new UTCDateTime($to->getTimestampMs()));
         }
 
         // Search: invoice_ref atau midtrans_order_id
@@ -186,9 +190,18 @@ class InvoiceController extends Controller
             ], 422);
         }
 
-        $payments->markPaid($payment, [
+        if (! $payments->markPaid($payment, [
             'method' => $payment->method === 'PENDING' ? 'CASH' : $payment->method,
-        ]);
+        ])) {
+            $payment->refresh();
+
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_UPDATE',
+                    'message' => "Invoice tidak bisa ditandai sebagai PAID karena statusnya sudah berubah menjadi '{$payment->status}'.",
+                ],
+            ], 409);
+        }
 
         return response()->json([
             'data' => $this->formatInvoice($payment),
@@ -254,7 +267,7 @@ class InvoiceController extends Controller
      * POST /api/admin/invoices/{id}/cancel
      * Batalkan invoice yang masih PENDING.
      */
-    public function cancel(string $id, Request $request): JsonResponse
+    public function cancel(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
         $payment = $this->resolvePayment($request, $id);
 
@@ -271,10 +284,19 @@ class InvoiceController extends Controller
             ], 422);
         }
 
-        $payment->status = 'FAILED';
-        $payment->cancelled_at = now();
-        $payment->cancel_reason = $request->input('reason', 'Dibatalkan oleh admin');
-        $payment->save();
+        if (! $payments->markUnsettled($payment, 'FAILED', [
+            'cancelled_at' => now(),
+            'cancel_reason' => $request->input('reason', 'Dibatalkan oleh admin'),
+        ])) {
+            $payment->refresh();
+
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_CANCEL',
+                    'message' => "Invoice tidak bisa dibatalkan karena statusnya sudah berubah menjadi '{$payment->status}'.",
+                ],
+            ], 409);
+        }
 
         return response()->json([
             'data' => $this->formatInvoice($payment),

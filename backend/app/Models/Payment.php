@@ -133,7 +133,7 @@ class Payment extends MongoModel
      */
     public static function generateInvoiceRef(int $invoiceNumber): string
     {
-        $date = now()->format('Ymd');
+        $date = Carbon::now(new \DateTimeZone('Asia/Jakarta'))->format('Ymd');
 
         return sprintf('INV-%s-%05d', $date, $invoiceNumber);
     }
