@@ -196,7 +196,7 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
-    public function repeated_charge_keeps_qr_url_from_stored_midtrans_payload(): void
+    public function repeated_charge_keeps_both_qr_urls_from_stored_midtrans_payload(): void
     {
         config(['services.midtrans.simulate' => true]);
 
@@ -212,6 +212,7 @@ class ClientHandoffFlowTest extends TestCase
             'midtrans_payload' => [
                 'actions' => [
                     ['name' => 'generate-qr-code', 'url' => 'https://api.sandbox.midtrans.com/v2/qris/TXN-QR/qr-code'],
+                    ['name' => 'generate-qr-code-v2', 'url' => 'https://api.sandbox.midtrans.com/v4/qris/TXN-QR/qr-code'],
                 ],
             ],
         ]);
@@ -219,7 +220,8 @@ class ClientHandoffFlowTest extends TestCase
         $this->withHeaders(['X-Client-Token' => $session->share_token])
             ->postJson('/api/client/payments/charge', ['method' => 'QRIS'])
             ->assertOk()
-            ->assertJsonPath('data.qr_url', 'https://api.sandbox.midtrans.com/v2/qris/TXN-QR/qr-code');
+            ->assertJsonPath('data.qr_url', 'https://api.sandbox.midtrans.com/v2/qris/TXN-QR/qr-code')
+            ->assertJsonPath('data.qr_url_v2', 'https://api.sandbox.midtrans.com/v4/qris/TXN-QR/qr-code');
     }
 
     #[Test]

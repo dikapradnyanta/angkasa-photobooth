@@ -7,7 +7,9 @@
     <header class="w-full px-8 py-5 flex items-center justify-between z-20 bg-surface-container-lowest/60 backdrop-blur-md border-b border-surface-container-high/50 shadow-soft-sm">
       <div class="flex items-center gap-3">
         <router-link to="/" class="flex items-center gap-2.5 group">
-          <div class="w-10 h-10 rounded-full bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm transition-transform shrink-0"></div>
+          <div class="w-10 h-10 rounded-full bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm transition-transform shrink-0 flex items-center justify-center text-primary">
+            <AngkasaLogo :size="28" />
+          </div>
           <div>
             <span class="text-base font-bold text-primary tracking-tight block">Angkasa</span>
             <span class="text-[11px] font-bold text-secondary block -mt-0.5">Photostudio Kiosk</span>
@@ -448,10 +450,22 @@
       </div>
 
       <!-- ================= 4. STAGE: FOTO SELESAI, BELUM ADA SESSI ================= -->
-      <div v-else-if="stage === 'photos-ready'" class="w-full max-w-xl text-center">
+      <div v-else-if="stage === 'photos-ready'" class="w-full max-w-4xl text-center">
         <span class="text-xs font-bold text-secondary block mb-1">Semua pose tersimpan</span>
         <h2 class="text-3xl font-light text-primary mb-2">Foto siap diproses</h2>
         <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Periksa hasil foto. Lanjutkan untuk membuat sesi, QR dekorasi, dan tagihan pembayaran.</p>
+
+        <div class="flex justify-center mb-6">
+          <Print4RCanvas
+            class="photos-ready-strip"
+            :photos="displayPhotos"
+            :frame-color="frameBg"
+            :layout="frameLayout"
+            :display-width="260"
+            :single-strip="true"
+            :show-crop-guide="false"
+          />
+        </div>
 
         <div class="flex flex-wrap items-center justify-center gap-3">
           <button
@@ -510,12 +524,18 @@
             >
               {{ paymentStatusLabel === 'Lunas' ? 'Lunas' : 'Menunggu pembayaran' }}
             </span>
-            <div v-if="paymentQrPayload" class="w-full max-w-xs mt-2 text-left">
+            <div v-if="paymentQrUrls.length || isSimulatedQris" class="w-full max-w-xs mt-2 text-left">
               <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">
-                {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'Kode QRIS' }}
+                {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'URL QR Midtrans' }}
               </span>
-              <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
-              <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">Salin Kode QRIS</button>
+              <template v-if="paymentQrUrls.length">
+                <div v-for="item in paymentQrUrls" :key="item.name" class="mt-1">
+                  <span class="block text-[10px] font-bold text-secondary">{{ item.name }}</span>
+                  <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ item.url }}</code>
+                </div>
+              </template>
+              <code v-else class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
+              <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">{{ isSimulatedQris ? 'Salin Kode QRIS' : 'Salin URL QR' }}</button>
             </div>
             <span v-if="!paymentData" class="text-[11px] text-on-surface-variant mt-1">Bayar juga bisa lewat HP</span>
           </div>
@@ -774,12 +794,18 @@
             <span class="material-symbols-outlined text-[18px]">{{ paymentStatusLabel === 'Lunas' ? 'verified' : 'timer' }}</span>
             <span>{{ paymentStatusLabel === 'Lunas' ? 'Lunas' : `Menunggu pembayaran... (${paymentCountdown})` }}</span>
           </div>
-          <div v-if="paymentQrPayload" class="mt-4 text-left">
+          <div v-if="paymentQrUrls.length || isSimulatedQris" class="mt-4 text-left">
             <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">
-              {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'Kode QRIS' }}
+              {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'URL QR Midtrans' }}
             </span>
-            <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
-            <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">Salin Kode QRIS</button>
+            <template v-if="paymentQrUrls.length">
+              <div v-for="item in paymentQrUrls" :key="item.name" class="mt-1">
+                <span class="block text-[10px] font-bold text-secondary">{{ item.name }}</span>
+                <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ item.url }}</code>
+              </div>
+            </template>
+            <code v-else class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
+            <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">{{ isSimulatedQris ? 'Salin Kode QRIS' : 'Salin URL QR' }}</button>
           </div>
         </div>
       </div>
@@ -954,6 +980,7 @@ import { appUrl, stripTrailingSlash } from '@/config/urls'
 import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
+import AngkasaLogo from '@/components/AngkasaLogo.vue'
 import FramePreview from '@shared/components/FramePreview.vue'
 import { qrDataUrl, simulatedQrisPayload } from '@shared/composables/qrImage'
 import {
@@ -989,7 +1016,11 @@ const paymentQrPayload = computed(() => {
   if (!data) return ''
   return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
 })
-const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_string))
+const paymentQrUrls = computed(() => [
+  { name: 'generate-qr-code', url: paymentData.value?.qr_url },
+  { name: 'generate-qr-code-v2', url: paymentData.value?.qr_url_v2 }
+].filter((item) => item.url))
+const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_url && !paymentData.value.qr_url_v2))
 const paymentStatusLabel = ref('Menunggu')
 const paymentCountdown = computed(() => {
   if (!paymentData.value?.expired_at) return '--:--'
@@ -1844,12 +1875,15 @@ watch([() => paymentData.value?.qr_url, paymentQrPayload], async ([url, payload]
 }, { immediate: true })
 
 async function copyQrisPayload() {
-  if (!paymentQrPayload.value) return
+  const text = paymentQrUrls.value.length
+    ? paymentQrUrls.value.map((item) => item.url).join('\n')
+    : paymentQrPayload.value
+  if (!text) return
   try {
-    await navigator.clipboard.writeText(paymentQrPayload.value)
-    showToast('Kode QRIS disalin.', 'success')
+    await navigator.clipboard.writeText(text)
+    showToast(isSimulatedQris.value ? 'Kode QRIS disalin.' : 'URL QR Midtrans disalin.', 'success')
   } catch (e) {
-    showToast('Gagal menyalin kode QRIS.', 'error')
+    showToast('Gagal menyalin QRIS.', 'error')
   }
 }
 
@@ -1932,6 +1966,17 @@ onUnmounted(() => {
 </script>
 
 <style>
+.photos-ready-strip,
+.photos-ready-strip * {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.photos-ready-strip {
+  padding: 0 !important;
+}
+
 @media print {
   @page {
     size: 4in 6in;

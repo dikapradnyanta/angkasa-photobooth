@@ -182,11 +182,17 @@ class ClientPaymentController extends Controller
     {
         $actions = $gateway['actions'] ?? $payment->midtrans_payload['actions'] ?? [];
         $qrUrl = null;
+        $qrUrlV2 = null;
 
         foreach ($actions as $action) {
-            if (($action['name'] ?? '') === 'generate-qr-code') {
+            $name = $action['name'] ?? '';
+
+            if ($name === 'generate-qr-code') {
                 $qrUrl = $action['url'] ?? null;
-                break;
+            }
+
+            if ($name === 'generate-qr-code-v2') {
+                $qrUrlV2 = $action['url'] ?? null;
             }
         }
 
@@ -202,6 +208,7 @@ class ClientPaymentController extends Controller
             'method' => $payment->method,
             'qr_string' => ($payment->midtrans_payload ?? [])['qr_string'] ?? $gateway['qr_string'] ?? null,
             'qr_url' => $qrUrl,
+            'qr_url_v2' => $qrUrlV2,
             'expired_at' => $payment->expired_at?->toIso8601String(),
             'paid_at' => $payment->paid_at?->toIso8601String(),
         ];
