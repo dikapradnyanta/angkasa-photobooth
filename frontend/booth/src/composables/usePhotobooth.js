@@ -9,11 +9,67 @@ export const toast = ref({
   type: 'success'
 })
 
-export function showToast(message, type = 'success', duration = 3000) {
-  toast.value = { show: true, message, type }
-  setTimeout(() => {
+let toastTimer = null
+let toastStartedAt = 0
+let toastRemaining = 0
+const toastHolds = new Set()
+
+function stopToastTimer() {
+  if (toastTimer === null) return
+  clearTimeout(toastTimer)
+  toastTimer = null
+  toastRemaining = Math.max(0, toastRemaining - (Date.now() - toastStartedAt))
+}
+
+function startToastTimer() {
+  if (toastTimer !== null || !toast.value.show || toastHolds.size > 0) return
+  if (toastRemaining <= 0) {
     toast.value.show = false
-  }, duration)
+    return
+  }
+  toastStartedAt = Date.now()
+  toastTimer = setTimeout(() => {
+    toastTimer = null
+    toastRemaining = 0
+    toast.value.show = false
+  }, toastRemaining)
+}
+
+function holdToastTimer(reason) {
+  if (toastHolds.has(reason)) return
+  if (toastHolds.size === 0) stopToastTimer()
+  toastHolds.add(reason)
+}
+
+function releaseToastTimer(reason) {
+  if (!toastHolds.delete(reason)) return
+  if (toastHolds.size === 0) startToastTimer()
+}
+
+export function holdToast(held) {
+  if (held) holdToastTimer('interaction')
+  else releaseToastTimer('interaction')
+}
+
+export function closeToast() {
+  stopToastTimer()
+  toastRemaining = 0
+  toast.value.show = false
+}
+
+export function showToast(message, type = 'success', duration = 3000) {
+  stopToastTimer()
+  toastRemaining = duration
+  toast.value = { show: true, message, type }
+  startToastTimer()
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  if (document.hidden) holdToastTimer('hidden')
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) holdToastTimer('hidden')
+    else releaseToastTimer('hidden')
+  })
 }
 
 export const adminAuth = ref({

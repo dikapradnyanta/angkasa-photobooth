@@ -98,10 +98,10 @@
           @click.stop="stage = 'select-preset'"
           class="group/slide relative mt-6 min-h-11 rounded-full border border-surface-container-high bg-surface-container-lowest p-2 text-base font-semibold text-primary shadow-soft-xl"
         >
-          <span class="absolute left-0 top-0 flex h-full w-12 items-center justify-end rounded-full bg-primary-container transition-[width] duration-200 ease-in-out group-hover/slide:w-full group-active/slide:w-full group-focus-visible/slide:w-full">
+          <span class="absolute left-0 top-0 flex h-full w-12 items-center justify-end rounded-full bg-primary-container transition-[width] duration-200 ease-out group-hover/slide:w-full group-active/slide:w-full group-focus-visible/slide:w-full">
             <span class="material-symbols-outlined mr-3 text-[20px] text-on-primary">arrow_forward</span>
           </span>
-          <span class="relative left-4 z-10 flex items-center gap-2 whitespace-nowrap px-8 transition-[left,color] duration-200 ease-in-out group-hover/slide:-left-3 group-hover/slide:text-on-primary group-active/slide:-left-3 group-active/slide:text-on-primary group-focus-visible/slide:-left-3 group-focus-visible/slide:text-on-primary">
+          <span class="relative left-4 z-10 flex items-center gap-2 whitespace-nowrap px-8 transition-[left,color] duration-200 ease-out group-hover/slide:-left-3 group-hover/slide:text-on-primary group-active/slide:-left-3 group-active/slide:text-on-primary group-focus-visible/slide:-left-3 group-focus-visible/slide:text-on-primary">
             <span class="material-symbols-outlined text-[20px]">touch_app</span>
             <span>Sentuh Layar untuk Mulai Foto</span>
           </span>
@@ -381,7 +381,7 @@
               v-if="countdown === 0 && !isFlashing && !isReviewingPose"
               class="absolute bottom-6 px-6 py-2 rounded-full bg-black/60 text-on-primary text-xs font-semibold backdrop-blur-md"
             >
-              Bersiap untuk jepretan... Senyum ke arah lensa! ✨
+              Bersiap untuk jepretan... Senyum ke arah lensa!
             </div>
           </div>
 
@@ -900,7 +900,7 @@
           </div>
 
           <p v-if="printProgress >= 100" class="text-xs text-success font-bold">
-            ✨ Foto selesai dicetak! Lembar fisik sudah keluar di baki printer.
+            Foto selesai dicetak! Lembar fisik sudah keluar di baki printer.
           </p>
           <p v-if="printRequestedAt" class="text-[11px] text-outline">
             Waktu Permintaan Cetak (print_requested_at): {{ printRequestedAt }}
@@ -966,7 +966,7 @@ const boothLabel = computed(() => {
   const name = kioskStatus.value?.boothName
   const location = kioskStatus.value?.location
   if (!name && !location) return 'Booth belum terhubung'
-  return [name, location].filter(Boolean).join(' • ')
+  return [name, location].filter(Boolean).join(', ')
 })
 
 // Sesi dibuat oleh backend; QR memakai share_token yang dikembalikan API.
