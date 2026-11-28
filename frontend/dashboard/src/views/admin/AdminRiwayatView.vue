@@ -156,6 +156,10 @@
                 v-if="selectedSession.preview"
                 :src="selectedSession.preview"
                 :alt="selectedSession.id"
+                width="400"
+                height="300"
+                loading="lazy"
+                decoding="async"
                 class="w-full aspect-[4/3] rounded-lg object-cover"
               />
               <div v-else class="w-full aspect-[4/3] rounded-lg flex items-center justify-center text-center text-[11px] text-on-surface-variant">

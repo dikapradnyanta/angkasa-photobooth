@@ -58,7 +58,7 @@
           <ul class="space-y-2 text-xs text-on-surface-variant">
             <li><router-link to="/kebijakan-privasi" class="hover:text-primary transition-colors">Kebijakan Privasi</router-link></li>
             <li><router-link to="/syarat-ketentuan" class="hover:text-primary transition-colors">Syarat & Ketentuan</router-link></li>
-            <li class="pt-2 text-xs text-on-surface-variant/80">
+            <li class="pt-2 text-xs text-on-surface-variant">
               <span class="block font-semibold text-primary">Hubungi Kami</span>
               <span>halo@angkasabooth.com</span>
             </li>

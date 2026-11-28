@@ -47,7 +47,7 @@
                 <!-- Layer 3: Front Main Photo Card -->
                 <div class="relative w-28 h-36 bg-surface-container-lowest p-1.5 pb-3 rounded-lg shadow-soft-lg rotate-[-1deg] border border-surface-container-high/80 transform transition-transform duration-300 group-hover:-translate-y-1">
                   <div class="w-full h-24 rounded overflow-hidden bg-surface-container relative flex items-center justify-center">
-                    <img v-if="item.thumbnail" :src="item.thumbnail" :alt="item.name" class="w-full h-full object-cover" />
+                    <img v-if="item.thumbnail" :src="item.thumbnail" :alt="item.name" width="100" height="96" loading="lazy" decoding="async" class="w-full h-full object-cover" />
                     <span v-else class="text-[11px] text-on-surface-variant">Belum ada thumbnail</span>
                   </div>
                   <div class="mt-1 flex items-center justify-between px-0.5">
@@ -220,7 +220,7 @@
                   class="flex items-center gap-2 rounded-xl border border-surface-container-high p-2 cursor-pointer"
                 >
                   <input v-model="presetForm.frameIds" type="checkbox" :value="frame.id" class="accent-secondary" />
-                  <img :src="frame.thumbnail" :alt="frame.name" class="h-10 w-8 rounded-lg object-cover" />
+                  <img :src="frame.thumbnail" :alt="frame.name" width="32" height="40" loading="lazy" decoding="async" class="h-10 w-8 rounded-lg object-cover" />
                   <span class="truncate text-[11px] font-semibold text-primary">{{ frame.name }}</span>
                 </label>
               </div>

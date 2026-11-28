@@ -13,74 +13,85 @@
       </div>
 
       <!-- Register Form -->
-      <form @submit.prevent="handleRegister" class="space-y-4">
+      <form @submit.prevent="handleRegister" novalidate class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-primary mb-2">Nama Lengkap</label>
-          <div class="relative">
-            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">person</span>
-            <input
-              v-model="name"
-              type="text"
-              required
-              placeholder="nama operator booth"
-              class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors"
-            />
-          </div>
+          <label for="register-name" class="block text-xs font-bold text-primary mb-2">Nama Lengkap</label>
+          <Input
+            id="register-name"
+            v-model="name"
+            name="name"
+            autocomplete="name"
+            type="text"
+            required
+            placeholder="nama operator booth"
+            icon-left="person"
+            :error="fieldError('name')"
+            @blur="touched.name = true"
+          />
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-primary mb-2">Email</label>
-          <div class="relative">
-            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">mail</span>
-            <input
-              v-model="email"
-              type="email"
-              required
-              placeholder="email@domain.com"
-              class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors"
-            />
-          </div>
+          <label for="register-email" class="block text-xs font-bold text-primary mb-2">Email</label>
+          <Input
+            id="register-email"
+            v-model="email"
+            name="email"
+            autocomplete="email"
+            type="email"
+            required
+            placeholder="email@domain.com"
+            icon-left="mail"
+            :error="fieldError('email')"
+            @blur="touched.email = true"
+          />
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-primary mb-2">Kata Sandi</label>
-          <div class="relative">
-            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">lock</span>
-            <input
-              v-model="password"
-              :type="showPassword ? 'text' : 'password'"
-              required
-              placeholder="minimal 6 karakter"
-              class="w-full pl-12 pr-12 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors"
-            />
-            <button
-              type="button"
-              @click="showPassword = !showPassword"
-              class="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary"
-            >
-              <span class="material-symbols-outlined text-[18px]">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
-            </button>
-          </div>
+          <label for="register-password" class="block text-xs font-bold text-primary mb-2">Kata Sandi</label>
+          <Input
+            id="register-password"
+            v-model="password"
+            name="password"
+            autocomplete="new-password"
+            :type="showPassword ? 'text' : 'password'"
+            required
+            placeholder="minimal 6 karakter"
+            icon-left="lock"
+            :error="fieldError('password')"
+            @blur="touched.password = true"
+          >
+            <template #right>
+              <button
+                type="button"
+                @click="showPassword = !showPassword"
+                class="text-on-surface-variant hover:text-primary"
+              >
+                <span class="material-symbols-outlined text-[18px]">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </template>
+          </Input>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-primary mb-2">Konfirmasi Sandi</label>
-          <div class="relative">
-            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">lock_clock</span>
-            <input
-              v-model="confirmPassword"
-              :type="showPassword ? 'text' : 'password'"
-              required
-              placeholder="ulangi kata sandi"
-              class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors"
-            />
-          </div>
+          <label for="register-confirm-password" class="block text-xs font-bold text-primary mb-2">Konfirmasi Sandi</label>
+          <Input
+            id="register-confirm-password"
+            v-model="confirmPassword"
+            name="confirmPassword"
+            autocomplete="new-password"
+            :type="showPassword ? 'text' : 'password'"
+            required
+            placeholder="ulangi kata sandi"
+            icon-left="lock_clock"
+            :error="fieldError('confirmPassword')"
+            @blur="touched.confirmPassword = true"
+          />
         </div>
 
         <button
           type="submit"
           :disabled="isLoading || isGoogleLoading"
-          class="w-full py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:shadow-soft-lg hover:scale-[1.01] transition-colors flex items-center justify-center gap-2 disabled:opacity-60 mt-2"
+          class="w-full py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:shadow-soft-lg hover:scale-[1.01] transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed mt-2"
         >
           <span v-if="isLoading" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
           <span>{{ isLoading ? 'Mendaftarkan Akun...' : 'Daftar Akun Operator' }}</span>
@@ -104,7 +115,7 @@
         type="button"
         @click="handleGoogleLogin"
         :disabled="isLoading || isGoogleLoading"
-        class="w-full py-3 px-4 rounded-full border border-surface-container-high bg-surface-container-lowest hover:bg-surface-container-low text-primary text-xs font-semibold shadow-soft-sm hover:shadow-soft-md hover:scale-[1.01] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
+        class="w-full py-3 px-4 rounded-full border border-surface-container-high bg-surface-container-lowest hover:bg-surface-container-low text-primary text-xs font-semibold shadow-soft-sm hover:shadow-soft-md hover:scale-[1.01] transition-colors flex items-center justify-center gap-3 disabled:opacity-60 disabled:cursor-not-allowed"
       >
         <span v-if="isGoogleLoading" class="material-symbols-outlined text-[18px] animate-spin text-secondary">progress_activity</span>
         <svg v-else class="w-4 h-4" viewBox="0 0 24 24">
@@ -138,10 +149,11 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast, adminAuth, fetchAdminProfile } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
+import Input from '@/components/ui/Input.vue'
 
 const router = useRouter()
 const name = ref('')
@@ -151,16 +163,22 @@ const confirmPassword = ref('')
 const showPassword = ref(false)
 const isLoading = ref(false)
 const isGoogleLoading = ref(false)
+const touched = ref({ name: false, email: false, password: false, confirmPassword: false })
+const submitAttempted = ref(false)
+const errors = computed(() => ({
+  name: name.value.trim() ? '' : 'Nama lengkap wajib diisi.',
+  email: !email.value.trim() ? 'Email wajib diisi.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? '' : 'Format email tidak valid.',
+  password: password.value.length >= 6 ? '' : 'Kata sandi minimal 6 karakter.',
+  confirmPassword: !confirmPassword.value ? 'Konfirmasi kata sandi wajib diisi.' : confirmPassword.value === password.value ? '' : 'Konfirmasi kata sandi tidak cocok.'
+}))
+
+function fieldError(field) {
+  return touched.value[field] || submitAttempted.value ? errors.value[field] : ''
+}
 
 async function handleRegister() {
-  if (password.value !== confirmPassword.value) {
-    showToast('Konfirmasi kata sandi tidak cocok.', 'error')
-    return
-  }
-  if (password.value.length < 6) {
-    showToast('Kata sandi minimal 6 karakter.', 'error')
-    return
-  }
+  submitAttempted.value = true
+  if (Object.values(errors.value).some(Boolean)) return
 
   isLoading.value = true
   try {
@@ -188,6 +206,15 @@ async function handleRegister() {
 
 function handleGoogleLogin() {
   isGoogleLoading.value = true
-  window.location.href = dashboardApi.getGoogleLoginUrl()
+  try {
+    window.location.href = dashboardApi.getGoogleLoginUrl()
+  } finally {
+    isGoogleLoading.value = false
+  }
 }
+
+onMounted(() => {
+  isLoading.value = false
+  isGoogleLoading.value = false
+})
 </script>

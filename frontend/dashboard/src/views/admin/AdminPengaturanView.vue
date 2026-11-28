@@ -92,7 +92,7 @@
               <div>
                 <span class="text-[11px] font-bold text-on-surface-variant block mb-1">ID Booth Unit</span>
                 <p class="text-sm font-bold text-primary">{{ kioskStatus.boothId }}</p>
-                <span class="text-[11px] text-on-surface-variant/80 mt-1 block font-medium">Pengenal unik terminal di sistem</span>
+                <span class="text-[11px] text-on-surface-variant mt-1 block font-medium">Pengenal unik terminal di sistem</span>
               </div>
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant text-[11px]">
                 <span class="material-symbols-outlined text-[12px]">lock</span>
@@ -108,7 +108,7 @@
               <div>
                 <span class="text-[11px] font-bold text-on-surface-variant block mb-0.5">Nama Booth</span>
                 <p class="text-sm font-bold text-primary">{{ kioskStatus.boothName }}</p>
-                <span class="text-[11px] text-on-surface-variant/80 mt-0.5 block">Label nama bilik yang tampil di layar kiosk</span>
+                <span class="text-[11px] text-on-surface-variant mt-0.5 block">Label nama bilik yang tampil di layar kiosk</span>
               </div>
             </div>
 
@@ -120,7 +120,7 @@
               <div>
                 <span class="text-[11px] font-bold text-on-surface-variant block mb-0.5">Lokasi Penempatan</span>
                 <p class="text-sm font-bold text-primary">{{ kioskStatus.location }}</p>
-                <span class="text-[11px] text-on-surface-variant/80 mt-0.5 block">Lokasi fisik instalasi unit photobooth</span>
+                <span class="text-[11px] text-on-surface-variant mt-0.5 block">Lokasi fisik instalasi unit photobooth</span>
               </div>
             </div>
 
@@ -132,7 +132,7 @@
               <div>
                 <span class="text-[11px] font-bold text-on-surface-variant block mb-0.5">Batas Waktu Idle Kiosk</span>
                 <p class="text-sm font-bold text-primary">{{ kioskStatus.screenTimeout }} Detik <span class="text-xs text-on-surface-variant font-normal">({{ Math.round(kioskStatus.screenTimeout / 60) }} menit)</span></p>
-                <span class="text-[11px] text-on-surface-variant/80 mt-0.5 block">Kembali ke layar awal jika tidak ada interaksi</span>
+                <span class="text-[11px] text-on-surface-variant mt-0.5 block">Kembali ke layar awal jika tidak ada interaksi</span>
               </div>
             </div>
           </div>

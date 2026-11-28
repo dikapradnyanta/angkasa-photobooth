@@ -19,7 +19,7 @@
           v-for="tab in tabs"
           :key="tab.key"
           @click="activeTab = tab.key"
-          class="px-5 py-2 rounded-full text-xs font-bold transition-colors"
+          class="px-5 py-2 rounded-full text-xs font-bold transition-colors tabular-nums"
           :class="activeTab === tab.key ? 'bg-primary-container text-on-primary' : 'bg-surface-container text-on-surface-variant hover:bg-secondary-fixed'"
         >
           {{ tab.label }} ({{ tab.count }})
@@ -33,7 +33,7 @@
           class="bg-surface-container-lowest rounded-2xl overflow-hidden border border-surface-container-high/60 shadow-soft-sm group"
         >
           <div class="aspect-square bg-surface-container-low overflow-hidden relative">
-            <img :src="item.thumbnail" :alt="item.name" class="w-full h-full object-cover" />
+            <img :src="item.thumbnail" :alt="item.name" width="4" height="3" loading="lazy" decoding="async" class="w-full h-full object-cover" />
             <span
               class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold"
               :class="item.active ? 'bg-success-container text-on-success-container' : 'bg-surface-container-high text-muted'"
@@ -43,7 +43,7 @@
           </div>
           <div class="p-3.5">
             <h4 class="text-xs font-bold text-primary truncate">{{ item.name }}</h4>
-            <p class="text-[11px] text-on-surface-variant truncate mt-0.5">{{ assetMeta(item) }}</p>
+            <p class="text-[11px] text-on-surface-variant truncate mt-0.5 tabular-nums">{{ assetMeta(item) }}</p>
             <div class="flex gap-2 mt-3">
               <button
                 @click="toggleAsset(item)"
@@ -109,8 +109,8 @@
                 class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
                 @change="onLayoutChange"
               >
-                <option value="single">Strip 2x6in — 2 strip di 1 lembar 4R</option>
-                <option value="sheet">Lembar penuh 4R — 2 kolom foto</option>
+                <option value="single">Strip 2x6in, 2 strip di 1 lembar 4R</option>
+                <option value="sheet">Lembar penuh 4R, 2 kolom foto</option>
               </select>
             </div>
             <div v-if="uploadForm.type === 'FRAME'" class="grid grid-cols-2 gap-2">
@@ -138,7 +138,7 @@
               <button
                 type="button"
                 @click="showTemplateOptions = !showTemplateOptions"
-                class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-surface-container text-[11px] font-bold text-on-surface-variant"
+                class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-surface-container text-[11px] font-bold text-on-surface-variant whitespace-nowrap"
               >
                 <span>Ukuran Template (opsional)</span>
                 <span class="material-symbols-outlined text-[16px]">{{ showTemplateOptions ? 'expand_less' : 'expand_more' }}</span>
@@ -166,7 +166,7 @@
                 </label>
                 <p class="col-span-2 flex items-center gap-1 text-[11px] text-on-surface-variant">
                   <span class="material-symbols-outlined text-[13px]">lock</span>
-                  Rasio terkunci {{ canvasLayout === 'strip_2x6' ? '1:3' : '2:3' }} — mengubah satu sisi otomatis menyesuaikan sisi lainnya.
+                  Rasio terkunci {{ canvasLayout === 'strip_2x6' ? '1:3' : '2:3' }}, mengubah satu sisi otomatis menyesuaikan sisi lainnya.
                 </p>
                 <button
                   type="button"
@@ -193,7 +193,7 @@
                     :image-url="uploadPreview"
                     :geometry="frameGeometry"
                   />
-                <img v-else :src="uploadPreview" alt="Pratinjau berkas terpilih" class="mx-auto h-40 rounded-xl object-contain" />
+                <img v-else :src="uploadPreview" :width="uploadImageSize?.width || 4" :height="uploadImageSize?.height || 3" alt="Pratinjau berkas terpilih" class="mx-auto h-40 rounded-xl object-contain" loading="lazy" decoding="async" />
                 <p class="mt-2 text-center text-[11px] text-on-surface-variant">
                   {{ uploadForm.type === 'FRAME' ? `Pratinjau ${canvasLabel(canvasLayout, imageOrientation)} • 2 kolom • ${uploadForm.photoCount} foto • frame ${uploadForm.frameLayer}` : 'Pratinjau berkas terpilih' }}
                 </p>
