@@ -120,10 +120,10 @@
             <!-- Ghost stiker saat ditarik dari panel -->
             <div
               v-if="stickerDrag?.moved"
-              class="fixed z-[9999] w-12 h-12 pointer-events-none rounded-xl bg-white/80 border border-secondary shadow-soft-md flex items-center justify-center"
+              class="fixed z-[9999] pointer-events-none rounded-xl bg-white/80 border border-secondary shadow-soft-md flex min-w-12 items-center justify-center px-2 py-1"
               :style="{ left: stickerDrag.x + 'px', top: stickerDrag.y + 'px', transform: 'translate(-50%, -50%)' }"
             >
-              <img :src="stickerDrag.sticker.src" class="w-full h-full object-contain p-1" />
+              <img :src="stickerDrag.sticker.src" class="h-10 w-10 object-contain p-1" />
             </div>
 
             <div v-if="frameOptions.length > 1" class="mb-2 flex gap-2 overflow-x-auto pb-1">

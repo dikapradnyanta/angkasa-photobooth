@@ -400,6 +400,13 @@
             <img v-if="paymentQrUrl" :src="paymentQrUrl" alt="QRIS Angkasa" class="w-56 h-56" />
             <span v-else class="text-xs text-on-surface-variant block w-56 h-56">Menyiapkan tagihan…</span>
           </div>
+          <div v-if="paymentQrPayload" class="w-full text-left">
+            <span class="block text-[9px] font-bold uppercase tracking-wider" :class="isSimulatedQris ? 'text-amber-700' : 'text-on-surface-variant'">
+              {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'Kode QRIS' }}
+            </span>
+            <code class="block break-all rounded-lg bg-surface-container px-2 py-1 font-mono text-[9px] text-primary">{{ paymentQrPayload }}</code>
+            <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[10px] font-bold text-white">Salin Kode QRIS</button>
+          </div>
           <div class="text-lg font-bold text-primary">
             {{ paymentData?.formatted_amount || formatRupiah(paymentData?.amount_idr || 0) }}
           </div>
@@ -446,7 +453,7 @@ import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
 import { migrateDecorationElements } from '@/composables/useFrameSlots'
 import { formatRupiah, showToast } from '@/composables/usePhotobooth'
-import { qrDataUrl } from '@shared/composables/qrImage'
+import { qrDataUrl, simulatedQrisPayload } from '@shared/composables/qrImage'
 import clientApi from '@/api/clientApi'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import InvalidSessionState from '@/components/InvalidSessionState.vue'
@@ -492,6 +499,12 @@ const showCropGuide = ref(true)
 
 const paymentData = ref(null)
 const paymentQrUrl = ref('')
+const paymentQrPayload = computed(() => {
+  const data = paymentData.value
+  if (!data) return ''
+  return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
+})
+const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_string))
 const paymentError = ref('')
 const isPaid = ref(false)
 const isLocked = ref(false)
@@ -744,9 +757,19 @@ async function pollPaymentStatus() {
   }
 }
 
-watch(() => paymentData.value?.qr_string || paymentData.value?.qr_url || paymentData.value?.invoice_ref, async (value) => {
+watch(paymentQrPayload, async (value) => {
   paymentQrUrl.value = value ? await qrDataUrl(value, 224) : ''
 }, { immediate: true })
+
+async function copyQrisPayload() {
+  if (!paymentQrPayload.value) return
+  try {
+    await navigator.clipboard.writeText(paymentQrPayload.value)
+    showToast('Kode QRIS disalin.', 'success')
+  } catch (e) {
+    showToast('Gagal menyalin kode QRIS.', 'error')
+  }
+}
 
 watch(screen, async (value) => {
   if (paymentPollingTimer.value) {

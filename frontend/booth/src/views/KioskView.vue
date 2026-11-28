@@ -451,6 +451,13 @@
             >
               {{ paymentStatusLabel === 'Lunas' ? 'Lunas' : 'Menunggu pembayaran' }}
             </span>
+            <div v-if="paymentQrPayload" class="w-full max-w-xs mt-2 text-left">
+              <span class="block text-[9px] font-bold uppercase tracking-wider" :class="isSimulatedQris ? 'text-amber-700' : 'text-on-surface-variant'">
+                {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'Kode QRIS' }}
+              </span>
+              <code class="block break-all rounded-lg bg-surface-container px-2 py-1 font-mono text-[9px] text-primary">{{ paymentQrPayload }}</code>
+              <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[10px] font-bold text-white">Salin Kode QRIS</button>
+            </div>
             <span v-if="!paymentData" class="text-[10px] text-on-surface-variant mt-1">Bayar juga bisa lewat HP</span>
           </div>
         </div>
@@ -524,7 +531,10 @@
                 :show-crop-guide="true"
                 :is-interactive="true"
                 :is-place-mode="isDecorPlaceMode"
+                :selected-element-id="selectedDecorId"
                 @canvas-click="handleDecorCanvasClick"
+                @select-element="selectedDecorId = $event"
+                @update-element="updateDecorElement"
                 @drag-start="handleDecorDragStart"
                 @decor-move="handleDecorMove"
                 @drag-end="handleDecorDragEnd"
@@ -556,6 +566,15 @@
               <div v-if="isDecorPlaceMode" class="mb-3 flex items-center justify-between rounded-xl bg-secondary px-3 py-2 text-[11px] font-bold text-on-secondary">
                 <span>Ketuk kanvas untuk menempel ornamen.</span>
                 <button @click="clearPendingDecoration" class="underline">Batal</button>
+              </div>
+
+              <!-- Ghost teks saat ditarik dari panel -->
+              <div
+                v-if="stickerDrag?.moved"
+                class="pointer-events-none fixed z-[9999] flex min-w-12 items-center justify-center rounded-xl border border-secondary bg-white/80 px-2 py-1 shadow-soft-md"
+                :style="{ left: stickerDrag.x + 'px', top: stickerDrag.y + 'px', transform: 'translate(-50%, -50%)' }"
+              >
+                <span :style="stickerDrag.item.style">{{ stickerDrag.item.content }}</span>
               </div>
 
               <div v-if="frameOptions.length > 1" class="mb-4 flex gap-2 overflow-x-auto pb-1">
@@ -617,11 +636,38 @@
                       v-for="preset in textPresets"
                       :key="preset.id"
                       @click="selectedTextPresetId = preset.id"
-                      class="rounded-lg border px-2 py-2 text-[10px] font-bold"
-                      :class="selectedTextPresetId === preset.id ? 'border-secondary bg-secondary-fixed/40 text-primary' : 'border-surface-container-high text-on-surface-variant'"
+                      @pointerdown="startStickerDrag(textDragItem(preset), $event)"
+                      @pointermove.prevent="moveStickerDrag($event)"
+                      @pointerup="finishStickerDrag($event)"
+                      @pointercancel="stickerDrag = null"
+                      class="flex touch-none flex-col items-center gap-1 rounded-lg border bg-[#15102f] px-2 py-2 text-[10px] font-bold"
+                      :class="selectedTextPresetId === preset.id ? 'border-secondary ring-2 ring-secondary/50' : 'border-surface-container-high'"
                     >
-                      {{ preset.name }}
+                      <span :style="preset.style">{{ preset.previewText }}</span>
+                      <span class="text-[9px] text-on-surface-variant">{{ preset.name }}</span>
                     </button>
+                  </div>
+                  <div v-if="selectedTextDecor" class="space-y-2 rounded-xl bg-surface-container p-3">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Edit Teks Terpilih</span>
+                    <input
+                      :value="selectedTextDecor.content"
+                      @input="patchSelectedText({ content: $event.target.value })"
+                      type="text"
+                      maxlength="20"
+                      class="w-full rounded-xl border border-surface-container-high bg-surface-container-lowest px-3 py-2 text-xs text-primary outline-none"
+                    />
+                    <div class="grid grid-cols-2 gap-2">
+                      <button
+                        v-for="preset in textPresets"
+                        :key="'edit-' + preset.id"
+                        @click="patchSelectedText({ style: { ...preset.style } })"
+                        class="flex flex-col items-center gap-1 rounded-lg border bg-[#15102f] px-2 py-2 text-[10px] font-bold"
+                        :class="selectedTextDecor.style?.color === preset.style.color ? 'border-secondary ring-2 ring-secondary/50' : 'border-surface-container-high'"
+                      >
+                        <span :style="preset.style">{{ preset.previewText }}</span>
+                        <span class="text-[9px] text-on-surface-variant">{{ preset.name }}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -640,10 +686,7 @@
 
               <div v-if="selectedDecor" class="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface-container-low p-2">
                 <span class="mr-auto truncate text-[10px] font-bold text-primary">{{ selectedDecor.type === 'sticker' ? selectedDecor.name : selectedDecor.content }}</span>
-                <button @click="adjustSelectedDecor('rotation', -15)" class="rounded-lg bg-surface px-2 py-1 text-[10px] font-bold text-primary">Putar -</button>
-                <button @click="adjustSelectedDecor('rotation', 15)" class="rounded-lg bg-surface px-2 py-1 text-[10px] font-bold text-primary">Putar +</button>
-                <button @click="adjustSelectedDecor('scale', -1)" class="rounded-lg bg-surface px-2 py-1 text-[10px] font-bold text-primary">Kecil</button>
-                <button @click="adjustSelectedDecor('scale', 1)" class="rounded-lg bg-surface px-2 py-1 text-[10px] font-bold text-primary">Besar</button>
+                <button v-if="selectedDecor.type === 'text'" @click="decorTab = 'teks'" class="rounded-lg bg-secondary px-2 py-1 text-[10px] font-bold text-white">Edit Teks</button>
                 <button @click="removeDecorElement(selectedDecor.id)" class="rounded-lg bg-error-container px-2 py-1 text-[10px] font-bold text-error">Hapus</button>
               </div>
             </div>
@@ -693,6 +736,13 @@
           <div class="flex items-center justify-center gap-2 text-xs font-semibold" :class="paymentStatusLabel === 'Lunas' ? 'text-emerald-700' : 'text-secondary'">
             <span class="material-symbols-outlined text-[18px]">{{ paymentStatusLabel === 'Lunas' ? 'verified' : 'timer' }}</span>
             <span>{{ paymentStatusLabel === 'Lunas' ? 'Lunas' : `Menunggu pembayaran... (${paymentCountdown})` }}</span>
+          </div>
+          <div v-if="paymentQrPayload" class="mt-4 text-left">
+            <span class="block text-[9px] font-bold uppercase tracking-wider" :class="isSimulatedQris ? 'text-amber-700' : 'text-on-surface-variant'">
+              {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'Kode QRIS' }}
+            </span>
+            <code class="block break-all rounded-lg bg-surface-container px-2 py-1 font-mono text-[9px] text-primary">{{ paymentQrPayload }}</code>
+            <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[10px] font-bold text-white">Salin Kode QRIS</button>
           </div>
         </div>
       </div>
@@ -868,7 +918,7 @@ import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import FramePreview from '@shared/components/FramePreview.vue'
-import { qrDataUrl } from '@shared/composables/qrImage'
+import { qrDataUrl, simulatedQrisPayload } from '@shared/composables/qrImage'
 import {
   migrateDecorationElements,
   photoCropRect,
@@ -897,6 +947,12 @@ const sessionCode = computed(() => sessionNumber.value ? `ANGKASA-${String(sessi
 const paymentData = ref(null)
 const authRequired = ref(false)
 const paymentQrUrl = ref('')
+const paymentQrPayload = computed(() => {
+  const data = paymentData.value
+  if (!data) return ''
+  return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
+})
+const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_string))
 const paymentStatusLabel = ref('Menunggu')
 const paymentCountdown = computed(() => {
   if (!paymentData.value?.expired_at) return '--:--'
@@ -1106,7 +1162,8 @@ function printDecorStyle(el) {
     return { ...base, width: `${(el.scale || 1) * 8}%` }
   }
 
-  return { ...base, fontSize: (el.fontSize || 12) + 'px', ...el.style }
+  const fontSize = Math.round((Number(el.fontSize) || 12) * (Number(el.scale) || 1))
+  return { ...base, fontSize: fontSize + 'px', ...el.style }
 }
 
 const decorFilterCss = computed(() => selectedFilter.value === 'none' ? 'none' : selectedFilter.value)
@@ -1115,6 +1172,8 @@ const currentStickerCategory = computed(() =>
 )
 const placedStickersList = computed(() => decorElements.value.filter(element => element.type === 'sticker'))
 const selectedDecor = computed(() => decorElements.value.find(element => element.id === selectedDecorId.value) || null)
+const selectedTextDecor = computed(() => selectedDecor.value?.type === 'text' ? selectedDecor.value : null)
+const stickerDrag = ref(null)
 const isDecorPlaceMode = computed(() => Boolean(selectedStickerToPlace.value || selectedTextToPlace.value))
 const stripPreviewWidth = 150
 
@@ -1346,20 +1405,74 @@ function handleDecorCanvasClick({ event }) {
   }
 
   if (selectedTextToPlace.value) {
-    const id = `txt_${stamp}`
-    decorElements.value.push({
-      id,
-      type: 'text',
-      content: selectedTextToPlace.value.content,
-      ...point,
-      rotation: 0,
-      fontSize: 13,
-      style: { ...selectedTextToPlace.value.style },
-      zIndex: 50 + decorElements.value.length
-    })
-    selectedDecorId.value = id
+    addTextElement(selectedTextToPlace.value, point)
     clearPendingDecoration()
   }
+}
+
+function addTextElement(item, point) {
+  const id = `txt_${Date.now()}`
+  decorElements.value.push({
+    id,
+    type: 'text',
+    content: item.content,
+    ...point,
+    rotation: 0,
+    scale: 1,
+    fontSize: 13,
+    style: { ...item.style },
+    zIndex: 50 + decorElements.value.length
+  })
+  selectedDecorId.value = id
+}
+
+function textDragItem(preset) {
+  return {
+    type: 'text',
+    content: customTextInput.value.trim() || preset.previewText,
+    style: { ...preset.style }
+  }
+}
+
+function startStickerDrag(item, event) {
+  if (event.button > 0) return
+  stickerDrag.value = {
+    item,
+    x: event.clientX,
+    y: event.clientY,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false
+  }
+  event.currentTarget?.setPointerCapture?.(event.pointerId)
+  event.preventDefault()
+}
+
+function moveStickerDrag(event) {
+  const drag = stickerDrag.value
+  if (!drag) return
+  drag.x = event.clientX
+  drag.y = event.clientY
+  if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 8) drag.moved = true
+}
+
+function finishStickerDrag(event) {
+  const drag = stickerDrag.value
+  if (!drag) return
+  stickerDrag.value = null
+  if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+    event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+  // Ketuk preset hanya memilih gaya; teks ditempatkan saat benar-benar ditarik ke kanvas.
+  if (!drag.moved) return
+
+  const canvas = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-print-canvas]')
+  if (!canvas) return
+  const rect = canvas.getBoundingClientRect()
+  addTextElement(drag.item, {
+    x: Math.max(5, Math.min(95, ((event.clientX - rect.left) / rect.width) * 100)),
+    y: Math.max(5, Math.min(95, ((event.clientY - rect.top) / rect.height) * 100))
+  })
 }
 
 function handleDecorDragStart({ id }) {
@@ -1406,21 +1519,14 @@ function addCapCutText() {
   customTextInput.value = ''
 }
 
-function adjustSelectedDecor(field, delta) {
-  const element = selectedDecor.value
-  if (!element) return
+function updateDecorElement({ id, patch }) {
+  const element = decorElements.value.find(item => item.id === id)
+  if (element) Object.assign(element, patch)
+}
 
-  if (field === 'rotation') {
-    element.rotation = ((element.rotation || 0) + delta + 360) % 360
-    return
-  }
-
-  if (element.type === 'text') {
-    element.fontSize = Math.max(8, Math.min(28, (element.fontSize || 13) + delta * 2))
-    return
-  }
-
-  element.scale = Math.max(0.5, Math.min(2.5, (element.scale || 1) + delta * 0.1))
+function patchSelectedText(patch) {
+  if (!selectedTextDecor.value) return
+  updateDecorElement({ id: selectedTextDecor.value.id, patch })
 }
 
 async function loadKioskDecoration() {
@@ -1666,9 +1772,19 @@ watch(mobileEditorUrl, async (url) => {
   mobileEditorQR.value = await qrDataUrl(url)
 }, { immediate: true })
 
-watch(() => paymentData.value?.qr_string || paymentData.value?.qr_url || paymentData.value?.invoice_ref, async (value) => {
-  paymentQrUrl.value = await qrDataUrl(value)
+watch(paymentQrPayload, async (value) => {
+  paymentQrUrl.value = value ? await qrDataUrl(value) : ''
 }, { immediate: true })
+
+async function copyQrisPayload() {
+  if (!paymentQrPayload.value) return
+  try {
+    await navigator.clipboard.writeText(paymentQrPayload.value)
+    showToast('Kode QRIS disalin.', 'success')
+  } catch (e) {
+    showToast('Gagal menyalin kode QRIS.', 'error')
+  }
+}
 
 watch([stage, sessionToken], async ([currentStage, token]) => {
   if (currentStage !== 'qr-connect' || !token || paymentData.value) return

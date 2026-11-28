@@ -395,9 +395,12 @@ function decorStyle(el) {
     return { ...base, width: size, height: size }
   }
 
+  const fontSize = Math.round((Number(el.fontSize) || 12) * scale)
   return {
     ...base,
-    fontSize: (el.fontSize || 12) + 'px',
+    fontSize: fontSize + 'px',
+    // max-content menyertakan padding dari preset sehingga overlay resize mengikuti teks sebenarnya.
+    width: 'max-content',
     ...el.style
   }
 }
