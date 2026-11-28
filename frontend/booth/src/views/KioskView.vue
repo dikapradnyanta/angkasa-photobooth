@@ -457,13 +457,17 @@
 
         <div class="flex justify-center mb-6">
           <Print4RCanvas
-            class="photos-ready-strip"
+            class="photos-ready-preview"
             :photos="displayPhotos"
             :frame-color="frameBg"
+            :filter-css="decorFilterCss"
+            :decor-elements="decorElements"
+            :strip-text="stripText"
             :layout="frameLayout"
-            :display-width="260"
-            :single-strip="true"
+            :frame-geometry="frameGeometry"
+            :display-width="320"
             :show-crop-guide="false"
+            :is-interactive="false"
           />
         </div>
 
@@ -1966,14 +1970,12 @@ onUnmounted(() => {
 </script>
 
 <style>
-.photos-ready-strip,
-.photos-ready-strip * {
-  border: 0 !important;
+.photos-ready-preview,
+.photos-ready-preview * {
   border-radius: 0 !important;
-  box-shadow: none !important;
 }
 
-.photos-ready-strip {
+.photos-ready-preview {
   padding: 0 !important;
 }
 

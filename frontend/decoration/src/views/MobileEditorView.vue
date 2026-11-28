@@ -431,13 +431,19 @@
             <img v-if="paymentQrUrl" :src="paymentQrUrl" alt="QRIS Angkasa" class="w-56 h-56" />
             <span v-else class="text-xs text-on-surface-variant block w-56 h-56">Menyiapkan tagihan…</span>
           </div>
-          <div v-if="paymentQrPayload" class="w-full text-left">
+          <div v-if="paymentQrUrls.length || isSimulatedQris" class="w-full text-left">
             <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">
-              {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'Kode QRIS' }}
+              {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'URL QR Midtrans' }}
             </span>
-            <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
+            <template v-if="paymentQrUrls.length">
+              <div v-for="item in paymentQrUrls" :key="item.name" class="mt-1">
+                <span class="block text-[10px] font-bold text-secondary">{{ item.name }}</span>
+                <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ item.url }}</code>
+              </div>
+            </template>
+            <code v-else class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
             <button @click="copyQrisPayload" class="relative mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">
-              Salin Kode QRIS
+              {{ isSimulatedQris ? 'Salin Kode QRIS' : 'Salin URL QR' }}
               <span class="absolute -inset-x-1 -inset-y-2" aria-hidden="true"></span>
             </button>
           </div>
@@ -538,7 +544,11 @@ const paymentQrPayload = computed(() => {
   if (!data) return ''
   return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
 })
-const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_string))
+const paymentQrUrls = computed(() => [
+  { name: 'generate-qr-code', url: paymentData.value?.qr_url },
+  { name: 'generate-qr-code-v2', url: paymentData.value?.qr_url_v2 }
+].filter((item) => item.url))
+const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_url && !paymentData.value.qr_url_v2))
 const paymentError = ref('')
 const isPaid = ref(false)
 const isLocked = ref(false)
@@ -809,17 +819,20 @@ async function pollPaymentStatus() {
   }
 }
 
-watch(paymentQrPayload, async (value) => {
-  paymentQrUrl.value = value ? await qrDataUrl(value, 224) : ''
+watch([() => paymentData.value?.qr_url, paymentQrPayload], async ([url, payload]) => {
+  paymentQrUrl.value = url || (payload ? await qrDataUrl(payload, 224) : '')
 }, { immediate: true })
 
 async function copyQrisPayload() {
-  if (!paymentQrPayload.value) return
+  const text = paymentQrUrls.value.length
+    ? paymentQrUrls.value.map((item) => item.url).join('\n')
+    : paymentQrPayload.value
+  if (!text) return
   try {
-    await navigator.clipboard.writeText(paymentQrPayload.value)
-    showToast('Kode QRIS disalin.', 'success')
+    await navigator.clipboard.writeText(text)
+    showToast(isSimulatedQris.value ? 'Kode QRIS disalin.' : 'URL QR Midtrans disalin.', 'success')
   } catch (e) {
-    showToast('Gagal menyalin kode QRIS.', 'error')
+    showToast('Gagal menyalin QRIS.', 'error')
   }
 }
 
