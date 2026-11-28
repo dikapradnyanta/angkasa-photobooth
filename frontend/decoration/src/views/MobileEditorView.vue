@@ -435,17 +435,18 @@
             <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">
               {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'URL QR Midtrans' }}
             </span>
-            <SnippetCopy
+            <CopyField
               v-for="item in paymentQrUrls"
               :key="item.name"
-              :label="item.name"
+              :label="item.label"
               :value="item.url"
-              button-label="Salin URL QR"
+              class="mt-2"
             />
-            <SnippetCopy
+            <CopyField
               v-if="isSimulatedQris"
+              label="Payload QRIS simulasi"
               :value="paymentQrPayload"
-              button-label="Salin Kode QRIS"
+              class="mt-2"
             />
           </div>
           <div class="text-lg font-bold text-primary">
@@ -499,7 +500,7 @@ import clientApi from '@/api/clientApi'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import InvalidSessionState from '@/components/InvalidSessionState.vue'
 import SessionExpiryTimer from '@/components/SessionExpiryTimer.vue'
-import SnippetCopy from '@shared/components/SnippetCopy.vue'
+import CopyField from '@shared/components/CopyField.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -549,8 +550,8 @@ const paymentQrPayload = computed(() => {
   return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
 })
 const paymentQrUrls = computed(() => [
-  { name: 'generate-qr-code', url: paymentData.value?.qr_url },
-  { name: 'generate-qr-code-v2', url: paymentData.value?.qr_url_v2 }
+  { name: 'generate-qr-code', label: 'QR Code Image Url', url: paymentData.value?.qr_url },
+  { name: 'generate-qr-code-v2', label: 'QR Code Image Url (v2)', url: paymentData.value?.qr_url_v2 }
 ].filter((item) => item.url))
 const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_url && !paymentData.value.qr_url_v2))
 const paymentError = ref('')
