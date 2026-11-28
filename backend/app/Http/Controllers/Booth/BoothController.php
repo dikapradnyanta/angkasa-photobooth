@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\Counter;
 use App\Models\Kiosk;
-use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
 use Illuminate\Http\JsonResponse;
@@ -191,14 +190,10 @@ class BoothController extends Controller
 
     /**
      * POST /api/booth/sessions/{session}/release
-     * Validasi kasir + handoff sebelum bilik dibebaskan untuk antrean berikutnya.
+     * Validasi pembayaran + handoff sebelum bilik dibebaskan untuk antrean berikutnya.
      */
     public function releaseSession(Request $request, string $session): JsonResponse
     {
-        $validated = $request->validate([
-            'invoice_ref' => ['required', 'string', 'max:64'],
-        ]);
-
         $kiosk = Kiosk::forAdmin($request->user());
 
         if (! $kiosk) {
@@ -233,21 +228,6 @@ class BoothController extends Controller
                 'error' => [
                     'code' => 'HANDOFF_REQUIRED',
                     'message' => 'QR sesi belum di-scan di HP pengunjung.',
-                ],
-            ], 422);
-        }
-
-        $payment = Payment::query()
-            ->where('session_id', (string) $boothSession->_id)
-            ->where('invoice_ref', $validated['invoice_ref'])
-            ->where('status', 'PAID')
-            ->first();
-
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVOICE_NOT_VALID',
-                    'message' => 'Kode invoice tidak cocok atau pembayaran belum lunas.',
                 ],
             ], 422);
         }

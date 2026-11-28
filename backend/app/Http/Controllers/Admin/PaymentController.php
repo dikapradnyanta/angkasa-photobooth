@@ -76,7 +76,7 @@ class PaymentController extends Controller
             ->where('status', 'PENDING')
             ->first();
 
-        if ($existingPayment) {
+        if ($existingPayment && ! $payments->expireStalePending($existingPayment)) {
             return response()->json([
                 'error' => [
                     'code' => 'PAYMENT_ALREADY_EXISTS',
@@ -177,13 +177,18 @@ class PaymentController extends Controller
         $payment->refresh();
 
         // ── 7. Kembalikan respons dengan data pembayaran + QR/deep-link ──────
+        $qrUrl = $this->extractQrUrl($midtransResponse);
+
         return response()->json([
             'data' => [
                 'payment' => $payment,
+                'payment_id' => (string) $payment->_id,
                 'qr_string' => $this->extractQrString($midtransResponse),
-                'qr_url' => $this->extractQrUrl($midtransResponse),
+                'qr_url' => $qrUrl,
+                'qr_code_url' => $qrUrl,
                 'deep_link' => $this->extractDeepLink($midtransResponse),
                 'expires_at' => $payment->expired_at?->toIso8601String(),
+                'expired_at' => $payment->expired_at?->toIso8601String(),
             ],
             'message' => 'Tagihan pembayaran berhasil dibuat.',
         ], 201);
@@ -326,7 +331,7 @@ class PaymentController extends Controller
      * GET /api/admin/payments/{id}/status
      * Cek status real-time pembayaran ke Midtrans API.
      */
-    public function checkStatus(string $id, Request $request, MidtransService $midtrans): JsonResponse
+    public function checkStatus(string $id, Request $request, MidtransService $midtrans, PaymentStateService $payments): JsonResponse
     {
         $payment = $this->resolvePayment($request, $id);
 
@@ -337,6 +342,12 @@ class PaymentController extends Controller
         try {
             $midtransStatus = $midtrans->getStatus($payment->midtrans_order_id);
         } catch (\Throwable $e) {
+            Log::warning('Midtrans: status check failed', [
+                'payment_id' => (string) $payment->_id,
+                'order_id' => $payment->midtrans_order_id,
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'error' => [
                     'code' => 'MIDTRANS_ERROR',
@@ -344,6 +355,10 @@ class PaymentController extends Controller
                 ],
             ], 502);
         }
+
+        // Fallback saat webhook telat: pakai logika settlement yang sama dengan webhook.
+        $payments->applyGatewayStatus($payment, $midtransStatus);
+        $payment = $payment->fresh() ?? $payment;
 
         return response()->json([
             'data' => [

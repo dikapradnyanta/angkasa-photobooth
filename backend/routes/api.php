@@ -42,7 +42,9 @@ use Illuminate\Support\Facades\Route;
 // ─── Midtrans Webhook (public, dikunci via signature SHA-512) ─────────────────
 // Tidak pakai auth middleware — Midtrans mengirim notifikasi tanpa Bearer token.
 // Keamanan dijamin lewat verifikasi HMAC-SHA512 di dalam controller.
+// Dua path dipakai: path lama (/webhooks/midtrans) dan path yang dipakai di dashboard Sandbox.
 Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])->middleware('throttle:webhook');
+Route::post('/midtrans/notification', [MidtransWebhookController::class, 'handle'])->middleware('throttle:webhook');
 
 // ─── Share Link — Tautan Unduh Foto Berbatas Waktu (AB-15) ───────────────────
 // Public endpoint — keamanan via share_token 32 char yang tidak bisa ditebak.

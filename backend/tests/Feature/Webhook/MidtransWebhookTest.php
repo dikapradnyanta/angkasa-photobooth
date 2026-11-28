@@ -218,6 +218,38 @@ class MidtransWebhookTest extends TestCase
     }
 
     #[Test]
+    public function notification_alias_endpoint_processes_valid_notification(): void
+    {
+        $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment);
+
+        $this->postJson('/api/midtrans/notification', $this->midtransPayload($payment))
+            ->assertOk()
+            ->assertJsonPath('data.status', 'processed');
+
+        $this->assertSame('PAID', $payment->fresh()->status);
+    }
+
+    #[Test]
+    public function pending_notification_stores_latest_payload_without_changing_status(): void
+    {
+        $payment = Payment::factory()->create();
+        $gateway = $this->gatewayStatus($payment, ['transaction_status' => 'pending']);
+
+        Http::fake([
+            '*/v2/*/status' => Http::response($gateway, 200),
+        ]);
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'transaction_status' => 'pending',
+        ]))->assertOk();
+
+        $payment->refresh();
+        $this->assertSame('PENDING', $payment->status);
+        $this->assertSame('pending', $payment->midtrans_payload['transaction_status'] ?? null);
+    }
+
+    #[Test]
     public function returns_403_when_no_signing_key_is_configured(): void
     {
         config([

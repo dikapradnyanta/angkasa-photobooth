@@ -424,7 +424,7 @@
               @click="confirmCurrentPose"
               class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-colors flex items-center gap-2 cursor-pointer"
             >
-              <span>{{ currentPose < selectedPreset.poses ? `Lanjut ke Pose ${currentPose + 1}` : 'Simpan & Selesai' }}</span>
+              <span>{{ currentPose < selectedPreset.poses ? `Lanjut ke Pose ${currentPose + 1}` : 'Lihat Hasil Foto' }}</span>
               <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
             </button>
           </template>
@@ -447,7 +447,34 @@
         </div>
       </div>
 
-      <!-- ================= 4. STAGE: QR CONNECT / PILIH JALUR ================= -->
+      <!-- ================= 4. STAGE: FOTO SELESAI, BELUM ADA SESSI ================= -->
+      <div v-else-if="stage === 'photos-ready'" class="w-full max-w-xl text-center">
+        <span class="text-xs font-bold text-secondary block mb-1">Semua pose tersimpan</span>
+        <h2 class="text-3xl font-light text-primary mb-2">Foto siap diproses</h2>
+        <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Periksa hasil foto. Lanjutkan untuk membuat sesi, QR dekorasi, dan tagihan pembayaran.</p>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button
+            @click="continueAfterPhotos"
+            :disabled="isContinuing"
+            class="box-border flex h-11 items-center justify-center gap-2 rounded-xl border-b-4 border-solid border-primary bg-primary-container px-5 text-xs font-bold text-on-primary shadow-soft-md transition-[border-color,background-color] duration-200 hover:bg-primary active:border-b-0 active:border-t-4 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <span>Lanjutkan</span>
+            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </button>
+
+          <button
+            @click="retakePhotos"
+            :disabled="isContinuing || !!sessionToken"
+            class="px-5 py-3 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold border border-surface-container-high/60 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <span class="material-symbols-outlined text-[16px]">replay</span>
+            <span>Foto Ulang Semua</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= 5. STAGE: QR CONNECT / PILIH JALUR ================= -->
       <div v-else-if="stage === 'qr-connect'" class="w-full max-w-3xl text-center">
         <span class="text-xs font-bold text-secondary block mb-1">Foto Berhasil Diambil</span>
         <h2 class="text-3xl font-light text-primary mb-2">Pilih Jalur Cetak & Dekorasi</h2>
@@ -494,20 +521,6 @@
           </div>
         </div>
 
-        <!-- Validasi kasir sebelum bilik dilepas -->
-        <div class="max-w-md mx-auto mb-6 text-left">
-          <label for="invoice-ref" class="block text-[11px] font-bold text-primary mb-1.5">Kode Invoice Kasir (Opsional)</label>
-          <input
-            id="invoice-ref"
-            v-model.trim="invoiceRef"
-            type="text"
-            autocomplete="off"
-            placeholder="INV-20261124-00001"
-            :disabled="isReleasing"
-            class="w-full px-4 py-2.5 rounded-full bg-surface-container-lowest border border-surface-container-high text-xs text-primary placeholder:text-outline focus:outline-none focus:border-secondary shadow-soft-sm disabled:opacity-50"
-          />
-        </div>
-
         <!-- Action Buttons -->
         <div class="flex flex-wrap items-center justify-center gap-3">
           <!-- Tombol Hias di Layar Kiosk Ini -->
@@ -529,18 +542,10 @@
             <span>{{ isReleasing ? 'Memvalidasi...' : 'Lanjut ke Kasir & Antrean Baru' }}</span>
           </button>
 
-          <!-- Tombol Foto Ulang / Retake -->
-          <button
-            @click="retakePhotos"
-            class="px-5 py-3 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold border border-surface-container-high/60 transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <span class="material-symbols-outlined text-[16px]">replay</span>
-            <span>Foto Ulang Semua</span>
-          </button>
         </div>
       </div>
 
-      <!-- ================= 5. STAGE: LIVE DECORATION WITH REAL PHOTOS ================= -->
+      <!-- ================= 6. STAGE: LIVE DECORATION WITH REAL PHOTOS ================= -->
       <div v-else-if="stage === 'live-decor'" class="w-full max-w-4xl">
         <div class="text-center mb-6">
           <span class="text-xs font-bold text-secondary block mb-1">Langkah 3 dari 4</span>
@@ -741,7 +746,7 @@
         </div>
       </div>
 
-      <!-- ================= 6. STAGE: PAYMENT ================= -->
+      <!-- ================= 7. STAGE: PAYMENT ================= -->
       <div v-else-if="stage === 'payment'" class="w-full max-w-xl text-center">
         <span class="text-xs font-bold text-secondary block mb-1">Langkah 4 dari 4</span>
         <h2 class="text-3xl font-light text-primary mb-2">Pembayaran Digital QRIS</h2>
@@ -779,7 +784,7 @@
         </div>
       </div>
 
-      <!-- ================= 7. STAGE: PRINTING SUCCESS ================= -->
+      <!-- ================= 8. STAGE: PRINTING SUCCESS ================= -->
       <div v-else-if="stage === 'print-success'" class="w-full max-w-xl text-center">
         <div class="w-16 h-16 rounded-full bg-success-container text-success flex items-center justify-center mx-auto mb-4 shadow-soft-md">
           <span class="material-symbols-outlined text-[36px]">check_circle</span>
@@ -960,7 +965,7 @@ import {
   shapeStyle
 } from '@/composables/useFrameSlots'
 
-const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor, payment, print-success
+const stage = ref('idle') // idle, select-preset, camera, photos-ready, qr-connect, live-decor, payment, print-success
 
 const boothLabel = computed(() => {
   const name = kioskStatus.value?.boothName
@@ -973,8 +978,8 @@ const boothLabel = computed(() => {
 const sessionToken = ref('')
 const sessionId = ref('')
 const sessionNumber = ref(null)
-const invoiceRef = ref('')
 const isReleasing = ref(false)
+const isContinuing = ref(false)
 const sessionCode = computed(() => sessionNumber.value ? `ANGKASA-${String(sessionNumber.value).padStart(4, '0')}` : 'ANGKASA--')
 const paymentData = ref(null)
 const authRequired = ref(false)
@@ -1381,27 +1386,38 @@ async function confirmCurrentPose() {
       startPoseCountdown()
     }, 1000)
   } else {
-    // Selesai seluruh pose -> lanjut ke QR connect
+    // Selesai semua pose — sesi dibuat hanya setelah tombol Lanjutkan.
     stopWebcam()
-    stage.value = 'qr-connect'
+    stage.value = 'photos-ready'
     showToast('Semua pose berhasil diambil!')
+  }
+}
 
-    try {
+async function continueAfterPhotos() {
+  if (isContinuing.value) return
+  isContinuing.value = true
+
+  try {
+    if (! sessionToken.value) {
       const response = await boothApi.createSession(selectedPreset.value.id, selectedFrameId.value || null)
       sessionToken.value = response?.data?.share_token || ''
       sessionId.value = response?.data?.id || ''
       sessionNumber.value = response?.data?.session_number ?? null
-
-      if (sessionToken.value) {
-        await clientApi.savePhotos(sessionToken.value, {
-          preset: selectedPreset.value?.name,
-          photos: capturedPhotos.value
-        })
-      }
-    } catch (e) {
-      console.warn('Failed to create/sync session:', e)
-      showToast('Sesi tersimpan lokal, tapi gagal sinkron ke server.', 'error')
     }
+
+    if (sessionToken.value) {
+      await clientApi.savePhotos(sessionToken.value, {
+        preset: selectedPreset.value?.name,
+        photos: capturedPhotos.value
+      })
+    }
+
+    stage.value = 'qr-connect'
+  } catch (e) {
+    console.warn('Failed to create/sync session:', e)
+    showToast('Gagal membuat sesi. Foto masih tersimpan, coba lagi.', 'error')
+  } finally {
+    isContinuing.value = false
   }
 }
 
@@ -1755,7 +1771,6 @@ function resetSession() {
   sessionToken.value = ''
   sessionId.value = ''
   sessionNumber.value = null
-  invoiceRef.value = ''
   paymentData.value = null
   paymentStatusLabel.value = 'Menunggu'
 }
@@ -1770,17 +1785,11 @@ async function finishAndFreeBooth() {
     return
   }
 
-  const invoice = invoiceRef.value.trim().toUpperCase()
-  if (!invoice) {
-    showToast('Masukkan kode invoice dari kasir terlebih dahulu.', 'error')
-    return
-  }
-
   isReleasing.value = true
   const currentCode = sessionCode.value
 
   try {
-    await boothApi.releaseSession(sessionId.value, invoice)
+    await boothApi.releaseSession(sessionId.value)
     resetSession()
     showToast(`Sesi ${currentCode} tervalidasi. Bilik kamera siap untuk antrean berikutnya.`, 'success', 6000)
   } catch (e) {
@@ -1830,8 +1839,8 @@ watch(mobileEditorUrl, async (url) => {
   mobileEditorQR.value = await qrDataUrl(url)
 }, { immediate: true })
 
-watch(paymentQrPayload, async (value) => {
-  paymentQrUrl.value = value ? await qrDataUrl(value) : ''
+watch([() => paymentData.value?.qr_url, paymentQrPayload], async ([url, payload]) => {
+  paymentQrUrl.value = url || (payload ? await qrDataUrl(payload) : '')
 }, { immediate: true })
 
 async function copyQrisPayload() {

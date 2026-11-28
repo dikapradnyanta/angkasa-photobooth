@@ -58,6 +58,31 @@ class PaymentRetryRaceTest extends TestCase
     }
 
     #[Test]
+    public function retry_replaces_pending_payment_when_local_qr_expired(): void
+    {
+        config(['services.midtrans.simulate' => true]);
+
+        $session = Session::factory()->decorating()->create([
+            'amount_idr' => 50000,
+            'share_token' => 'client-token-stale-qr-1234567890',
+        ]);
+        $stalePayment = Payment::factory()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => $session->kiosk_id,
+            'status' => 'PENDING',
+            'expired_at' => now()->subMinute(),
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->postJson('/api/client/payments/charge', ['method' => 'QRIS'])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'PENDING');
+
+        $this->assertSame('EXPIRED', $stalePayment->fresh()->status);
+        $this->assertSame(2, Payment::forSession((string) $session->_id)->count());
+    }
+
+    #[Test]
     public function locked_session_rejects_photo_save_with_423(): void
     {
         $session = Session::factory()->decorating()->create([

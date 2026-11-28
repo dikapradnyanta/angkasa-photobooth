@@ -63,6 +63,18 @@ class PaymentStateService
     }
 
     /**
+     * Tutup payment PENDING yang sudah lewat expired_at agar QR bisa diganti.
+     */
+    public function expireStalePending(Payment $payment): bool
+    {
+        if ($payment->status !== 'PENDING' || ! $payment->expired_at?->isPast()) {
+            return false;
+        }
+
+        return $this->markUnsettled($payment, 'EXPIRED');
+    }
+
+    /**
      * Terapkan status gateway Midtrans ke payment secara idempoten.
      *
      * @param  array<string, mixed>  $gateway

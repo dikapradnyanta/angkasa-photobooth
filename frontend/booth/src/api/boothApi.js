@@ -79,11 +79,10 @@ export const boothApi = {
     })
   },
 
-  releaseSession(sessionId, invoiceRef) {
+  releaseSession(sessionId) {
     return withIdempotency(`release:${sessionId}`, (idempotencyKey) =>
       request(`/booth/sessions/${encodeURIComponent(sessionId)}/release`, {
         method: 'POST',
-        body: JSON.stringify({ invoice_ref: invoiceRef }),
         idempotencyKey
       })
     )
