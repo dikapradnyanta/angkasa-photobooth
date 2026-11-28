@@ -123,7 +123,8 @@
                   <div 
                     v-for="(img, idx) in sessionPhotos" 
                     :key="'left-' + idx" 
-                    class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/40 shadow-sm"
+                    class="w-full rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/40 shadow-sm"
+                    :style="{ aspectRatio: slotAspect }"
                   >
                     <img :src="img" :alt="'Pose ' + (idx + 1)" class="w-full h-full object-cover" />
                     <span class="absolute top-1 left-1.5 text-[7px] bg-primary/75 text-white px-1 rounded font-mono font-bold">0{{ idx + 1 }}</span>
@@ -149,7 +150,8 @@
                   <div 
                     v-for="(img, idx) in sessionPhotos" 
                     :key="'right-' + idx" 
-                    class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/40 shadow-sm"
+                    class="w-full rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/40 shadow-sm"
+                    :style="{ aspectRatio: slotAspect }"
                   >
                     <img :src="img" :alt="'Pose ' + (idx + 1)" class="w-full h-full object-cover" />
                     <span class="absolute top-1 left-1.5 text-[7px] bg-primary/75 text-white px-1 rounded font-mono font-bold">0{{ idx + 1 }}</span>
@@ -177,7 +179,8 @@
                 <div 
                   v-for="(img, idx) in sessionPhotos" 
                   :key="'single-' + idx" 
-                  class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/50 shadow-sm"
+                  class="w-full rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/50 shadow-sm"
+                  :style="{ aspectRatio: slotAspect }"
                 >
                   <img :src="img" :alt="'Pose ' + (idx + 1)" class="w-full h-full object-cover" />
                   <span class="absolute top-1 left-1.5 text-[8px] bg-primary/75 text-white px-1.5 py-0.5 rounded font-mono font-bold">0{{ idx + 1 }}</span>
@@ -230,7 +233,8 @@
             <div 
               v-for="(photo, index) in sessionPhotos" 
               :key="'pose-' + index"
-              class="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-surface-container border border-surface-container-high shadow-sm cursor-pointer"
+              class="group relative rounded-2xl overflow-hidden bg-surface-container border border-surface-container-high shadow-sm cursor-pointer"
+              :style="{ aspectRatio: slotAspect }"
               @click="downloadSinglePhoto(photo, index)"
             >
               <img :src="photo" class="w-full h-full object-cover transition-transform group-hover:scale-105 duration-300" />
@@ -265,6 +269,7 @@ import { useRoute } from 'vue-router'
 import { showToast } from '@/composables/usePhotobooth'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
+import { photoCropRect, photoSlotAspect } from '@shared/composables/useFrameSlots'
 
 const route = useRoute()
 const token = computed(() => route.params.token || '')
@@ -276,6 +281,9 @@ const isExpired = ref(false)
 const timeRemaining = ref('23 Jam 58 Menit')
 const expiredAt = ref('')
 const copied = ref(false)
+const shareGeometry = ref(null)
+
+const slotAspect = computed(() => photoSlotAspect(sessionPhotos.value.length || 4, shareGeometry.value))
 
 const DEFAULT_SAMPLE_PHOTOS = [
   'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
@@ -325,6 +333,7 @@ async function loadShareData() {
   try {
     const response = await clientApi.shareData(token.value)
     const detail = response?.data || null
+    shareGeometry.value = detail?.frame_geometry || detail?.preset_snapshot?.frame_geometry || null
     const raw = detail?.photos
     
     const validPhotos = Array.isArray(raw)
@@ -356,13 +365,94 @@ onMounted(async () => {
   await loadShareData()
 })
 
-function downloadFullStrip() {
+async function downloadFullStrip() {
   if (!sessionPhotos.value.length) return
-  const link = document.createElement('a')
-  link.href = sessionPhotos.value[0]
-  link.download = `angkasa-photostrip-${token.value || 'download'}.jpg`
-  link.click()
-  showToast('Mengunduh Photostrip Ultra HD...')
+
+  try {
+    const photos = sessionPhotos.value
+    const images = await Promise.all(photos.map(src => new Promise((resolve, reject) => {
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => resolve(img)
+      img.onerror = () => reject(new Error('Gagal memuat foto'))
+      img.src = src
+    })))
+
+    const pad = 24
+    const gap = 10
+    const slotWidth = 640
+    const slotHeight = Math.round(slotWidth / slotAspect.value)
+    const stripWidth = slotWidth + pad * 2
+    const stripHeight = pad + photos.length * slotHeight + (photos.length - 1) * gap + 64
+    const twin = activeViewMode.value === 'twin4r'
+    const canvas = document.createElement('canvas')
+    canvas.width = twin ? stripWidth * 2 + gap * 2 : stripWidth
+    canvas.height = stripHeight
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+    const drawStrip = (left, label) => {
+      ctx.fillStyle = '#fafafa'
+      ctx.fillRect(left, 0, stripWidth, stripHeight)
+      images.forEach((img, idx) => {
+        const top = pad + idx * (slotHeight + gap)
+        ctx.fillStyle = '#ececf3'
+        ctx.fillRect(left + pad, top, slotWidth, slotHeight)
+        const crop = photoCropRect(img.naturalWidth, img.naturalHeight, photos.length, shareGeometry.value)
+        ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, left + pad, top, slotWidth, slotHeight)
+        ctx.fillStyle = 'rgba(21, 16, 47, 0.75)'
+        ctx.fillRect(left + pad + 6, top + 6, 28, 16)
+        ctx.fillStyle = '#ffffff'
+        ctx.font = 'bold 11px monospace'
+        ctx.textAlign = 'left'
+        ctx.fillText(`0${idx + 1}`, left + pad + 10, top + 18)
+      })
+      const footerY = pad + photos.length * slotHeight + (photos.length - 1) * gap + 30
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#15102f'
+      ctx.font = 'bold 16px sans-serif'
+      ctx.fillText('ANGKASA PHOTOBOOTH', left + stripWidth / 2, footerY)
+      ctx.fillStyle = '#6b6b7b'
+      ctx.font = '11px monospace'
+      ctx.fillText(`${formattedDate.value} • ${label}`, left + stripWidth / 2, footerY + 18)
+    }
+
+    drawStrip(0, 'STRIP A')
+    if (twin) {
+      drawStrip(stripWidth + gap * 2, 'STRIP B')
+      const cutX = stripWidth + gap
+      ctx.strokeStyle = 'rgba(124, 112, 214, 0.5)'
+      ctx.setLineDash([6, 6])
+      ctx.beginPath()
+      ctx.moveTo(cutX, 0)
+      ctx.lineTo(cutX, stripHeight)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+
+    const blob = await new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob(result => (result ? resolve(result) : reject(new Error('Canvas kosong'))), 'image/png')
+      } catch (error) {
+        reject(error)
+      }
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `angkasa-photostrip-${activeViewMode.value}-${token.value || 'download'}.png`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    showToast('Mengunduh Photostrip Ultra HD...')
+  } catch (error) {
+    console.warn('Photostrip tidak dapat disusun dari gambar remote:', error)
+    const link = document.createElement('a')
+    link.href = sessionPhotos.value[0]
+    link.download = `angkasa-pose-1-${token.value || 'download'}.jpg`
+    link.click()
+    showToast('Gagal menggabungkan foto (CORS gambar). Mengunduh foto Pose 1 apa adanya.')
+  }
 }
 
 function downloadSinglePhoto(url, index) {
