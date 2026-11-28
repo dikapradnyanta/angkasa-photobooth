@@ -30,7 +30,7 @@
         <!-- Exit to Landing -->
         <a
           :href="dashboardUrl"
-          class="px-4 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors border border-surface-container-high/60"
+          class="inline-flex min-h-11 items-center rounded-full bg-surface-container-low px-4 text-xs font-semibold text-primary transition-colors hover:bg-surface-container border border-surface-container-high/60"
         >
           Keluar Kiosk
         </a>
@@ -67,7 +67,7 @@
 
         <!-- Floating Photostrip Display -->
         <div class="relative w-full max-w-xl h-72 flex items-center justify-center my-6">
-          <div class="absolute -left-4 sm:left-12 top-2 w-44 bg-surface-container-lowest p-3 rounded-[20px] shadow-soft-xl -rotate-6 transform transition-transform duration-500 border border-surface-container-high">
+          <div class="absolute -left-4 sm:left-12 top-2 w-44 bg-surface-container-lowest p-3 rounded-2xl shadow-soft-xl -rotate-6 transform transition-transform duration-500 border border-surface-container-high">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-secondary-fixed/80 -rotate-2 rounded-xs shadow-xs"></div>
             <div class="space-y-1.5">
               <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
@@ -79,7 +79,7 @@
             </div>
           </div>
 
-          <div class="absolute right-0 sm:right-16 top-6 w-44 bg-surface-container-lowest p-3 rounded-[20px] shadow-soft-xl rotate-6 transform transition-transform duration-500 border border-secondary/30 z-10">
+          <div class="absolute right-0 sm:right-16 top-6 w-44 bg-surface-container-lowest p-3 rounded-2xl shadow-soft-xl rotate-6 transform transition-transform duration-500 border border-secondary/30 z-10">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-primary-fixed/80 rotate-2 rounded-xs shadow-xs"></div>
             <div class="space-y-1.5">
               <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
@@ -94,10 +94,17 @@
 
         <!-- Big Pulsing Touch CTA -->
         <button
-          class="mt-6 px-10 py-5 rounded-full bg-primary-container text-on-primary font-bold text-base shadow-soft-xl hover:scale-105 transition-colors flex items-center gap-3 cursor-pointer"
+          type="button"
+          @click.stop="stage = 'select-preset'"
+          class="group/slide relative mt-6 min-h-11 rounded-full border border-surface-container-high bg-surface-container-lowest p-2 text-base font-semibold text-primary shadow-soft-xl"
         >
-          <span class="material-symbols-outlined text-[24px]">touch_app</span>
-          <span>Sentuh Layar untuk Mulai Foto</span>
+          <span class="absolute left-0 top-0 flex h-full w-12 items-center justify-end rounded-full bg-primary-container transition-[width] duration-200 ease-in-out group-hover/slide:w-full group-active/slide:w-full group-focus-visible/slide:w-full">
+            <span class="material-symbols-outlined mr-3 text-[20px] text-on-primary">arrow_forward</span>
+          </span>
+          <span class="relative left-4 z-10 flex items-center gap-2 whitespace-nowrap px-8 transition-[left,color] duration-200 ease-in-out group-hover/slide:-left-3 group-hover/slide:text-on-primary group-active/slide:-left-3 group-active/slide:text-on-primary group-focus-visible/slide:-left-3 group-focus-visible/slide:text-on-primary">
+            <span class="material-symbols-outlined text-[20px]">touch_app</span>
+            <span>Sentuh Layar untuk Mulai Foto</span>
+          </span>
         </button>
       </div>
 
@@ -115,7 +122,7 @@
               v-for="item in presets"
               :key="item.id"
               @click="selectPreset(item)"
-              class="p-4 rounded-[20px] bg-surface-container-lowest border transition-colors cursor-pointer flex flex-col justify-between group"
+              class="p-4 rounded-2xl bg-surface-container-lowest border transition-colors cursor-pointer flex flex-col justify-between group"
               :class="selectedPreset?.id === item.id ? 'ring-2 ring-secondary border-secondary bg-secondary-fixed/15 shadow-soft-md' : 'border-surface-container-high/60 shadow-soft-sm hover:border-secondary/60'"
             >
               <div>
@@ -147,21 +154,21 @@
               </div>
             </div>
           </div>
-          <div v-else class="p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 text-center text-xs text-on-surface-variant">
+          <div v-else class="p-8 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 text-center text-xs text-on-surface-variant">
             <span class="material-symbols-outlined text-3xl text-secondary block mb-2">inventory_2</span>
             <p class="font-semibold text-primary mb-1">Belum ada preset dari server</p>
             <p class="mb-3">Muat ulang setelah koneksi ke API tersedia.</p>
-            <button @click="loadKioskData" class="px-5 py-2 rounded-full bg-surface-container hover:bg-surface-container-high text-primary font-semibold cursor-pointer">Muat Ulang</button>
+            <button @click="loadKioskData" class="inline-flex min-h-11 items-center rounded-full bg-surface-container px-5 text-primary font-semibold transition-colors hover:bg-surface-container-high cursor-pointer">Muat Ulang</button>
           </div>
         </div>
 
         <!-- Pilihan Durasi Shutter Timer -->
-        <div class="p-4 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="p-4 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-secondary text-[20px]">timer</span>
             <div>
               <h3 class="text-xs font-bold text-primary">Durasi Timer Shutter</h3>
-              <p class="text-[11px] text-on-surface-variant">Pilih jeda hitung mundur sebelum kamera menjepret</p>
+              <p class="text-xs text-on-surface-variant">Pilih jeda hitung mundur sebelum kamera menjepret</p>
             </div>
           </div>
           <div class="flex items-center gap-2 p-1 bg-surface-container-low rounded-full border border-surface-container-high/60">
@@ -170,7 +177,7 @@
               :key="opt.value"
               type="button"
               @click="selectedShutterDuration = opt.value"
-              class="px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer"
+              class="min-h-11 px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer"
               :class="selectedShutterDuration === opt.value ? 'bg-secondary text-on-primary shadow-soft-xs' : 'text-primary hover:bg-surface-container'"
             >
               {{ opt.label }}
@@ -178,14 +185,38 @@
           </div>
         </div>
 
+        <!-- Pilihan Mode Pengambilan Foto -->
+        <div class="p-4 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-secondary text-[20px]">photo_camera</span>
+            <div>
+              <h3 class="text-xs font-bold text-primary">Mode Pengambilan Foto</h3>
+              <p class="text-xs text-on-surface-variant">Review tiap pose, atau langsung lanjut otomatis</p>
+              <p v-if="captureMode === 'auto'" class="mt-1 text-xs font-semibold text-warning">Mode otomatis tidak bisa mengulang pose.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 p-1 bg-surface-container-low rounded-full border border-surface-container-high/60">
+            <button
+              v-for="opt in captureModeOptions"
+              :key="opt.value"
+              type="button"
+              @click="captureMode = opt.value"
+              class="min-h-11 px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer"
+              :class="captureMode === opt.value ? 'bg-secondary text-on-primary shadow-soft-xs' : 'text-primary hover:bg-surface-container'"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+
         <!-- Pilihan Frame Aktif -->
-        <div class="p-5 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6">
+        <div class="p-5 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6">
           <div class="flex items-center justify-between gap-4 mb-3">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-secondary text-[20px]">palette</span>
               <div>
                 <h3 class="text-xs font-bold text-primary">Pilih Desain Frame</h3>
-                <p class="text-[11px] text-on-surface-variant">Pilih template frame yang ingin digunakan</p>
+                <p class="text-xs text-on-surface-variant">Pilih template frame yang ingin digunakan</p>
               </div>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold bg-secondary-fixed text-primary">
@@ -199,15 +230,15 @@
               :key="option.asset_id"
               type="button"
               @click="selectedFrameId = option.asset_id"
-              class="flex shrink-0 items-center gap-2.5 rounded-[14px] border px-3 py-2 text-left transition-colors cursor-pointer"
+              class="flex shrink-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer"
               :class="selectedFrameId === option.asset_id ? 'border-secondary bg-secondary-fixed/20 shadow-soft-xs' : 'border-surface-container-high/60 bg-surface-container-lowest hover:border-secondary/60'"
             >
-              <img :src="option.url" :alt="option.name" class="h-10 w-8 rounded-lg object-cover" />
+              <img :src="option.url" :alt="option.name" class="h-10 w-8 rounded-none object-cover" />
               <span class="text-xs font-bold text-primary">{{ option.name }}</span>
             </button>
           </div>
 
-          <div class="rounded-[16px] border border-surface-container-high/60 bg-surface-container-low p-3 flex justify-center">
+          <div class="rounded-2xl border border-surface-container-high/60 bg-surface-container-low p-3 flex justify-center">
             <FramePreview
               v-if="frameGeometry?.url"
               :image-url="frameGeometry.url"
@@ -220,7 +251,7 @@
         <div class="flex items-center justify-between">
           <button
             @click="stage = 'idle'"
-            class="px-6 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer"
+            class="min-h-11 px-6 rounded-full bg-surface-container-low text-xs font-semibold text-primary transition-colors hover:bg-surface-container cursor-pointer"
           >
             Kembali
           </button>
@@ -228,7 +259,7 @@
           <button
             @click="startCameraStage"
             :disabled="!selectedPreset"
-            class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:scale-105 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            class="box-border flex h-11 items-center justify-center gap-2 rounded-xl border-b-4 border-solid border-primary bg-primary-container px-5 text-xs font-bold text-on-primary shadow-soft-md transition-[border-color,background-color] duration-200 hover:bg-primary active:border-b-0 active:border-t-4 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span>Mulai Foto Studio</span>
             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -277,7 +308,7 @@
         <div class="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
           <!-- Camera Viewfinder Box -->
           <div
-            class="relative flex-1 w-full max-w-[720px] rounded-[20px] overflow-hidden bg-ink shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center"
+            class="relative flex-1 w-full max-w-[720px] rounded-2xl overflow-hidden bg-ink shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center"
             :style="{ aspectRatio: captureAspect }"
           >
 
@@ -356,7 +387,7 @@
 
           <!-- Pratinjau 1 Strip Card (Right) -->
           <div
-            class="w-full sm:w-[180px] shrink-0 rounded-[20px] bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60 flex flex-col items-center"
+            class="w-full sm:w-[180px] shrink-0 rounded-2xl bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60 flex flex-col items-center"
           >
             <div class="w-full text-center mb-1.5 pb-1.5 border-b border-surface-container-high/60">
               <p class="text-[11px] font-bold text-secondary">Preview</p>
@@ -380,7 +411,7 @@
         <!-- Controls below camera -->
         <div class="mt-5 flex items-center justify-center gap-4">
           <!-- In Review Mode: Retake or Confirm -->
-          <template v-if="isReviewingPose">
+          <template v-if="isReviewingPose && captureMode === 'review'">
             <button
               @click="retakeCurrentPose"
               class="px-6 py-3.5 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold border border-surface-container-high/60 transition-colors flex items-center gap-2 cursor-pointer shadow-soft-sm hover:scale-102"
@@ -397,6 +428,11 @@
               <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
             </button>
           </template>
+
+          <div v-else-if="isReviewingPose" class="flex items-center gap-2 rounded-full bg-surface-container-low px-5 py-3 text-xs font-bold text-primary">
+            <span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+            <span>Menyimpan Pose {{ currentPose }}...</span>
+          </div>
 
           <!-- In Live Mode: Snap Now button -->
           <template v-else>
@@ -419,7 +455,7 @@
 
         <!-- QR dengan URL dinamis ke IP lokal & QR bayar QRIS -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto mb-6">
-          <div class="p-6 sm:p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
+          <div class="p-6 sm:p-8 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
             <div class="mb-3 px-4 py-2 rounded-full bg-success-container text-on-success-container text-xs font-bold flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-success"></span>
               <span>Scan dari HP (WiFi yang Sama)</span>
@@ -432,7 +468,7 @@
             <span class="text-[11px] text-on-surface-variant mt-1">Buka di HP → dekorasi → bayar di HP / kasir</span>
           </div>
 
-          <div class="p-6 sm:p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
+          <div class="p-6 sm:p-8 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
             <div class="mb-3 px-4 py-2 rounded-full bg-secondary-fixed text-primary text-xs font-bold flex items-center gap-2">
               <span class="material-symbols-outlined text-[16px]">qr_code_2</span>
               <span>Scan untuk Bayar QRIS</span>
@@ -515,7 +551,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start mb-6">
           <div class="md:col-span-1 flex flex-col items-center">
-            <div class="rounded-[20px] bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60">
+            <div class="rounded-2xl bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60">
               <Print4RCanvas
                 :photos="displayPhotos"
                 :frame-color="frameBg"
@@ -542,7 +578,7 @@
           </div>
 
           <div class="md:col-span-2 space-y-4">
-            <div class="p-4 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+            <div class="p-4 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
               <div class="grid grid-cols-3 gap-2 mb-4">
                 <button
                   v-for="tab in [
@@ -712,7 +748,7 @@
         <h2 class="text-3xl font-light text-primary mb-2">Pembayaran Digital QRIS</h2>
         <p class="text-xs text-on-surface-variant mb-6">Pindai kode QRIS menggunakan aplikasi e-wallet atau mobile banking apa saja.</p>
 
-        <div class="p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-xl mb-6">
+        <div class="p-8 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-xl mb-6">
           <div class="flex items-center justify-between pb-4 border-b border-surface-container-high/60 mb-6 text-xs">
             <div>
               <span class="text-on-surface-variant block">Paket:</span>
@@ -847,7 +883,7 @@
         </div>
 
         <!-- Print Progress Box -->
-        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6 space-y-4">
+        <div class="p-6 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm mb-6 space-y-4">
           <div class="flex items-center justify-between text-xs">
             <span class="font-bold text-primary flex items-center gap-2">
               <span class="material-symbols-outlined text-secondary text-[18px] animate-spin">sync</span>
@@ -1003,6 +1039,11 @@ const shutterDurationOptions = [
   { label: '5 Detik', value: 5 },
   { label: '10 Detik', value: 10 }
 ]
+const captureMode = ref('review')
+const captureModeOptions = [
+  { label: 'Review Tiap Pose', value: 'review' },
+  { label: 'Otomatis', value: 'auto' }
+]
 const currentPose = ref(1)
 const countdown = ref(0)
 const isFlashing = ref(false)
@@ -1011,6 +1052,7 @@ const currentCapturedPosePhoto = ref(null)
 const capturedPhotos = ref([])
 const printProgress = ref(0)
 let poseCountdownInterval = null
+let autoConfirmTimer = null
 
 // Real-Time Camera State
 const videoElement = ref(null)
@@ -1225,6 +1267,7 @@ function selectPreset(item) {
 async function startCameraStage() {
   if (!selectedPreset.value) return
   stopPoseCountdown()
+  clearAutoConfirm()
   capturedPhotos.value = []
   currentPose.value = 1
   isReviewingPose.value = false
@@ -1246,6 +1289,13 @@ function stopPoseCountdown() {
   if (poseCountdownInterval) {
     clearInterval(poseCountdownInterval)
     poseCountdownInterval = null
+  }
+}
+
+function clearAutoConfirm() {
+  if (autoConfirmTimer) {
+    clearTimeout(autoConfirmTimer)
+    autoConfirmTimer = null
   }
 }
 
@@ -1299,10 +1349,15 @@ function triggerShutterFlash() {
     isFlashing.value = false
     currentCapturedPosePhoto.value = photo
     isReviewingPose.value = true
+    if (captureMode.value === 'auto') {
+      clearAutoConfirm()
+      autoConfirmTimer = setTimeout(() => confirmCurrentPose(), 1200)
+    }
   }, 200)
 }
 
 function retakeCurrentPose() {
+  clearAutoConfirm()
   currentCapturedPosePhoto.value = null
   isReviewingPose.value = false
   showToast(`Mengulang pose ${currentPose.value}. Bersiap!`, 'info', 1500)
@@ -1313,6 +1368,7 @@ function retakeCurrentPose() {
 
 async function confirmCurrentPose() {
   if (!currentCapturedPosePhoto.value) return
+  clearAutoConfirm()
 
   const poseIndex = currentPose.value - 1
   capturedPhotos.value[poseIndex] = currentCapturedPosePhoto.value
@@ -1676,6 +1732,7 @@ function resetSession() {
     clearInterval(poseCountdownInterval)
     poseCountdownInterval = null
   }
+  clearAutoConfirm()
   stopWebcam()
   isReviewingPose.value = false
   currentCapturedPosePhoto.value = null
@@ -1843,6 +1900,7 @@ onUnmounted(() => {
   window.removeEventListener('afterprint', onAfterPrint)
   if (paymentTimer) clearInterval(paymentTimer)
   if (poseCountdownInterval) clearInterval(poseCountdownInterval)
+  clearAutoConfirm()
   stopWebcam()
 })
 </script>
