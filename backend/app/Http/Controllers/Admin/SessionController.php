@@ -32,6 +32,7 @@ use Illuminate\Support\Str;
  *   GET    /api/admin/sessions/{id}               — detail sesi
  *   PATCH  /api/admin/sessions/{id}/status        — ubah status (validasi state machine)
  *   PATCH  /api/admin/sessions/{id}/price         — override harga sesi
+ *   POST   /api/admin/sessions/{id}/force-release — lepas bilik paksa (pemulihan deadlock)
  *   DELETE /api/admin/sessions/{id}               — cancel sesi (PENDING/ACTIVE only)
  */
 class SessionController extends Controller
@@ -420,6 +421,76 @@ class SessionController extends Controller
         return response()->json([
             'data' => ['print_retry_count' => $session->print_retry_count],
             'message' => 'Cetak ulang tercatat.',
+        ]);
+    }
+
+    // =========================================================================
+    // FORCE RELEASE (PEMULIHAN DEADLOCK KIOSK)
+    // =========================================================================
+
+    /**
+     * POST /api/admin/sessions/{id}/force-release
+     * Lepaskan bilik secara paksa saat sesi DONE tetapi belum di-release kasir.
+     */
+    public function forceRelease(string $id, Request $request): JsonResponse
+    {
+        $session = $this->resolveSession($request, $id);
+
+        if ($session instanceof JsonResponse) {
+            return $session;
+        }
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        if ($session->booth_released_at) {
+            return response()->json([
+                'data' => $this->formatSession($session),
+                'message' => 'Bilik sudah dilepas untuk sesi ini.',
+            ]);
+        }
+
+        if (! $session->booth_release_pending_at) {
+            return response()->json([
+                'error' => [
+                    'code' => 'RELEASE_NOT_PENDING',
+                    'message' => 'Sesi tidak menunggu pelepasan bilik.',
+                ],
+            ], 422);
+        }
+
+        $paymentPaid = Payment::forSession((string) $session->_id)
+            ->where('status', 'PAID')
+            ->exists();
+
+        if (! $paymentPaid) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_NOT_PAID',
+                    'message' => 'Pembayaran untuk sesi ini belum lunas.',
+                ],
+            ], 422);
+        }
+
+        $session->booth_released_at = now();
+        $session->save();
+
+        AuditLogger::record(
+            $request,
+            'session.force_release',
+            'Session',
+            (string) $session->_id,
+            before: ['booth_released_at' => null],
+            after: [
+                'booth_released_at' => $session->booth_released_at?->toIso8601String(),
+                'force_release_reason' => $validated['reason'],
+            ],
+        );
+
+        return response()->json([
+            'data' => $this->formatSession($session),
+            'message' => 'Bilik berhasil dilepas secara paksa.',
         ]);
     }
 
