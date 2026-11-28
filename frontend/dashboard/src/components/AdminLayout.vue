@@ -5,10 +5,10 @@
       <!-- Sidebar Brand Header -->
       <div class="p-6 border-b border-surface-container-high/60">
         <router-link to="/admin/ringkasan" class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-white border border-surface-container-high/60 shadow-soft-sm shrink-0"></div>
+          <div class="w-10 h-10 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm shrink-0"></div>
           <div>
             <span class="text-base font-bold text-primary tracking-tight block">Angkasa</span>
-            <span class="text-[10px] uppercase font-bold text-secondary tracking-widest block -mt-0.5">Admin Studio</span>
+            <span class="text-[11px] font-bold text-secondary block -mt-0.5">Admin Studio</span>
           </div>
         </router-link>
       </div>
@@ -19,14 +19,14 @@
           v-for="item in navItems"
           :key="item.path"
           :to="item.path"
-          class="flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-semibold transition-all group"
+          class="flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-semibold transition-colors group"
           :class="$route.path === item.path ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'"
         >
-          <span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110" :class="{ 'fill-1': $route.path === item.path }">
+          <span class="material-symbols-outlined text-[20px] transition-transform" :class="{ 'fill-1': $route.path === item.path }">
             {{ item.icon }}
           </span>
           <span class="flex-1">{{ item.label }}</span>
-          <span v-if="item.badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold" :class="$route.path === item.path ? 'bg-secondary text-on-secondary' : 'bg-secondary-container/40 text-on-secondary-container'">
+          <span v-if="item.badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold" :class="$route.path === item.path ? 'bg-secondary text-on-secondary' : 'bg-secondary-container/40 text-on-secondary-container'">
             {{ item.badge }}
           </span>
         </router-link>
@@ -38,7 +38,7 @@
         <button
           type="button"
           @click="openBooth({ newTab: true })"
-          class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-surface-container-low hover:bg-secondary-fixed text-primary text-xs font-semibold border border-surface-container-high/60 transition-all"
+          class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-surface-container-low hover:bg-secondary-fixed text-primary text-xs font-semibold border border-surface-container-high/60 transition-colors"
         >
           <span class="material-symbols-outlined text-[18px]">open_in_new</span>
           <span>Buka Layar Kiosk</span>
@@ -51,7 +51,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-xs font-bold text-primary truncate">{{ adminAuth.user?.name || '-' }}</p>
-            <p class="text-[10px] text-on-surface-variant truncate">{{ adminAuth.user?.role || '-' }}</p>
+            <p class="text-[11px] text-on-surface-variant truncate">{{ adminAuth.user?.role || '-' }}</p>
           </div>
           <button
             type="button"
@@ -72,7 +72,7 @@
         <div>
           <h1 class="text-lg font-bold text-primary tracking-tight">{{ title }}</h1>
           <p class="text-xs text-on-surface-variant">{{ subtitle }}</p>
-          <p class="text-[10px] font-semibold text-secondary mt-0.5">
+          <p class="text-[11px] font-semibold text-secondary mt-0.5">
             Booth: {{ kioskStatus?.boothName || kioskStatus?.boothId || 'Booth 01' }}
           </p>
         </div>
@@ -82,12 +82,12 @@
           <div class="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-surface-container-high/70 text-xs">
             <span
               class="w-2 h-2 rounded-full shrink-0"
-              :class="kioskStatus?.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
+              :class="kioskStatus?.isOnline ? 'bg-success ' : 'bg-error'"
             ></span>
             <span class="font-semibold text-primary max-w-[140px] truncate">{{ kioskStatus?.boothName || kioskStatus?.boothId || 'Booth' }}</span>
             <span 
-              class="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
-              :class="kioskStatus?.isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+              class="text-[11px] font-bold px-1.5 py-0.5 rounded-md"
+              :class="kioskStatus?.isOnline ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
             >
               {{ kioskStatus?.isOnline ? 'Online' : 'Offline' }}
             </span>
@@ -95,9 +95,9 @@
 
           <!-- Live Sync Badge with 60s Auto Refresh -->
           <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-surface-container-high/70 text-xs">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="w-2 h-2 rounded-full bg-success"></span>
             <span class="font-semibold text-primary">Tersinkron Live</span>
-            <span class="text-on-surface-variant font-mono text-[10px] bg-surface-container px-1.5 py-0.5 rounded-md font-bold">
+            <span class="text-on-surface-variant text-[11px] bg-surface-container px-1.5 py-0.5 rounded-md font-bold">
               {{ autoRefreshSeconds }}s
             </span>
           </div>
@@ -106,13 +106,13 @@
           <div class="relative">
             <button
               @click="showNotifications = !showNotifications"
-              class="w-10 h-10 rounded-full bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container-high/70 flex items-center justify-center text-on-surface-variant hover:text-primary transition-all relative shadow-soft-sm"
+              class="w-10 h-10 rounded-full bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container-high/70 flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors relative shadow-soft-sm"
               title="Notifikasi Booth"
             >
               <span class="material-symbols-outlined text-[20px]">notifications</span>
               <span 
                 v-if="unreadCount > 0"
-                class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-error text-on-error text-[9px] font-bold flex items-center justify-center animate-pulse"
+                class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-error text-on-error text-[11px] font-bold flex items-center justify-center"
               >
                 {{ unreadCount }}
               </span>
@@ -126,7 +126,7 @@
               <div class="flex items-center justify-between pb-3 mb-3 border-b border-surface-container-high/60">
                 <div class="flex items-center gap-2">
                   <span class="text-xs font-bold text-primary">Aktivitas & Notifikasi Booth</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-secondary-fixed text-primary font-bold">
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-secondary-fixed text-primary font-bold">
                     {{ unreadCount }} Baru
                   </span>
                 </div>
@@ -144,20 +144,20 @@
                 <div 
                   v-for="notif in notifications" 
                   :key="notif.id"
-                  class="p-3 rounded-2xl transition-all border text-xs"
+                  class="p-3 rounded-2xl transition-colors border text-xs"
                   :class="notif.read ? 'bg-surface-container-low/40 border-transparent opacity-60' : 'bg-surface-container-low border-surface-container-high/60'"
                 >
                   <div class="flex items-start gap-2.5">
                     <div 
                       class="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-                      :class="notif.type === 'warning' ? 'bg-amber-100 text-amber-800' : notif.type === 'success' ? 'bg-emerald-100 text-emerald-800' : 'bg-secondary-fixed text-primary'"
+                      :class="notif.type === 'warning' ? 'bg-warning-container text-on-warning-container' : notif.type === 'success' ? 'bg-success-container text-on-success-container' : 'bg-secondary-fixed text-primary'"
                     >
                       <span class="material-symbols-outlined text-[16px]">{{ notif.icon }}</span>
                     </div>
                     <div class="flex-1 min-w-0">
                       <p class="font-bold text-primary text-[11px]">{{ notif.title }}</p>
                       <p class="text-on-surface-variant text-[11px] leading-tight mt-0.5">{{ notif.desc }}</p>
-                      <span class="text-[9px] text-on-surface-variant/70 font-mono mt-1 block">{{ notif.time }}</span>
+                      <span class="text-[11px] text-on-surface-variant/70 mt-1 block">{{ notif.time }}</span>
                     </div>
                   </div>
                 </div>
@@ -174,7 +174,7 @@
             @click="handleSync"
             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-xs font-semibold text-primary transition-colors border border-surface-container-high/60 shadow-soft-sm"
           >
-            <span class="material-symbols-outlined text-[16px] text-emerald-600" :class="{ 'animate-spin': isSyncing }">sync</span>
+            <span class="material-symbols-outlined text-[16px] text-success" :class="{ 'animate-spin': isSyncing }">sync</span>
             <span class="hidden sm:inline">Sinkron Hardware</span>
           </button>
         </div>

@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen flex flex-col bg-[#06030f] text-white">
+  <div class="min-h-screen flex flex-col bg-[#06030f] text-on-primary">
     <router-view />
     <ToastNotification />
   </div>

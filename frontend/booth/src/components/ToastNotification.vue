@@ -2,7 +2,7 @@
   <Transition name="fade">
     <div
       v-if="toast.show"
-      class="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-full shadow-soft-xl border backdrop-blur-md transition-all duration-300"
+      class="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-full shadow-soft-xl border backdrop-blur-md transition-colors duration-300"
       :class="toastClasses"
     >
       <span class="material-symbols-outlined text-[20px]">{{ iconName }}</span>
@@ -26,7 +26,7 @@ const toastClasses = computed(() => {
     case 'error':
       return 'bg-error-container text-on-error-container border-error/20'
     case 'warning':
-      return 'bg-amber-100 text-amber-900 border-amber-300'
+      return 'bg-warning-container text-on-warning-container border-warning'
     case 'info':
       return 'bg-secondary-fixed text-on-secondary-fixed border-secondary/20'
     case 'success':

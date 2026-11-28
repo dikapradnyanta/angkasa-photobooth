@@ -2,17 +2,17 @@
   <div class="w-full flex items-center justify-between px-4 py-2 bg-surface-container-low/90 backdrop-blur-md border-b border-surface-container-high/60 text-xs">
     <!-- Left: Session Code & Status Indicator -->
     <div class="flex items-center gap-2">
-      <span class="w-2 h-2 rounded-full" :class="isExpired ? 'bg-error' : isUrgent ? 'bg-amber-500 animate-ping' : 'bg-emerald-500 animate-pulse'"></span>
-      <span class="font-mono font-bold text-primary text-[11px]">{{ sessionId || 'SESI PHOTOBOOTH' }}</span>
+      <span class="w-2 h-2 rounded-full" :class="isExpired ? 'bg-error' : isUrgent ? 'bg-warning animate-ping' : 'bg-success '"></span>
+      <span class="font-bold text-primary text-[11px]">{{ sessionId || 'SESI PHOTOBOOTH' }}</span>
     </div>
 
     <!-- Right: Expiration Badge -->
     <div
-      class="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border transition-all"
+      class="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border transition-colors"
       :class="badgeClasses"
     >
       <span class="material-symbols-outlined text-[15px]">{{ badgeIcon }}</span>
-      <span class="font-mono tracking-tight">{{ timerDisplayText }}</span>
+      <span class="tracking-tight">{{ timerDisplayText }}</span>
     </div>
   </div>
 </template>
@@ -98,7 +98,7 @@ const badgeClasses = computed(() => {
     return 'bg-error-container text-on-error-container border-error/30'
   }
   if (isUrgent.value) {
-    return 'bg-amber-100 text-amber-800 border-amber-300 animate-pulse'
+    return 'bg-warning-container text-on-warning-container border-warning '
   }
   return 'bg-secondary-fixed text-primary border-secondary/20'
 })

@@ -10,21 +10,21 @@
             </div>
             <div>
               <span class="text-lg font-bold text-primary tracking-tight block">Angkasa</span>
-              <span class="text-[10px] uppercase font-semibold text-secondary tracking-widest block -mt-1">Photobooth</span>
+              <span class="text-[11px] font-semibold text-secondary block -mt-1">Photobooth</span>
             </div>
           </div>
           <p class="text-xs text-on-surface-variant leading-relaxed">
             Pengalaman photobooth generasi baru. Foto di terminal kiosk, hias bebas di ponsel, bayar instan, dan simpan kenangan abadi berkualitas studio.
           </p>
           <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-surface-container-high/60 text-xs text-on-surface-variant">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="w-2 h-2 rounded-full bg-success"></span>
             <span>Booth #01 • Grand Atrium Online</span>
           </div>
         </div>
 
         <!-- Quick Links (Tabs) -->
         <div class="space-y-3">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-primary">Navigasi Halaman</h4>
+          <h4 class="text-xs font-bold text-primary">Navigasi Halaman</h4>
           <ul class="space-y-2 text-xs text-on-surface-variant">
             <li><button @click="setTab('beranda')" class="hover:text-primary transition-colors cursor-pointer">Beranda</button></li>
             <li><button @click="setTab('cara-kerja')" class="hover:text-primary transition-colors cursor-pointer">Cara Kerja Sesi</button></li>
@@ -36,7 +36,7 @@
 
         <!-- System & Kiosk -->
         <div class="space-y-3">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-primary">Aplikasi & Portal</h4>
+          <h4 class="text-xs font-bold text-primary">Aplikasi & Portal</h4>
           <ul class="space-y-2 text-xs text-on-surface-variant">
             <li><a :href="boothUrl" class="hover:text-primary flex items-center gap-1.5 font-medium text-secondary">
               <span class="material-symbols-outlined text-[16px]">touch_app</span>
@@ -54,7 +54,7 @@
 
         <!-- Legal & Contacts -->
         <div class="space-y-3">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-primary">Kebijakan & Dukungan</h4>
+          <h4 class="text-xs font-bold text-primary">Kebijakan & Dukungan</h4>
           <ul class="space-y-2 text-xs text-on-surface-variant">
             <li><router-link to="/kebijakan-privasi" class="hover:text-primary transition-colors">Kebijakan Privasi</router-link></li>
             <li><router-link to="/syarat-ketentuan" class="hover:text-primary transition-colors">Syarat & Ketentuan</router-link></li>

@@ -4,7 +4,7 @@
     <div class="flex items-center gap-1.5 p-1 bg-surface-container-low rounded-full border border-surface-container-high/60 max-w-md mb-8">
       <button
         @click="activeTab = 'booth'"
-        class="flex-1 py-2 rounded-full text-xs font-semibold transition-all flex items-center justify-center gap-2"
+        class="flex-1 py-2 rounded-full text-xs font-semibold transition-colors flex items-center justify-center gap-2"
         :class="activeTab === 'booth' ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
       >
         <span class="material-symbols-outlined text-[16px]">tune</span>
@@ -12,7 +12,7 @@
       </button>
       <button
         @click="activeTab = 'akun'"
-        class="flex-1 py-2 rounded-full text-xs font-semibold transition-all flex items-center justify-center gap-2"
+        class="flex-1 py-2 rounded-full text-xs font-semibold transition-colors flex items-center justify-center gap-2"
         :class="activeTab === 'akun' ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
       >
         <span class="material-symbols-outlined text-[16px]">shield_person</span>
@@ -22,8 +22,8 @@
 
     <!-- Loading Skeleton -->
     <div v-if="boothState === 'loading'" class="max-w-4xl space-y-6">
-      <div class="h-64 rounded-[20px] bg-surface-container-low animate-pulse"></div>
-      <div class="h-64 rounded-[20px] bg-surface-container-low animate-pulse"></div>
+      <div class="h-64 rounded-[20px] bg-surface-container-low"></div>
+      <div class="h-64 rounded-[20px] bg-surface-container-low"></div>
     </div>
 
     <!-- Error State -->
@@ -33,7 +33,7 @@
       <p class="text-xs text-on-surface-variant mb-6">{{ boothError }}</p>
       <button
         @click="loadBoothStatus"
-        class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-all"
+        class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-colors"
       >
         Coba Muat Ulang
       </button>
@@ -49,7 +49,7 @@
             <div>
               <div class="flex items-center gap-2">
                 <h3 class="text-base font-bold text-primary">Identitas & Lokasi Booth</h3>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" :class="isEditingBooth ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-surface-container text-on-surface-variant'">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" :class="isEditingBooth ? 'bg-warning-container text-on-warning-container border border-warning' : 'bg-surface-container text-on-surface-variant'">
                   {{ isEditingBooth ? 'Mode Edit' : 'Tersinkronisasi' }}
                 </span>
               </div>
@@ -61,7 +61,7 @@
               <button
                 v-if="!isEditingBooth"
                 @click="startEditBooth"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-secondary-fixed text-primary text-xs font-bold border border-surface-container-high/80 transition-all shadow-xs hover:scale-[1.02]"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-secondary-fixed text-primary text-xs font-bold border border-surface-container-high/80 transition-colors shadow-xs hover:scale-[1.02]"
               >
                 <span class="material-symbols-outlined text-[16px] text-secondary">edit</span>
                 <span>Ubah Informasi</span>
@@ -76,7 +76,7 @@
                 </button>
                 <button
                   @click="saveEditBooth"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-all"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-colors"
                 >
                   <span class="material-symbols-outlined text-[16px]">check</span>
                   <span>Simpan</span>
@@ -90,11 +90,11 @@
             <!-- ID Booth Tile -->
             <div class="p-4 rounded-2xl bg-surface-container-low/70 border border-surface-container-high/60 flex items-start justify-between">
               <div>
-                <span class="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider block mb-1">ID Booth Unit</span>
-                <p class="text-sm font-mono font-bold text-primary">{{ kioskStatus.boothId }}</p>
-                <span class="text-[10px] text-on-surface-variant/80 mt-1 block font-medium">Pengenal unik terminal di sistem</span>
+                <span class="text-[11px] font-bold text-on-surface-variant block mb-1">ID Booth Unit</span>
+                <p class="text-sm font-bold text-primary">{{ kioskStatus.boothId }}</p>
+                <span class="text-[11px] text-on-surface-variant/80 mt-1 block font-medium">Pengenal unik terminal di sistem</span>
               </div>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant text-[10px] font-mono">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant text-[11px]">
                 <span class="material-symbols-outlined text-[12px]">lock</span>
                 <span>Terkunci</span>
               </span>
@@ -106,9 +106,9 @@
                 <span class="material-symbols-outlined text-[20px]">storefront</span>
               </div>
               <div>
-                <span class="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider block mb-0.5">Nama Booth</span>
+                <span class="text-[11px] font-bold text-on-surface-variant block mb-0.5">Nama Booth</span>
                 <p class="text-sm font-bold text-primary">{{ kioskStatus.boothName }}</p>
-                <span class="text-[10px] text-on-surface-variant/80 mt-0.5 block">Label nama bilik yang tampil di layar kiosk</span>
+                <span class="text-[11px] text-on-surface-variant/80 mt-0.5 block">Label nama bilik yang tampil di layar kiosk</span>
               </div>
             </div>
 
@@ -118,9 +118,9 @@
                 <span class="material-symbols-outlined text-[20px]">location_on</span>
               </div>
               <div>
-                <span class="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider block mb-0.5">Lokasi Penempatan</span>
+                <span class="text-[11px] font-bold text-on-surface-variant block mb-0.5">Lokasi Penempatan</span>
                 <p class="text-sm font-bold text-primary">{{ kioskStatus.location }}</p>
-                <span class="text-[10px] text-on-surface-variant/80 mt-0.5 block">Lokasi fisik instalasi unit photobooth</span>
+                <span class="text-[11px] text-on-surface-variant/80 mt-0.5 block">Lokasi fisik instalasi unit photobooth</span>
               </div>
             </div>
 
@@ -130,9 +130,9 @@
                 <span class="material-symbols-outlined text-[20px]">timer</span>
               </div>
               <div>
-                <span class="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider block mb-0.5">Batas Waktu Idle Kiosk</span>
+                <span class="text-[11px] font-bold text-on-surface-variant block mb-0.5">Batas Waktu Idle Kiosk</span>
                 <p class="text-sm font-bold text-primary">{{ kioskStatus.screenTimeout }} Detik <span class="text-xs text-on-surface-variant font-normal">({{ Math.round(kioskStatus.screenTimeout / 60) }} menit)</span></p>
-                <span class="text-[10px] text-on-surface-variant/80 mt-0.5 block">Kembali ke layar awal jika tidak ada interaksi</span>
+                <span class="text-[11px] text-on-surface-variant/80 mt-0.5 block">Kembali ke layar awal jika tidak ada interaksi</span>
               </div>
             </div>
           </div>
@@ -141,21 +141,21 @@
           <div v-else class="space-y-5 animate-fade">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">
-                  ID Booth <span class="text-[10px] font-normal text-on-surface-variant">(Sistem)</span>
+                <label class="block text-xs font-bold text-primary mb-2">
+                  ID Booth <span class="text-[11px] font-normal text-on-surface-variant">(Sistem)</span>
                 </label>
                 <div class="relative">
                   <input
                     :value="editForm.boothId"
                     readonly
-                    class="w-full px-4 py-2.5 rounded-xl bg-surface-container border border-surface-container-high text-xs text-on-surface-variant font-mono cursor-not-allowed"
+                    class="w-full px-4 py-2.5 rounded-xl bg-surface-container border border-surface-container-high text-xs text-on-surface-variant cursor-not-allowed"
                   />
                   <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2">lock</span>
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">Nama Booth</label>
+                <label class="block text-xs font-bold text-primary mb-2">Nama Booth</label>
                 <input
                   v-model="editForm.boothName"
                   placeholder="Contoh: AngkasaBooth Grand Atrium"
@@ -166,7 +166,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">Lokasi Penempatan</label>
+                <label class="block text-xs font-bold text-primary mb-2">Lokasi Penempatan</label>
                 <input
                   v-model="editForm.location"
                   placeholder="Contoh: Grand Atrium, Lantai GF"
@@ -175,7 +175,7 @@
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">Batas Waktu Idle (Detik)</label>
+                <label class="block text-xs font-bold text-primary mb-2">Batas Waktu Idle (Detik)</label>
                 <input
                   v-model.number="editForm.screenTimeout"
                   type="number"
@@ -183,7 +183,7 @@
                   max="600"
                   class="w-full px-4 py-2.5 rounded-xl bg-surface border border-secondary text-xs text-primary font-bold focus:outline-none focus:ring-2 focus:ring-secondary/20 shadow-xs"
                 />
-                <span class="text-[10px] text-on-surface-variant mt-1 block">Waktu hitung mundur kembali ke mode siaga (30 - 600 detik).</span>
+                <span class="text-[11px] text-on-surface-variant mt-1 block">Waktu hitung mundur kembali ke mode siaga (30 - 600 detik).</span>
               </div>
             </div>
           </div>
@@ -195,14 +195,14 @@
             <div>
               <div class="flex items-center gap-2">
                 <h3 class="text-base font-bold text-primary">Status Telemetri &amp; Uji Diagnostik Hardware</h3>
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="w-2 h-2 rounded-full bg-success"></span>
               </div>
               <p class="text-xs text-on-surface-variant mt-0.5">Kondisi waktu-nyata periferal kamera dan printer di bilik booth.</p>
             </div>
             
             <button
               @click="loadBoothStatus"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary border border-surface-container-high/60 transition-all"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary border border-surface-container-high/60 transition-colors"
               title="Perbarui telemetri"
             >
               <span class="material-symbols-outlined text-[16px] text-secondary">sync</span>
@@ -214,10 +214,8 @@
             
             <!-- ====== PERIFERAL 1: KAMERA BOOTH ====== -->
             <div 
-              class="p-5 rounded-2xl border transition-all relative overflow-hidden flex flex-col justify-between"
-              :class="isCameraOnline 
-                ? 'bg-gradient-to-br from-emerald-50/50 via-surface-container-lowest to-surface-container-lowest border-emerald-200/90 shadow-soft-sm' 
-                : 'bg-rose-50/30 border-rose-200 shadow-soft-sm'"
+              class="p-5 rounded-2xl border transition-colors relative overflow-hidden flex flex-col justify-between"
+              :class="isCameraOnline ? 'bg-gradient-to-br from-success-container/50 via-surface-container-lowest to-surface-container-lowest border-success-container/90 shadow-soft-sm' : 'bg-error-container/30 border-error-container shadow-soft-sm'"
             >
               <div>
                 <!-- Top Status Banner -->
@@ -225,7 +223,7 @@
                   <div class="flex items-center gap-3">
                     <div 
                       class="w-12 h-12 rounded-2xl flex items-center justify-center relative shadow-xs"
-                      :class="isCameraOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                      :class="isCameraOnline ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
                     >
                       <span class="material-symbols-outlined text-[26px]">
                         {{ isCameraOnline ? 'photo_camera' : 'videocam_off' }}
@@ -233,26 +231,24 @@
                       <!-- Status dot ring indicator -->
                       <span 
                         class="absolute -top-1 -right-1 w-3 h-3 rounded-full ring-2 ring-white"
-                        :class="isCameraOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
+                        :class="isCameraOnline ? 'bg-success ' : 'bg-error'"
                       ></span>
                     </div>
 
                     <div>
                       <h4 class="text-xs font-bold text-primary">{{ kioskStatus.camera.name }}</h4>
-                      <p class="text-[10px] text-on-surface-variant font-medium mt-0.5">Kamera Pengambil Pose</p>
+                      <p class="text-[11px] text-on-surface-variant font-medium mt-0.5">Kamera Pengambil Pose</p>
                     </div>
                   </div>
 
                   <!-- DEVICE ON / OFF BADGE -->
                   <span 
-                    class="px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1.5 shadow-xs tracking-wider"
-                    :class="isCameraOnline 
-                      ? 'bg-emerald-100/90 text-emerald-900 border-emerald-300' 
-                      : 'bg-rose-100/90 text-rose-900 border-rose-300'"
+                    class="px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center gap-1.5 shadow-xs"
+                    :class="isCameraOnline ? 'bg-success-container/90 text-on-success-container border-success' : 'bg-error-container/90 text-on-error-container border-error'"
                   >
                     <span 
                       class="w-2 h-2 rounded-full" 
-                      :class="isCameraOnline ? 'bg-emerald-600 animate-pulse' : 'bg-rose-600'"
+                      :class="isCameraOnline ? 'bg-success ' : 'bg-error'"
                     ></span>
                     <span>{{ isCameraOnline ? 'DEVICE ON' : 'DEVICE OFF' }}</span>
                   </span>
@@ -261,15 +257,15 @@
                 <!-- Spec Chips -->
                 <div class="grid grid-cols-3 gap-2 my-3 text-center">
                   <div class="p-2 rounded-xl bg-surface-container-low/80 border border-surface-container-high/40">
-                    <span class="text-[9px] uppercase font-bold text-on-surface-variant block">Status</span>
+                    <span class="text-[11px] font-bold text-on-surface-variant block">Status</span>
                     <span class="text-[11px] font-bold text-primary">{{ kioskStatus.camera.status }}</span>
                   </div>
                   <div class="p-2 rounded-xl bg-surface-container-low/80 border border-surface-container-high/40">
-                    <span class="text-[9px] uppercase font-bold text-on-surface-variant block">Resolusi</span>
+                    <span class="text-[11px] font-bold text-on-surface-variant block">Resolusi</span>
                     <span class="text-[11px] font-bold text-primary">{{ kioskStatus.camera.resolution || '1080p' }}</span>
                   </div>
                   <div class="p-2 rounded-xl bg-surface-container-low/80 border border-surface-container-high/40">
-                    <span class="text-[9px] uppercase font-bold text-on-surface-variant block">Frame Rate</span>
+                    <span class="text-[11px] font-bold text-on-surface-variant block">Frame Rate</span>
                     <span class="text-[11px] font-bold text-primary">{{ kioskStatus.camera.fps || 30 }} FPS</span>
                   </div>
                 </div>
@@ -280,14 +276,14 @@
                 <button
                   @click="testCamera"
                   :disabled="!isCameraOnline"
-                  class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-bold border border-surface-container-high/60 transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
+                  class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-bold border border-surface-container-high/60 transition-colors flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
                 >
                   <span class="material-symbols-outlined text-[16px] text-secondary">shutter_speed</span>
                   <span>Tes Shutter Kamera</span>
                 </button>
                 <button
                   @click="toggleCameraSim"
-                  class="px-3 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-[10px] font-semibold text-on-surface-variant transition-colors"
+                  class="px-3 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-[11px] font-semibold text-on-surface-variant transition-colors"
                   title="Uji coba toggle On/Off status kamera"
                 >
                   Simulasi
@@ -297,10 +293,8 @@
 
             <!-- ====== PERIFERAL 2: PRINTER DNP DS-RX1HS ====== -->
             <div 
-              class="p-5 rounded-2xl border transition-all relative overflow-hidden flex flex-col justify-between"
-              :class="isPrinterOnline 
-                ? 'bg-gradient-to-br from-emerald-50/50 via-surface-container-lowest to-surface-container-lowest border-emerald-200/90 shadow-soft-sm' 
-                : 'bg-rose-50/30 border-rose-200 shadow-soft-sm'"
+              class="p-5 rounded-2xl border transition-colors relative overflow-hidden flex flex-col justify-between"
+              :class="isPrinterOnline ? 'bg-gradient-to-br from-success-container/50 via-surface-container-lowest to-surface-container-lowest border-success-container/90 shadow-soft-sm' : 'bg-error-container/30 border-error-container shadow-soft-sm'"
             >
               <div>
                 <!-- Top Status Banner -->
@@ -308,32 +302,30 @@
                   <div class="flex items-center gap-3">
                     <div 
                       class="w-12 h-12 rounded-2xl flex items-center justify-center relative shadow-xs"
-                      :class="isPrinterOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                      :class="isPrinterOnline ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
                     >
                       <span class="material-symbols-outlined text-[26px]">print</span>
                       <!-- Status dot ring indicator -->
                       <span 
                         class="absolute -top-1 -right-1 w-3 h-3 rounded-full ring-2 ring-white"
-                        :class="isPrinterOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
+                        :class="isPrinterOnline ? 'bg-success ' : 'bg-error'"
                       ></span>
                     </div>
 
                     <div>
                       <h4 class="text-xs font-bold text-primary">{{ kioskStatus.printer.name }}</h4>
-                      <p class="text-[10px] text-on-surface-variant font-medium mt-0.5">Printer Termal 4R (Sublimasi)</p>
+                      <p class="text-[11px] text-on-surface-variant font-medium mt-0.5">Printer Termal 4R (Sublimasi)</p>
                     </div>
                   </div>
 
                   <!-- DEVICE ON / OFF BADGE -->
                   <span 
-                    class="px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1.5 shadow-xs tracking-wider"
-                    :class="isPrinterOnline 
-                      ? 'bg-emerald-100/90 text-emerald-900 border-emerald-300' 
-                      : 'bg-rose-100/90 text-rose-900 border-rose-300'"
+                    class="px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center gap-1.5 shadow-xs"
+                    :class="isPrinterOnline ? 'bg-success-container/90 text-on-success-container border-success' : 'bg-error-container/90 text-on-error-container border-error'"
                   >
                     <span 
                       class="w-2 h-2 rounded-full" 
-                      :class="isPrinterOnline ? 'bg-emerald-600 animate-pulse' : 'bg-rose-600'"
+                      :class="isPrinterOnline ? 'bg-success ' : 'bg-error'"
                     ></span>
                     <span>{{ isPrinterOnline ? 'DEVICE ON' : 'DEVICE OFF' }}</span>
                   </span>
@@ -342,20 +334,20 @@
                 <!-- Paper Capacity & Meter Progress Bar -->
                 <div class="my-3 p-3 rounded-xl bg-surface-container-low/80 border border-surface-container-high/40 space-y-1.5">
                   <div class="flex items-center justify-between text-xs font-bold">
-                    <span class="text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">Sisa Kertas Cetak</span>
-                    <span :class="kioskStatus.printer.paperRemaining > 50 ? 'text-emerald-700' : 'text-rose-600'">
+                    <span class="text-[11px] text-on-surface-variant font-bold">Sisa Kertas Cetak</span>
+                    <span :class="kioskStatus.printer.paperRemaining > 50 ? 'text-success' : 'text-error'">
                       {{ kioskStatus.printer.paperRemaining }} / {{ kioskStatus.printer.totalCapacity || 700 }} Lembar
                     </span>
                   </div>
                   <!-- Visual Paper Progress Bar -->
                   <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
                     <div 
-                      class="h-full rounded-full transition-all duration-500"
-                      :class="kioskStatus.printer.paperRemaining > 50 ? 'bg-emerald-500' : 'bg-rose-500'"
+                      class="h-full rounded-full transition-colors duration-500"
+                      :class="kioskStatus.printer.paperRemaining > 50 ? 'bg-success' : 'bg-error'"
                       :style="{ width: Math.min(100, Math.max(5, (kioskStatus.printer.paperRemaining / (kioskStatus.printer.totalCapacity || 700)) * 100)) + '%' }"
                     ></div>
                   </div>
-                  <div class="flex justify-between items-center text-[9px] text-on-surface-variant pt-0.5">
+                  <div class="flex justify-between items-center text-[11px] text-on-surface-variant pt-0.5">
                     <span>Status: <strong>{{ kioskStatus.printer.status }}</strong></span>
                     <span>Ribbon: <strong>{{ kioskStatus.printer.ribbonStatus || 'Normal' }}</strong></span>
                   </div>
@@ -367,14 +359,14 @@
                 <button
                   @click="testPrinter"
                   :disabled="!isPrinterOnline"
-                  class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-bold border border-surface-container-high/60 transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
+                  class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-bold border border-surface-container-high/60 transition-colors flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
                 >
                   <span class="material-symbols-outlined text-[16px] text-secondary">receipt_long</span>
                   <span>Tes Cetak Kertas</span>
                 </button>
                 <button
                   @click="togglePrinterSim"
-                  class="px-3 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-[10px] font-semibold text-on-surface-variant transition-colors"
+                  class="px-3 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-[11px] font-semibold text-on-surface-variant transition-colors"
                   title="Uji coba toggle On/Off status printer"
                 >
                   Simulasi
@@ -394,25 +386,25 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="p-4 rounded-2xl bg-surface-container-low/70 border border-surface-container-high/60">
-              <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">Nama Akun</span>
+              <span class="text-[11px] font-bold text-on-surface-variant block mb-1">Nama Akun</span>
               <p class="text-sm font-bold text-primary">{{ adminAuth.user?.name || '-' }}</p>
             </div>
 
             <div class="p-4 rounded-2xl bg-surface-container-low/70 border border-surface-container-high/60">
-              <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">Email Operasional</span>
+              <span class="text-[11px] font-bold text-on-surface-variant block mb-1">Email Operasional</span>
               <p class="text-sm font-bold text-primary">{{ adminAuth.user?.email || '-' }}</p>
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="p-4 rounded-2xl bg-surface-container-low/70 border border-surface-container-high/60">
-              <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">Peran Akun</span>
+              <span class="text-[11px] font-bold text-on-surface-variant block mb-1">Peran Akun</span>
               <p class="text-sm font-bold text-secondary">{{ adminAuth.user?.role || 'Super Admin' }}</p>
             </div>
             <div class="p-4 rounded-2xl bg-surface-container-low/70 border border-surface-container-high/60">
-              <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">Status Keamanan</span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+              <span class="text-[11px] font-bold text-on-surface-variant block mb-1">Status Keamanan</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-success-container text-on-success-container">
+                <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
                 <span>Aktif &amp; Terverifikasi</span>
               </span>
             </div>

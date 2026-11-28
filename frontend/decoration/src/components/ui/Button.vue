@@ -2,7 +2,7 @@
   <button
     :type="type"
     :disabled="disabled || loading"
-    class="inline-flex items-center justify-center font-semibold transition-all duration-200 outline-none select-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+    class="inline-flex items-center justify-center font-semibold transition-colors duration-200 outline-none select-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
     :class="[variantClasses, sizeClasses, roundedClass, block ? 'w-full' : '']"
   >
     <span v-if="loading" class="material-symbols-outlined animate-spin text-[18px] mr-2">progress_activity</span>

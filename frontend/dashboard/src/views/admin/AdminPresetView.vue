@@ -18,14 +18,14 @@
         <div
           v-for="(item, index) in presets"
           :key="item.id"
-          class="bg-surface-container-lowest rounded-[20px] p-5 border border-surface-container-high/70 shadow-soft-sm hover:shadow-soft-md hover:border-secondary/40 transition-all flex flex-col justify-between group"
+          class="bg-surface-container-lowest rounded-[20px] p-5 border border-surface-container-high/70 shadow-soft-sm hover:shadow-soft-md hover:border-secondary/40 transition-colors flex flex-col justify-between group"
         >
           <div>
             <!-- Visual Mockup: Pinterest Stacked Photo Prints -->
             <div class="relative w-full h-44 rounded-xl bg-gradient-to-b from-surface-container-low/90 to-surface-container/50 border border-surface-container-high/60 flex items-center justify-center p-3 overflow-hidden">
               <!-- Category / Preset Tag (Top Left) -->
               <div class="absolute top-2.5 left-2.5 z-20">
-                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono tracking-wider bg-surface-container-lowest/90 text-primary border border-surface-container-high shadow-xs backdrop-blur-md">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-surface-container-lowest/90 text-primary border border-surface-container-high shadow-xs backdrop-blur-md">
                   #{{ item.id }}
                 </span>
               </div>
@@ -33,10 +33,10 @@
               <!-- Status Badge (Top Right) -->
               <div class="absolute top-2.5 right-2.5 z-20">
                 <span
-                  class="px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1.5 shadow-xs backdrop-blur-md border"
-                  :class="item.active ? 'bg-emerald-50/95 text-emerald-700 border-emerald-200' : 'bg-slate-100/95 text-slate-600 border-slate-200'"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-xs backdrop-blur-md border"
+                  :class="item.active ? 'bg-success-container/95 text-success border-success-container' : 'bg-surface-container/95 text-muted border-surface-container-high'"
                 >
-                  <span class="w-1.5 h-1.5 rounded-full" :class="item.active ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'"></span>
+                  <span class="w-1.5 h-1.5 rounded-full" :class="item.active ? 'bg-success ' : 'bg-outline'"></span>
                   <span>{{ item.active ? 'Aktif' : 'Nonaktif' }}</span>
                 </span>
               </div>
@@ -44,19 +44,19 @@
               <!-- Stacked Polaroid Photos (Pinterest Aesthetic) -->
               <div class="relative flex items-center justify-center mt-1">
                 <!-- Layer 1: Back Card (Tilted Left) -->
-                <div class="absolute w-24 h-32 bg-white rounded-lg shadow-sm border border-surface-container-high/60 -rotate-6 transform transition-transform duration-300 group-hover:-rotate-8 group-hover:-translate-x-2"></div>
+                <div class="absolute w-24 h-32 bg-surface-container-lowest rounded-lg shadow-sm border border-surface-container-high/60 -rotate-6 transform transition-transform duration-300 group-hover:-rotate-8 group-hover:-translate-x-2"></div>
 
                 <!-- Layer 2: Middle Card (Tilted Right) -->
-                <div class="absolute w-24 h-32 bg-white rounded-lg shadow-sm border border-surface-container-high/60 rotate-6 transform transition-transform duration-300 group-hover:rotate-8 group-hover:translate-x-2"></div>
+                <div class="absolute w-24 h-32 bg-surface-container-lowest rounded-lg shadow-sm border border-surface-container-high/60 rotate-6 transform transition-transform duration-300 group-hover:rotate-8 group-hover:translate-x-2"></div>
 
                 <!-- Layer 3: Front Main Photo Card -->
-                <div class="relative w-28 h-36 bg-white p-1.5 pb-3 rounded-lg shadow-soft-lg rotate-[-1deg] border border-surface-container-high/80 transform transition-transform duration-300 group-hover:scale-105 group-hover:-translate-y-1">
+                <div class="relative w-28 h-36 bg-surface-container-lowest p-1.5 pb-3 rounded-lg shadow-soft-lg rotate-[-1deg] border border-surface-container-high/80 transform transition-transform duration-300 group-hover:-translate-y-1">
                   <div class="w-full h-24 rounded overflow-hidden bg-surface-container relative">
                     <img :src="getPresetThumbnail(item, index)" :alt="item.name" class="w-full h-full object-cover" />
                   </div>
                   <div class="mt-1 flex items-center justify-between px-0.5">
-                    <span class="text-[7.5px] font-bold font-mono text-primary tracking-wider">ANGKASA</span>
-                    <span class="text-[7px] font-mono font-bold text-secondary bg-secondary-fixed/50 px-1 rounded">{{ item.poses }}P • {{ item.prints }}C</span>
+                    <span class="text-[7.5px] font-bold text-primary">ANGKASA</span>
+                    <span class="text-[7px] font-bold text-secondary bg-secondary-fixed/50 px-1 rounded">{{ item.poses }}P • {{ item.prints }}C</span>
                   </div>
                 </div>
               </div>
@@ -71,11 +71,11 @@
           <div>
             <div class="flex items-center justify-between py-2.5 px-3 rounded-xl bg-surface-container-low/70 border border-surface-container-high/60 my-4">
               <div>
-                <p class="text-[9px] uppercase tracking-wider font-bold text-on-surface-variant">Harga Sesi</p>
+                <p class="text-[11px] font-bold text-on-surface-variant">Harga Sesi</p>
                 <p class="text-sm font-bold text-primary">{{ formatRupiah(item.price) }}</p>
               </div>
               <div class="text-right">
-                <p class="text-[9px] uppercase tracking-wider font-bold text-on-surface-variant">Format</p>
+                <p class="text-[11px] font-bold text-on-surface-variant">Format</p>
                 <p class="text-xs font-bold text-secondary flex items-center justify-end gap-1">
                   <span class="material-symbols-outlined text-[14px]">auto_awesome</span>
                   <span>{{ item.poses }} Foto / {{ item.prints }} Cetak</span>
@@ -87,7 +87,7 @@
             <div class="flex items-center gap-2 pt-2 border-t border-surface-container-high/50">
               <button
                 @click="openEdit(item)"
-                class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary font-bold text-xs border border-surface-container-high/60 transition-all flex items-center justify-center gap-1.5 shadow-xs"
+                class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary font-bold text-xs border border-surface-container-high/60 transition-colors flex items-center justify-center gap-1.5 shadow-xs"
               >
                 <span class="material-symbols-outlined text-[15px]">edit</span>
                 <span>Ubah</span>
@@ -95,7 +95,7 @@
               <button
                 @click="duplicatePreset(item)"
                 :disabled="isSaving"
-                class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary font-bold text-xs border border-surface-container-high/60 transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
+                class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary font-bold text-xs border border-surface-container-high/60 transition-colors flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
               >
                 <span class="material-symbols-outlined text-[15px]">content_copy</span>
                 <span>Duplikat</span>
@@ -103,7 +103,7 @@
               <button
                 @click="togglePreset(item)"
                 :disabled="isSaving"
-                class="w-9 h-9 rounded-xl bg-surface-container hover:bg-secondary-fixed text-secondary flex items-center justify-center border border-surface-container-high/60 transition-all disabled:opacity-50 shrink-0"
+                class="w-9 h-9 rounded-xl bg-surface-container hover:bg-secondary-fixed text-secondary flex items-center justify-center border border-surface-container-high/60 transition-colors disabled:opacity-50 shrink-0"
                 :title="item.active ? 'Nonaktifkan' : 'Aktifkan'"
               >
                 <span class="material-symbols-outlined text-[16px]">
@@ -113,7 +113,7 @@
               <button
                 @click="confirmDelete(item)"
                 :disabled="isSaving"
-                class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center border border-rose-200/60 transition-all disabled:opacity-50 shrink-0"
+                class="w-9 h-9 rounded-xl bg-error-container hover:bg-error-container text-error flex items-center justify-center border border-error-container/60 transition-colors disabled:opacity-50 shrink-0"
                 title="Hapus"
               >
                 <span class="material-symbols-outlined text-[16px]">delete</span>
@@ -134,7 +134,7 @@
 
           <div class="space-y-3">
             <div>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Nama Paket</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Nama Paket</label>
               <input
                 v-model="presetForm.name"
                 type="text"
@@ -142,7 +142,7 @@
               />
             </div>
             <div>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Deskripsi</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Deskripsi</label>
               <input
                 v-model="presetForm.description"
                 type="text"
@@ -151,7 +151,7 @@
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Harga (Rp)</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Harga (Rp)</label>
                 <input
                   v-model.number="presetForm.price_idr"
                   type="number"
@@ -161,7 +161,7 @@
                 />
               </div>
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Durasi (detik)</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Durasi (detik)</label>
                 <input
                   v-model.number="presetForm.duration_sec"
                   type="number"
@@ -173,7 +173,7 @@
             </div>
             <div class="grid grid-cols-3 gap-3">
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Kategori</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Kategori</label>
                 <input
                   v-model="presetForm.category"
                   type="text"
@@ -181,7 +181,7 @@
                 />
               </div>
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Foto</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Foto</label>
                 <input
                   v-model.number="presetForm.photo_count"
                   type="number"
@@ -191,7 +191,7 @@
                 />
               </div>
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Cetak</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Cetak</label>
                 <input
                   v-model.number="presetForm.prints"
                   type="number"
@@ -206,7 +206,7 @@
               Tampilkan di booth
             </label>
             <div>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Frame aktif (bisa lebih dari satu)</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Frame aktif (bisa lebih dari satu)</label>
               <div class="mt-2 grid max-h-56 grid-cols-2 gap-2 overflow-y-auto">
                 <label
                   v-for="frame in activeAssetFrames"

@@ -1,16 +1,13 @@
 <template>
-  <div class="min-h-screen bg-[#0c091d] flex items-center justify-center p-4 sm:p-6 relative overflow-hidden select-none font-sans text-white">
+  <div class="min-h-screen bg-[#0c091d] flex items-center justify-center p-4 sm:p-6 relative overflow-hidden select-none font-sans text-on-primary">
     <!-- Ambient glowing celestial blobs & clouds -->
-    <div class="absolute -top-40 -left-40 w-[500px] h-[500px] bg-secondary/30 rounded-full blur-[140px] pointer-events-none"></div>
-    <div class="absolute -bottom-40 -right-40 w-[500px] h-[500px] bg-indigo-600/25 rounded-full blur-[150px] pointer-events-none"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-sky-500/15 rounded-full blur-[120px] pointer-events-none"></div>
 
     <!-- Main Card Container ala Pinterest Showcase Card -->
-    <div class="w-full max-w-2xl rounded-[36px] bg-gradient-to-b from-[#1b153b]/90 to-[#120d2a]/95 backdrop-blur-2xl border border-white/10 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)] p-6 sm:p-10 relative z-10 flex flex-col items-center text-center overflow-hidden">
+    <div class="w-full max-w-2xl rounded-[36px] bg-gradient-to-b from-[#1b153b]/90 to-[#120d2a]/95 backdrop-blur-2xl border border-surface-container-lowest/10 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)] p-6 sm:p-10 relative z-10 flex flex-col items-center text-center overflow-hidden">
       
       <!-- Top Subtle Status Pill -->
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold tracking-wide text-secondary-fixed mb-4 backdrop-blur-md">
-        <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-lowest/5 border border-surface-container-lowest/10 text-xs font-semibold text-secondary-fixed mb-4 backdrop-blur-md">
+        <span class="w-2 h-2 rounded-full bg-warning animate-ping"></span>
         <span>{{ statusLabel }}</span>
       </div>
 
@@ -18,10 +15,10 @@
       <div class="relative w-full max-w-md h-56 sm:h-64 flex items-center justify-center my-2">
         <!-- Huge 3D Typography "4" and "4" / "9" in the background -->
         <div class="absolute inset-0 flex items-center justify-between px-2 sm:px-6 pointer-events-none">
-          <span class="text-7xl sm:text-9xl font-black tracking-tighter text-white/15 select-none drop-shadow-2xl">
+          <span class="text-7xl sm:text-9xl font-black tracking-tighter text-on-primary/15 select-none drop-shadow-2xl">
             {{ errorCode.slice(0, 1) }}
           </span>
-          <span class="text-7xl sm:text-9xl font-black tracking-tighter text-white/15 select-none drop-shadow-2xl">
+          <span class="text-7xl sm:text-9xl font-black tracking-tighter text-on-primary/15 select-none drop-shadow-2xl">
             {{ errorCode.slice(1) }}
           </span>
         </div>
@@ -76,17 +73,17 @@
       </div>
 
       <!-- Typography Header inspired by Pinterest: "Oops, I think we're lost" -->
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-on-primary mb-2">
         {{ headerTitle }}
       </h1>
       
       <div class="mb-8 max-w-md">
-        <p class="text-xs sm:text-sm text-slate-300/80 leading-relaxed">
+        <p class="text-xs sm:text-sm text-rule/80 leading-relaxed">
           {{ headerDescription }}
         </p>
         <p
           v-if="apiMessage && apiMessage !== headerDescription"
-          class="mt-2 text-[11px] text-slate-400/80 font-mono break-words"
+          class="mt-2 text-[11px] text-outline/80 break-words"
         >
           Pesan server: {{ apiMessage }}
         </p>
@@ -96,7 +93,7 @@
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-sm">
         <router-link
           to="/admin/login"
-          class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-full bg-white text-[#15102f] font-bold text-xs shadow-soft-lg hover:bg-slate-100 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-full bg-surface-container-lowest text-[#15102f] font-bold text-xs shadow-soft-lg hover:bg-surface-container hover:scale-[1.02] active:scale-95 transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
           <span class="material-symbols-outlined text-[18px]">login</span>
           <span>Kembali ke Login</span>
@@ -104,7 +101,7 @@
 
         <a
           href="/beranda"
-          class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-xs border border-white/15 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-full bg-surface-container-lowest/10 hover:bg-surface-container-lowest/15 text-on-primary font-semibold text-xs border border-surface-container-lowest/15 hover:scale-[1.02] active:scale-95 transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
           <span class="material-symbols-outlined text-[18px]">home</span>
           <span>Halaman Utama</span>
@@ -112,7 +109,7 @@
       </div>
 
       <!-- Quick Tips Pill -->
-      <p class="mt-8 text-[11px] text-slate-400 font-mono tracking-wide">
+      <p class="mt-8 text-[11px] text-outline">
         {{ quickTip }}
       </p>
     </div>

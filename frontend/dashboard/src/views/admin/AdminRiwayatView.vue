@@ -20,7 +20,7 @@
             v-for="st in ['Semua', 'Lunas', 'Kedaluwarsa', 'Dibatalkan']"
             :key="st"
             @click="handleStatusChange(st)"
-            class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all"
+            class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors"
             :class="selectedStatus === st ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
           >
             {{ st }}
@@ -42,7 +42,7 @@
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs">
           <thead>
-            <tr class="bg-surface-container-low/60 border-b border-surface-container-high/60 text-on-surface-variant uppercase text-[10px] font-bold tracking-wider">
+            <tr class="bg-surface-container-low/60 border-b border-surface-container-high/60 text-on-surface-variant text-[11px] font-bold">
               <th class="py-3.5 px-6">ID Sesi</th>
               <th class="py-3.5 px-6">Pelanggan</th>
               <th class="py-3.5 px-6">Paket Preset</th>
@@ -61,7 +61,7 @@
               class="hover:bg-surface-container-low/50 transition-colors cursor-pointer group"
               @click="openDetail(item)"
             >
-              <td class="py-4 px-6 font-mono font-bold text-primary">{{ item.id }}</td>
+              <td class="py-4 px-6 font-bold text-primary">{{ item.id }}</td>
               <td class="py-4 px-6 font-semibold text-primary">{{ item.customer }}</td>
               <td class="py-4 px-6 text-on-surface-variant">{{ item.preset }}</td>
               <td class="py-4 px-6 text-on-surface-variant">{{ item.timestamp }}</td>
@@ -70,8 +70,8 @@
               <td class="py-4 px-6">
                 <div class="flex items-center gap-2">
                   <span
-                    class="px-3 py-1 rounded-full text-[10px] font-bold"
-                    :class="item.status === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                    class="px-3 py-1 rounded-full text-[11px] font-bold"
+                    :class="item.status === 'Lunas' ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
                   >
                     {{ item.status }}
                   </span>
@@ -79,7 +79,7 @@
                     v-if="item.invoiceId && item.paymentStatus !== 'PAID'"
                     @click.stop="markPaid(item)"
                     :disabled="isMarkingPaid"
-                    class="px-2 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-semibold transition-colors disabled:opacity-50"
+                    class="px-2 py-1 rounded-full bg-warning-container hover:bg-warning-container text-on-warning-container text-[11px] font-semibold transition-colors disabled:opacity-50"
                   >
                     Tandai Lunas
                   </button>
@@ -88,7 +88,7 @@
               <td class="py-4 px-6 text-on-surface-variant">{{ item.printStatus }}</td>
               <td class="py-4 px-6 text-right">
                 <button
-                  class="px-3 py-1.5 rounded-full bg-surface-container group-hover:bg-primary-container group-hover:text-on-primary text-[11px] font-semibold text-primary transition-all"
+                  class="px-3 py-1.5 rounded-full bg-surface-container group-hover:bg-primary-container group-hover:text-on-primary text-[11px] font-semibold text-primary transition-colors"
                 >
                   Lihat Detail
                 </button>
@@ -98,7 +98,7 @@
               <td colspan="9" class="py-10 text-center text-xs text-on-surface-variant">Memuat riwayat sesi...</td>
             </tr>
             <tr v-else-if="errorMessage">
-              <td colspan="9" class="py-10 text-center text-xs text-rose-700">{{ errorMessage }}</td>
+              <td colspan="9" class="py-10 text-center text-xs text-on-error-container">{{ errorMessage }}</td>
             </tr>
             <tr v-else-if="!sessions.length">
               <td colspan="9" class="py-10 text-center text-xs text-on-surface-variant">
@@ -141,7 +141,7 @@
         <!-- Drawer Header -->
         <div class="p-6 border-b border-surface-container-high/60 flex items-center justify-between">
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-secondary">Rincian Sesi</span>
+            <span class="text-[11px] font-bold text-secondary">Rincian Sesi</span>
             <h3 class="text-base font-bold text-primary">{{ selectedSession.id }}</h3>
           </div>
           <button @click="selectedSession = null" class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant">
@@ -154,27 +154,27 @@
           <!-- Photostrip Preview -->
           <div class="p-4 rounded-3xl bg-surface-container-low border border-surface-container-high/60 flex flex-col items-center">
             <span class="text-xs font-bold text-on-surface-variant mb-3">Pratinjau Hasil Cetak Sesi</span>
-            <div class="w-36 rounded-2xl overflow-hidden shadow-soft-md bg-white p-2 border border-surface-container-high">
+            <div class="w-36 rounded-2xl overflow-hidden shadow-soft-md bg-surface-container-lowest p-2 border border-surface-container-high">
               <img
                 v-if="selectedSession.preview"
                 :src="selectedSession.preview"
                 :alt="selectedSession.id"
                 class="w-full aspect-[4/3] rounded-lg object-cover"
               />
-              <div v-else class="w-full aspect-[4/3] rounded-lg flex items-center justify-center text-center text-[10px] text-on-surface-variant">
+              <div v-else class="w-full aspect-[4/3] rounded-lg flex items-center justify-center text-center text-[11px] text-on-surface-variant">
                 Pratinjau tidak tersedia
               </div>
-              <div class="text-[8px] font-mono text-center text-outline tracking-wider font-bold mt-2">ANGKASA • PRATINJAU SESI</div>
+              <div class="text-[8px] text-center text-outline font-bold mt-2">ANGKASA • PRATINJAU SESI</div>
             </div>
             <div class="mt-3 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span class="w-2 h-2 rounded-full bg-success"></span>
               <span class="text-xs text-on-surface-variant">{{ selectedSession.status === 'Lunas' ? 'Cetak fisik terverifikasi' : selectedSession.printStatus }}</span>
             </div>
           </div>
 
           <!-- Transaction Info Card -->
           <div class="space-y-3">
-            <h4 class="text-xs font-bold text-primary uppercase tracking-wider">Informasi Transaksi</h4>
+            <h4 class="text-xs font-bold text-primary">Informasi Transaksi</h4>
             <div class="p-4 rounded-2xl bg-surface-container-low border border-surface-container-high/60 space-y-2 text-xs">
               <div class="flex justify-between">
                 <span class="text-on-surface-variant">Pelanggan:</span>
@@ -201,11 +201,11 @@
 
           <!-- Print & Cloud Logs -->
           <div class="space-y-3">
-            <h4 class="text-xs font-bold text-primary uppercase tracking-wider">Log Cetak & Unduhan</h4>
+            <h4 class="text-xs font-bold text-primary">Log Cetak & Unduhan</h4>
             <div class="p-4 rounded-2xl bg-surface-container-low border border-surface-container-high/60 space-y-2 text-xs">
               <div class="flex justify-between">
                 <span class="text-on-surface-variant">Printer:</span>
-                <span class="text-emerald-700 font-semibold">{{ selectedSession.printStatus }}</span>
+                <span class="text-success font-semibold">{{ selectedSession.printStatus }}</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-on-surface-variant">Unduhan Cloud:</span>
@@ -225,7 +225,7 @@
             v-if="!isTerminalStatus(selectedSession.statusCode)"
             @click="cancelSelectedSession"
             :disabled="isCancelling"
-            class="w-full py-2.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+            class="w-full py-2.5 rounded-full bg-error-container hover:bg-error-container text-on-error-container text-xs font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
             <span class="material-symbols-outlined text-[16px]">cancel</span>
             <span>{{ isCancelling ? 'Membatalkan...' : 'Batalkan Sesi' }}</span>

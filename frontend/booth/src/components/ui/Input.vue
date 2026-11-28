@@ -1,6 +1,6 @@
 <template>
   <div class="w-full">
-    <label v-if="label" class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">
+    <label v-if="label" class="block text-xs font-bold text-primary mb-2">
       {{ label }}
       <span v-if="required" class="text-error">*</span>
     </label>
@@ -15,7 +15,7 @@
         :required="required"
         :disabled="disabled"
         @input="$emit('update:modelValue', $event.target.value)"
-        class="w-full py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all disabled:opacity-50 disabled:bg-surface-container-low"
+        class="w-full py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors disabled:opacity-50 disabled:bg-surface-container-low"
         :class="[iconLeft ? 'pl-12' : 'pl-4', iconRight || $slots.right ? 'pr-12' : 'pr-4', error ? 'border-error focus:border-error focus:ring-error/20' : '']"
       />
       <div v-if="$slots.right || iconRight" class="absolute right-4 top-1/2 -translate-y-1/2 flex items-center">
