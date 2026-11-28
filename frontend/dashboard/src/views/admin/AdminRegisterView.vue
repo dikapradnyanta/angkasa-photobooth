@@ -1,8 +1,6 @@
 <template>
   <div class="min-h-screen bg-surface flex items-center justify-center p-6 relative overflow-hidden">
     <!-- Ambient glowing backdrop blobs -->
-    <div class="absolute -top-32 -left-32 w-96 h-96 bg-secondary-fixed/40 rounded-full blur-[110px] pointer-events-none"></div>
-    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-primary-fixed/30 rounded-full blur-[130px] pointer-events-none"></div>
 
     <div class="w-full max-w-md rounded-3xl bg-surface-container-lowest/90 backdrop-blur-xl border border-surface-container-high/70 shadow-soft-xl p-8 sm:p-10 relative z-10">
       <!-- Brand & Header -->
@@ -17,7 +15,7 @@
       <!-- Register Form -->
       <form @submit.prevent="handleRegister" class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">Nama Lengkap</label>
+          <label class="block text-xs font-bold text-primary mb-2">Nama Lengkap</label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">person</span>
             <input
@@ -25,13 +23,13 @@
               type="text"
               required
               placeholder="nama operator booth"
-              class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all"
+              class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors"
             />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">Email</label>
+          <label class="block text-xs font-bold text-primary mb-2">Email</label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">mail</span>
             <input
@@ -39,13 +37,13 @@
               type="email"
               required
               placeholder="email@domain.com"
-              class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all"
+              class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors"
             />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">Kata Sandi</label>
+          <label class="block text-xs font-bold text-primary mb-2">Kata Sandi</label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">lock</span>
             <input
@@ -53,7 +51,7 @@
               :type="showPassword ? 'text' : 'password'"
               required
               placeholder="minimal 6 karakter"
-              class="w-full pl-12 pr-12 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all"
+              class="w-full pl-12 pr-12 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors"
             />
             <button
               type="button"
@@ -66,7 +64,7 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-primary uppercase tracking-wider mb-2">Konfirmasi Sandi</label>
+          <label class="block text-xs font-bold text-primary mb-2">Konfirmasi Sandi</label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">lock_clock</span>
             <input
@@ -74,7 +72,7 @@
               :type="showPassword ? 'text' : 'password'"
               required
               placeholder="ulangi kata sandi"
-              class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all"
+              class="w-full pl-12 pr-4 py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-colors"
             />
           </div>
         </div>
@@ -82,7 +80,7 @@
         <button
           type="submit"
           :disabled="isLoading || isGoogleLoading"
-          class="w-full py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:shadow-soft-lg hover:scale-[1.01] transition-all flex items-center justify-center gap-2 disabled:opacity-60 mt-2"
+          class="w-full py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:shadow-soft-lg hover:scale-[1.01] transition-colors flex items-center justify-center gap-2 disabled:opacity-60 mt-2"
         >
           <span v-if="isLoading" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
           <span>{{ isLoading ? 'Mendaftarkan Akun...' : 'Daftar Akun Operator' }}</span>
@@ -94,8 +92,8 @@
         <div class="absolute inset-0 flex items-center">
           <div class="w-full border-t border-surface-container-high"></div>
         </div>
-        <div class="relative flex justify-center text-xs uppercase">
-          <span class="bg-surface-container-lowest px-3 text-[10px] font-bold text-on-surface-variant tracking-wider">
+        <div class="relative flex justify-center text-xs">
+          <span class="bg-surface-container-lowest px-3 text-[11px] font-bold text-on-surface-variant">
             atau daftar instan dengan
           </span>
         </div>
@@ -106,7 +104,7 @@
         type="button"
         @click="handleGoogleLogin"
         :disabled="isLoading || isGoogleLoading"
-        class="w-full py-3 px-4 rounded-full border border-surface-container-high bg-surface-container-lowest hover:bg-surface-container-low text-primary text-xs font-semibold shadow-soft-sm hover:shadow-soft-md hover:scale-[1.01] transition-all flex items-center justify-center gap-3 disabled:opacity-60"
+        class="w-full py-3 px-4 rounded-full border border-surface-container-high bg-surface-container-lowest hover:bg-surface-container-low text-primary text-xs font-semibold shadow-soft-sm hover:shadow-soft-md hover:scale-[1.01] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
       >
         <span v-if="isGoogleLoading" class="material-symbols-outlined text-[18px] animate-spin text-secondary">progress_activity</span>
         <svg v-else class="w-4 h-4" viewBox="0 0 24 24">

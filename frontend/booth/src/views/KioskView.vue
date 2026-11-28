@@ -2,18 +2,15 @@
 <template>
   <div class="min-h-screen bg-surface flex flex-col select-none relative overflow-hidden">
     <!-- Ethereal Ambient Gradient Background Blobs -->
-    <div class="absolute -top-32 -left-32 w-[520px] h-[520px] bg-secondary-fixed/35 rounded-full blur-[120px] pointer-events-none -z-0"></div>
-    <div class="absolute top-1/3 -right-40 w-[600px] h-[600px] bg-primary-fixed/25 rounded-full blur-[140px] pointer-events-none -z-0"></div>
-    <div class="absolute -bottom-24 left-1/4 w-[480px] h-[480px] bg-secondary-container/20 rounded-full blur-[120px] pointer-events-none -z-0"></div>
 
     <!-- Top Terminal Kiosk Bar -->
     <header class="w-full px-8 py-5 flex items-center justify-between z-20 bg-surface-container-lowest/60 backdrop-blur-md border-b border-surface-container-high/50 shadow-soft-sm">
       <div class="flex items-center gap-3">
         <router-link to="/" class="flex items-center gap-2.5 group">
-          <div class="w-10 h-10 rounded-full bg-white border border-surface-container-high/60 shadow-soft-sm group-hover:scale-105 transition-transform shrink-0"></div>
+          <div class="w-10 h-10 rounded-full bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm transition-transform shrink-0"></div>
           <div>
             <span class="text-base font-bold text-primary tracking-tight block">Angkasa</span>
-            <span class="text-[10px] uppercase font-bold text-secondary tracking-widest block -mt-0.5">Photostudio Kiosk</span>
+            <span class="text-[11px] font-bold text-secondary block -mt-0.5">Photostudio Kiosk</span>
           </div>
         </router-link>
       </div>
@@ -26,7 +23,7 @@
         </div>
 
         <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/80 border border-surface-container-high/60 shadow-xs text-xs">
-          <span class="w-2 h-2 rounded-full" :class="kioskStatus?.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'"></span>
+          <span class="w-2 h-2 rounded-full" :class="kioskStatus?.isOnline ? 'bg-success ' : 'bg-warning'"></span>
           <span class="text-primary font-bold">{{ kioskStatus?.isOnline ? 'Booth Online' : 'Booth Offline' }}</span>
         </div>
 
@@ -42,12 +39,12 @@
 
     <div
       v-if="authRequired"
-      class="mx-8 mt-4 z-20 flex flex-col items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-6 py-4 text-center"
+      class="mx-8 mt-4 z-20 flex flex-col items-center gap-3 rounded-2xl border border-warning-container bg-warning-container px-6 py-4 text-center"
     >
-      <p class="text-xs font-semibold text-amber-800">
+      <p class="text-xs font-semibold text-on-warning-container">
         Sesi kiosk belum terhubung. Buka kiosk dari dashboard agar kredensial booth tersedia.
       </p>
-      <a :href="dashboardUrl" class="px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-bold">
+      <a :href="dashboardUrl" class="px-4 py-2 rounded-full bg-warning text-on-primary text-xs font-bold">
         Buka Dashboard
       </a>
     </div>
@@ -70,7 +67,7 @@
 
         <!-- Floating Photostrip Display -->
         <div class="relative w-full max-w-xl h-72 flex items-center justify-center my-6">
-          <div class="absolute -left-4 sm:left-12 top-2 w-44 bg-white p-3 rounded-[20px] shadow-soft-xl -rotate-6 transform transition-transform duration-500 border border-surface-container-high">
+          <div class="absolute -left-4 sm:left-12 top-2 w-44 bg-surface-container-lowest p-3 rounded-[20px] shadow-soft-xl -rotate-6 transform transition-transform duration-500 border border-surface-container-high">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-secondary-fixed/80 -rotate-2 rounded-xs shadow-xs"></div>
             <div class="space-y-1.5">
               <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
@@ -82,7 +79,7 @@
             </div>
           </div>
 
-          <div class="absolute right-0 sm:right-16 top-6 w-44 bg-white p-3 rounded-[20px] shadow-soft-xl rotate-6 transform transition-transform duration-500 border border-secondary/30 z-10">
+          <div class="absolute right-0 sm:right-16 top-6 w-44 bg-surface-container-lowest p-3 rounded-[20px] shadow-soft-xl rotate-6 transform transition-transform duration-500 border border-secondary/30 z-10">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-primary-fixed/80 rotate-2 rounded-xs shadow-xs"></div>
             <div class="space-y-1.5">
               <div class="w-full h-24 rounded-xl overflow-hidden bg-surface-container flex items-center justify-center">
@@ -97,7 +94,7 @@
 
         <!-- Big Pulsing Touch CTA -->
         <button
-          class="mt-6 px-10 py-5 rounded-full bg-primary-container text-on-primary font-bold text-base shadow-soft-xl hover:scale-105 transition-all flex items-center gap-3 animate-pulse cursor-pointer"
+          class="mt-6 px-10 py-5 rounded-full bg-primary-container text-on-primary font-bold text-base shadow-soft-xl hover:scale-105 transition-colors flex items-center gap-3 cursor-pointer"
         >
           <span class="material-symbols-outlined text-[24px]">touch_app</span>
           <span>Sentuh Layar untuk Mulai Foto</span>
@@ -118,19 +115,19 @@
               v-for="item in presets"
               :key="item.id"
               @click="selectPreset(item)"
-              class="p-4 rounded-[20px] bg-surface-container-lowest border transition-all cursor-pointer flex flex-col justify-between group"
+              class="p-4 rounded-[20px] bg-surface-container-lowest border transition-colors cursor-pointer flex flex-col justify-between group"
               :class="selectedPreset?.id === item.id ? 'ring-2 ring-secondary border-secondary bg-secondary-fixed/15 shadow-soft-md' : 'border-surface-container-high/60 shadow-soft-sm hover:border-secondary/60'"
             >
               <div>
                 <div class="w-full h-28 rounded-2xl overflow-hidden mb-3 bg-surface-container flex items-center justify-center">
-                  <img v-if="item.previewImage" :src="item.previewImage" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <img v-if="item.previewImage" :src="item.previewImage" :alt="item.name" class="w-full h-full object-cover transition-transform duration-300" />
                   <span v-else class="material-symbols-outlined text-on-surface-variant/40 text-4xl">photo_camera</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 mb-1.5">
-                  <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-secondary-fixed text-on-secondary-fixed">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-secondary-fixed text-on-secondary-fixed">
                     {{ item.category }}
                   </span>
-                  <span class="text-[10px] font-bold text-secondary">{{ item.poses }} Pose</span>
+                  <span class="text-[11px] font-bold text-secondary">{{ item.poses }} Pose</span>
                 </div>
                 <h4 class="text-sm font-bold text-primary mb-1">{{ item.name }}</h4>
                 <p class="text-[11px] text-on-surface-variant leading-relaxed line-clamp-2 mb-3">{{ item.description }}</p>
@@ -138,12 +135,12 @@
 
               <div class="pt-2.5 border-t border-surface-container-high/60 flex items-center justify-between">
                 <div>
-                  <span class="text-[9px] text-on-surface-variant block uppercase font-bold">Biaya</span>
+                  <span class="text-[11px] text-on-surface-variant block font-bold">Biaya</span>
                   <span class="text-sm font-bold text-primary">{{ formatRupiah(item.price) }}</span>
                 </div>
                 <div
                   class="w-6 h-6 rounded-full flex items-center justify-center transition-colors"
-                  :class="selectedPreset?.id === item.id ? 'bg-secondary text-white' : 'bg-surface-container text-on-surface-variant'"
+                  :class="selectedPreset?.id === item.id ? 'bg-secondary text-on-primary' : 'bg-surface-container text-on-surface-variant'"
                 >
                   <span class="material-symbols-outlined text-[14px]">check</span>
                 </div>
@@ -173,8 +170,8 @@
               :key="opt.value"
               type="button"
               @click="selectedShutterDuration = opt.value"
-              class="px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer"
-              :class="selectedShutterDuration === opt.value ? 'bg-secondary text-white shadow-soft-xs' : 'text-primary hover:bg-surface-container'"
+              class="px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer"
+              :class="selectedShutterDuration === opt.value ? 'bg-secondary text-on-primary shadow-soft-xs' : 'text-primary hover:bg-surface-container'"
             >
               {{ opt.label }}
             </button>
@@ -202,7 +199,7 @@
               :key="option.asset_id"
               type="button"
               @click="selectedFrameId = option.asset_id"
-              class="flex shrink-0 items-center gap-2.5 rounded-[14px] border px-3 py-2 text-left transition-all cursor-pointer"
+              class="flex shrink-0 items-center gap-2.5 rounded-[14px] border px-3 py-2 text-left transition-colors cursor-pointer"
               :class="selectedFrameId === option.asset_id ? 'border-secondary bg-secondary-fixed/20 shadow-soft-xs' : 'border-surface-container-high/60 bg-surface-container-lowest hover:border-secondary/60'"
             >
               <img :src="option.url" :alt="option.name" class="h-10 w-8 rounded-lg object-cover" />
@@ -231,7 +228,7 @@
           <button
             @click="startCameraStage"
             :disabled="!selectedPreset"
-            class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary font-bold text-xs shadow-soft-md hover:scale-105 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span>Mulai Foto Studio</span>
             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -244,20 +241,20 @@
         <!-- Flash Effect Overlay -->
         <div
           v-if="isFlashing"
-          class="fixed inset-0 bg-white z-[999] pointer-events-none transition-opacity duration-150"
+          class="fixed inset-0 bg-surface-container-lowest z-[999] pointer-events-none transition-opacity duration-150"
         ></div>
 
         <!-- Camera Header Info -->
         <div class="w-full flex items-center justify-between mb-3 px-2">
           <div class="flex items-center gap-3">
             <span class="relative flex h-3 w-3">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-error opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-error"></span>
             </span>
-            <span class="text-xs font-bold text-primary tracking-wide">
+            <span class="text-xs font-bold text-primary">
               {{ isWebcamActive ? 'LIVE WEBCAM REAL-TIME' : 'KAMERA BELUM AKTIF' }}
             </span>
-            <span v-if="isWebcamActive" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+            <span v-if="isWebcamActive" class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container text-[11px] font-bold">
               Mirror HD
             </span>
           </div>
@@ -280,7 +277,7 @@
         <div class="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
           <!-- Camera Viewfinder Box -->
           <div
-            class="relative flex-1 w-full max-w-[720px] rounded-[20px] overflow-hidden bg-slate-950 shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center"
+            class="relative flex-1 w-full max-w-[720px] rounded-[20px] overflow-hidden bg-ink shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center"
             :style="{ aspectRatio: captureAspect }"
           >
 
@@ -298,7 +295,7 @@
             <!-- Review Mode Frozen Frame -->
             <div v-if="isReviewingPose && currentCapturedPosePhoto" class="relative w-full h-full flex items-center justify-center bg-black">
               <img :src="currentCapturedPosePhoto" alt="Hasil Foto Pose" class="w-full h-full object-contain" />
-              <div class="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-secondary text-white text-xs font-bold shadow-soft-md flex items-center gap-2">
+              <div class="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-secondary text-on-primary text-xs font-bold shadow-soft-md flex items-center gap-2">
                 <span class="material-symbols-outlined text-[16px]">check_circle</span>
                 <span>Pose {{ currentPose }} Berhasil Diambil</span>
               </div>
@@ -310,21 +307,21 @@
             </div>
 
             <!-- Viewfinder Rule of Thirds Grid Overlay -->
-            <div v-if="!isReviewingPose" class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25 border border-white/20">
-              <div class="border-r border-b border-white/30"></div>
-              <div class="border-r border-b border-white/30"></div>
-              <div class="border-b border-white/30"></div>
-              <div class="border-r border-b border-white/30"></div>
-              <div class="border-r border-b border-white/30"></div>
-              <div class="border-b border-white/30"></div>
-              <div class="border-r border-b border-white/30"></div>
-              <div class="border-r border-b border-white/30"></div>
+            <div v-if="!isReviewingPose" class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25 border border-surface-container-lowest/20">
+              <div class="border-r border-b border-surface-container-lowest/30"></div>
+              <div class="border-r border-b border-surface-container-lowest/30"></div>
+              <div class="border-b border-surface-container-lowest/30"></div>
+              <div class="border-r border-b border-surface-container-lowest/30"></div>
+              <div class="border-r border-b border-surface-container-lowest/30"></div>
+              <div class="border-b border-surface-container-lowest/30"></div>
+              <div class="border-r border-b border-surface-container-lowest/30"></div>
+              <div class="border-r border-b border-surface-container-lowest/30"></div>
               <div></div>
             </div>
 
             <!-- Camera Status Badge -->
-            <div v-if="!isReviewingPose" class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[10px] font-mono flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+            <div v-if="!isReviewingPose" class="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-on-primary text-[11px] flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-error"></span>
               <span>REC 60FPS</span>
             </div>
 
@@ -333,7 +330,7 @@
               v-if="countdown > 3 && !isReviewingPose"
               class="absolute inset-0 flex items-center justify-center bg-black/25 backdrop-blur-xs z-30"
             >
-              <div class="px-6 py-3 rounded-full bg-surface-container-lowest/90 backdrop-blur-md border border-secondary shadow-soft-xl flex items-center gap-3 animate-pulse">
+              <div class="px-6 py-3 rounded-full bg-surface-container-lowest/90 backdrop-blur-md border border-secondary shadow-soft-xl flex items-center gap-3">
                 <span class="material-symbols-outlined text-secondary text-[22px]">photo_camera</span>
                 <span class="text-sm font-bold text-primary">Siap-siap berpose... ({{ countdown }}s)</span>
               </div>
@@ -344,14 +341,14 @@
               v-if="countdown > 0 && countdown <= 3 && !isReviewingPose"
               class="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-xs z-30"
             >
-              <div class="w-32 h-32 rounded-full bg-primary-container/95 text-on-primary flex items-center justify-center text-6xl font-bold shadow-soft-xl border-4 border-secondary animate-bounce">
+              <div class="w-32 h-32 rounded-full bg-primary-container/95 text-on-primary flex items-center justify-center text-6xl font-bold shadow-soft-xl border-4 border-secondary">
                 {{ countdown }}
               </div>
             </div>
 
             <div
               v-if="countdown === 0 && !isFlashing && !isReviewingPose"
-              class="absolute bottom-6 px-6 py-2 rounded-full bg-black/60 text-white text-xs font-semibold backdrop-blur-md"
+              class="absolute bottom-6 px-6 py-2 rounded-full bg-black/60 text-on-primary text-xs font-semibold backdrop-blur-md"
             >
               Bersiap untuk jepretan... Senyum ke arah lensa! ✨
             </div>
@@ -362,7 +359,7 @@
             class="w-full sm:w-[180px] shrink-0 rounded-[20px] bg-surface-container-lowest p-3 shadow-soft-xl border border-surface-container-high/60 flex flex-col items-center"
           >
             <div class="w-full text-center mb-1.5 pb-1.5 border-b border-surface-container-high/60">
-              <p class="text-[10px] font-bold tracking-wider text-secondary">Preview</p>
+              <p class="text-[11px] font-bold text-secondary">Preview</p>
             </div>
             <div class="overflow-hidden rounded-xl border border-surface-container-high/80 bg-surface [&>div]:justify-start">
               <Print4RCanvas
@@ -386,7 +383,7 @@
           <template v-if="isReviewingPose">
             <button
               @click="retakeCurrentPose"
-              class="px-6 py-3.5 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold border border-surface-container-high/60 transition-all flex items-center gap-2 cursor-pointer shadow-soft-sm hover:scale-102"
+              class="px-6 py-3.5 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold border border-surface-container-high/60 transition-colors flex items-center gap-2 cursor-pointer shadow-soft-sm hover:scale-102"
             >
               <span class="material-symbols-outlined text-[18px]">replay</span>
               <span>Foto Ulang Pose {{ currentPose }}</span>
@@ -394,7 +391,7 @@
 
             <button
               @click="confirmCurrentPose"
-              class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
+              class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span>{{ currentPose < selectedPreset.poses ? `Lanjut ke Pose ${currentPose + 1}` : 'Simpan & Selesai' }}</span>
               <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -405,7 +402,7 @@
           <template v-else>
             <button
               @click="takeManualPhoto"
-              class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
+              class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-105 transition-colors flex items-center gap-2 cursor-pointer"
             >
               <span class="material-symbols-outlined text-[20px]">shutter_speed</span>
               <span>Ambil Pose {{ currentPose }} Sekarang</span>
@@ -416,23 +413,23 @@
 
       <!-- ================= 4. STAGE: QR CONNECT / PILIH JALUR ================= -->
       <div v-else-if="stage === 'qr-connect'" class="w-full max-w-3xl text-center">
-        <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Foto Berhasil Diambil</span>
+        <span class="text-xs font-bold text-secondary block mb-1">Foto Berhasil Diambil</span>
         <h2 class="text-3xl font-light text-primary mb-2">Pilih Jalur Cetak & Dekorasi</h2>
         <p class="text-xs text-on-surface-variant max-w-md mx-auto mb-6">Scan QR di bawah ini dengan HP kamu atau lanjutkan dekorasi langsung di layar kiosk.</p>
 
         <!-- QR dengan URL dinamis ke IP lokal & QR bayar QRIS -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto mb-6">
           <div class="p-6 sm:p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
-            <div class="mb-3 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <div class="mb-3 px-4 py-2 rounded-full bg-success-container text-on-success-container text-xs font-bold flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-success"></span>
               <span>Scan dari HP (WiFi yang Sama)</span>
             </div>
-            <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
+            <div class="p-4 bg-surface-container-lowest rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
               <img :src="mobileEditorQR" alt="QR Code Editor Mobile" class="w-44 h-44" />
             </div>
-            <span class="text-[10px] font-mono bg-surface-container px-3 py-1.5 rounded-full text-primary break-all mb-1">{{ mobileEditorUrl }}</span>
+            <span class="text-[11px] bg-surface-container px-3 py-1.5 rounded-full text-primary break-all mb-1">{{ mobileEditorUrl }}</span>
             <span class="text-[11px] font-bold text-secondary">Kode Sesi: {{ sessionCode }}</span>
-            <span class="text-[10px] text-on-surface-variant mt-1">Buka di HP → dekorasi → bayar di HP / kasir</span>
+            <span class="text-[11px] text-on-surface-variant mt-1">Buka di HP → dekorasi → bayar di HP / kasir</span>
           </div>
 
           <div class="p-6 sm:p-8 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-md flex flex-col items-center">
@@ -440,25 +437,25 @@
               <span class="material-symbols-outlined text-[16px]">qr_code_2</span>
               <span>Scan untuk Bayar QRIS</span>
             </div>
-            <div class="p-4 bg-white rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
+            <div class="p-4 bg-surface-container-lowest rounded-2xl shadow-soft-sm border border-surface-container-high mb-3">
               <img v-if="paymentQrUrl" :src="paymentQrUrl" alt="QRIS Angkasa" class="w-44 h-44" />
               <span v-else class="text-xs text-on-surface-variant block w-44 h-44">Menyiapkan tagihan…</span>
             </div>
             <span class="text-lg font-bold text-primary">{{ formatRupiah(selectedPreset.price) }}</span>
             <span
               class="text-[11px] font-bold mt-1"
-              :class="paymentStatusLabel === 'Lunas' ? 'text-emerald-700' : 'text-secondary'"
+              :class="paymentStatusLabel === 'Lunas' ? 'text-success' : 'text-secondary'"
             >
               {{ paymentStatusLabel === 'Lunas' ? 'Lunas' : 'Menunggu pembayaran' }}
             </span>
             <div v-if="paymentQrPayload" class="w-full max-w-xs mt-2 text-left">
-              <span class="block text-[9px] font-bold uppercase tracking-wider" :class="isSimulatedQris ? 'text-amber-700' : 'text-on-surface-variant'">
+              <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">
                 {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'Kode QRIS' }}
               </span>
-              <code class="block break-all rounded-lg bg-surface-container px-2 py-1 font-mono text-[9px] text-primary">{{ paymentQrPayload }}</code>
-              <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[10px] font-bold text-white">Salin Kode QRIS</button>
+              <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
+              <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">Salin Kode QRIS</button>
             </div>
-            <span v-if="!paymentData" class="text-[10px] text-on-surface-variant mt-1">Bayar juga bisa lewat HP</span>
+            <span v-if="!paymentData" class="text-[11px] text-on-surface-variant mt-1">Bayar juga bisa lewat HP</span>
           </div>
         </div>
 
@@ -472,7 +469,7 @@
             autocomplete="off"
             placeholder="INV-20261124-00001"
             :disabled="isReleasing"
-            class="w-full px-4 py-2.5 rounded-full bg-surface-container-lowest border border-surface-container-high text-xs font-mono text-primary placeholder:text-outline focus:outline-none focus:border-secondary shadow-soft-sm disabled:opacity-50"
+            class="w-full px-4 py-2.5 rounded-full bg-surface-container-lowest border border-surface-container-high text-xs text-primary placeholder:text-outline focus:outline-none focus:border-secondary shadow-soft-sm disabled:opacity-50"
           />
         </div>
 
@@ -481,7 +478,7 @@
           <!-- Tombol Hias di Layar Kiosk Ini -->
           <button
             @click="openKioskDecorator"
-            class="px-6 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer"
+            class="px-6 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-102 transition-colors flex items-center gap-2 cursor-pointer"
           >
             <span class="material-symbols-outlined text-[18px]">brush</span>
             <span>Hias di Layar Kiosk Ini</span>
@@ -491,7 +488,7 @@
           <button
             @click="finishAndFreeBooth"
             :disabled="isReleasing"
-            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:hover:scale-100"
+            class="px-6 py-3.5 rounded-full bg-secondary hover:bg-secondary/90 text-on-secondary text-xs font-bold shadow-soft-md hover:scale-102 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:hover:scale-100"
           >
             <span class="material-symbols-outlined text-[18px]">person_add</span>
             <span>{{ isReleasing ? 'Memvalidasi...' : 'Lanjut ke Kasir & Antrean Baru' }}</span>
@@ -500,7 +497,7 @@
           <!-- Tombol Foto Ulang / Retake -->
           <button
             @click="retakePhotos"
-            class="px-5 py-3 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold border border-surface-container-high/60 transition-all flex items-center gap-1.5 cursor-pointer"
+            class="px-5 py-3 rounded-full bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold border border-surface-container-high/60 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <span class="material-symbols-outlined text-[16px]">replay</span>
             <span>Foto Ulang Semua</span>
@@ -511,7 +508,7 @@
       <!-- ================= 5. STAGE: LIVE DECORATION WITH REAL PHOTOS ================= -->
       <div v-else-if="stage === 'live-decor'" class="w-full max-w-4xl">
         <div class="text-center mb-6">
-          <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 3 dari 4</span>
+          <span class="text-xs font-bold text-secondary block mb-1">Langkah 3 dari 4</span>
           <h2 class="text-2xl font-light text-primary">Hias Hasil Jepretan di Kiosk</h2>
           <p class="text-xs text-on-surface-variant mt-1">Stiker, teks, dan filter di sini langsung tersimpan ke sesi dan ikut tercetak.</p>
         </div>
@@ -541,7 +538,7 @@
                 @remove-sticker="removeDecorElement"
               />
             </div>
-            <p class="mt-2 text-center text-[10px] text-on-surface-variant">Ketuk kanvas untuk menempel, geser untuk memindahkan, tekan dua kali untuk menghapus.</p>
+            <p class="mt-2 text-center text-[11px] text-on-surface-variant">Ketuk kanvas untuk menempel, geser untuk memindahkan, tekan dua kali untuk menghapus.</p>
           </div>
 
           <div class="md:col-span-2 space-y-4">
@@ -555,7 +552,7 @@
                   ]"
                   :key="tab.key"
                   @click="decorTab = tab.key"
-                  class="flex flex-col items-center gap-1 rounded-xl border py-2.5 text-[10px] font-bold transition-colors"
+                  class="flex flex-col items-center gap-1 rounded-xl border py-2.5 text-[11px] font-bold transition-colors"
                   :class="decorTab === tab.key ? 'border-secondary bg-secondary-fixed/40 text-primary' : 'border-surface-container-high text-on-surface-variant'"
                 >
                   <span class="material-symbols-outlined text-[18px]">{{ tab.icon }}</span>
@@ -571,7 +568,7 @@
               <!-- Ghost teks saat ditarik dari panel -->
               <div
                 v-if="stickerDrag?.moved"
-                class="pointer-events-none fixed z-[9999] flex min-w-12 items-center justify-center rounded-xl border border-secondary bg-white/80 px-2 py-1 shadow-soft-md"
+                class="pointer-events-none fixed z-[9999] flex min-w-12 items-center justify-center rounded-xl border border-secondary bg-surface-container-lowest/80 px-2 py-1 shadow-soft-md"
                 :style="{ left: stickerDrag.x + 'px', top: stickerDrag.y + 'px', transform: 'translate(-50%, -50%)' }"
               >
                 <span :style="stickerDrag.item.style">{{ stickerDrag.item.content }}</span>
@@ -586,7 +583,7 @@
                   :class="selectedFrameId === option.asset_id ? 'border-secondary bg-secondary-fixed/30' : 'border-surface-container-high'"
                 >
                   <img :src="option.url" :alt="option.name" class="h-8 w-6 rounded-md object-cover" />
-                  <span class="text-[10px] font-bold text-primary">{{ option.name }}</span>
+                  <span class="text-[11px] font-bold text-primary">{{ option.name }}</span>
                 </button>
               </div>
 
@@ -596,7 +593,7 @@
                     v-for="category in stickerCategories"
                     :key="category.id"
                     @click="activeStickerCatId = category.id"
-                    class="rounded-xl border px-2 py-2 text-[10px] font-bold transition-colors"
+                    class="rounded-xl border px-2 py-2 text-[11px] font-bold transition-colors"
                     :class="activeStickerCatId === category.id ? 'border-secondary bg-secondary-fixed/40 text-primary' : 'border-surface-container-high text-on-surface-variant'"
                   >
                     {{ category.name }}
@@ -607,7 +604,7 @@
                     v-for="sticker in currentStickerCategory?.stickers"
                     :key="sticker.id"
                     @click="selectStickerToPlace(sticker)"
-                    class="aspect-square rounded-lg bg-white p-2 transition-transform hover:scale-105"
+                    class="aspect-square rounded-lg bg-surface-container-lowest p-2 transition-transform hover:scale-105"
                     :class="selectedStickerToPlace?.id === sticker.id ? 'ring-2 ring-secondary' : ''"
                     :title="sticker.name"
                   >
@@ -615,18 +612,18 @@
                   </button>
                 </div>
                 <div v-if="placedStickersList.length" class="flex flex-wrap items-center gap-2">
-                  <span class="text-[10px] font-bold text-on-surface-variant">Terpasang: {{ placedStickersList.length }}</span>
-                  <button @click="clearAllStickers" class="text-[10px] font-bold text-error underline">Hapus semua</button>
+                  <span class="text-[11px] font-bold text-on-surface-variant">Terpasang: {{ placedStickersList.length }}</span>
+                  <button @click="clearAllStickers" class="text-[11px] font-bold text-error underline">Hapus semua</button>
                 </div>
               </div>
 
               <div v-else-if="decorTab === 'teks'" class="space-y-3">
                 <label class="block">
-                  <span class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Teks footer strip</span>
+                  <span class="mb-1 block text-[11px] font-bold text-on-surface-variant">Teks footer strip</span>
                   <input v-model="stripText" type="text" maxlength="26" placeholder="Teks di bawah foto" class="w-full rounded-xl border border-surface-container-high bg-surface-container-low px-3 py-2 text-xs text-primary outline-none" />
                 </label>
                 <div class="space-y-2">
-                  <span class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Teks di atas foto</span>
+                  <span class="block text-[11px] font-bold text-on-surface-variant">Teks di atas foto</span>
                   <div class="flex gap-2">
                     <input v-model="customTextInput" type="text" maxlength="20" placeholder="Tulis caption" class="min-w-0 flex-1 rounded-xl border border-surface-container-high bg-surface-container-low px-3 py-2 text-xs text-primary outline-none" />
                     <button @click="addCapCutText" :disabled="!customTextInput.trim()" class="rounded-xl bg-primary-container px-4 text-xs font-bold text-on-primary disabled:opacity-40">Tempel</button>
@@ -640,15 +637,15 @@
                       @pointermove.prevent="moveStickerDrag($event)"
                       @pointerup="finishStickerDrag($event)"
                       @pointercancel="stickerDrag = null"
-                      class="flex touch-none flex-col items-center gap-1 rounded-lg border bg-[#15102f] px-2 py-2 text-[10px] font-bold"
+                      class="flex touch-none flex-col items-center gap-1 rounded-lg border bg-[#15102f] px-2 py-2 text-[11px] font-bold"
                       :class="selectedTextPresetId === preset.id ? 'border-secondary ring-2 ring-secondary/50' : 'border-surface-container-high'"
                     >
                       <span :style="preset.style">{{ preset.previewText }}</span>
-                      <span class="text-[9px] text-on-surface-variant">{{ preset.name }}</span>
+                      <span class="text-[11px] text-on-surface-variant">{{ preset.name }}</span>
                     </button>
                   </div>
                   <div v-if="selectedTextDecor" class="space-y-2 rounded-xl bg-surface-container p-3">
-                    <span class="block text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Edit Teks Terpilih</span>
+                    <span class="block text-[11px] font-bold text-on-surface-variant">Edit Teks Terpilih</span>
                     <input
                       :value="selectedTextDecor.content"
                       @input="patchSelectedText({ content: $event.target.value })"
@@ -661,11 +658,11 @@
                         v-for="preset in textPresets"
                         :key="'edit-' + preset.id"
                         @click="patchSelectedText({ style: { ...preset.style } })"
-                        class="flex flex-col items-center gap-1 rounded-lg border bg-[#15102f] px-2 py-2 text-[10px] font-bold"
+                        class="flex flex-col items-center gap-1 rounded-lg border bg-[#15102f] px-2 py-2 text-[11px] font-bold"
                         :class="selectedTextDecor.style?.color === preset.style.color ? 'border-secondary ring-2 ring-secondary/50' : 'border-surface-container-high'"
                       >
                         <span :style="preset.style">{{ preset.previewText }}</span>
-                        <span class="text-[9px] text-on-surface-variant">{{ preset.name }}</span>
+                        <span class="text-[11px] text-on-surface-variant">{{ preset.name }}</span>
                       </button>
                     </div>
                   </div>
@@ -677,7 +674,7 @@
                   v-for="filter in filters"
                   :key="filter.name"
                   @click="selectedFilter = filter.value"
-                  class="rounded-xl border px-2 py-2 text-[10px] font-bold transition-colors"
+                  class="rounded-xl border px-2 py-2 text-[11px] font-bold transition-colors"
                   :class="selectedFilter === filter.value ? 'border-secondary bg-secondary-fixed/40 text-primary' : 'border-surface-container-high text-on-surface-variant'"
                 >
                   {{ filter.name }}
@@ -685,9 +682,9 @@
               </div>
 
               <div v-if="selectedDecor" class="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface-container-low p-2">
-                <span class="mr-auto truncate text-[10px] font-bold text-primary">{{ selectedDecor.type === 'sticker' ? selectedDecor.name : selectedDecor.content }}</span>
-                <button v-if="selectedDecor.type === 'text'" @click="decorTab = 'teks'" class="rounded-lg bg-secondary px-2 py-1 text-[10px] font-bold text-white">Edit Teks</button>
-                <button @click="removeDecorElement(selectedDecor.id)" class="rounded-lg bg-error-container px-2 py-1 text-[10px] font-bold text-error">Hapus</button>
+                <span class="mr-auto truncate text-[11px] font-bold text-primary">{{ selectedDecor.type === 'sticker' ? selectedDecor.name : selectedDecor.content }}</span>
+                <button v-if="selectedDecor.type === 'text'" @click="decorTab = 'teks'" class="rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">Edit Teks</button>
+                <button @click="removeDecorElement(selectedDecor.id)" class="rounded-lg bg-error-container px-2 py-1 text-[11px] font-bold text-error">Hapus</button>
               </div>
             </div>
 
@@ -700,7 +697,7 @@
               </button>
               <button
                 @click="startPayment"
-                class="flex-1 rounded-full bg-primary-container py-3 text-xs font-bold text-on-primary shadow-soft-md transition-all hover:scale-101"
+                class="flex-1 rounded-full bg-primary-container py-3 text-xs font-bold text-on-primary shadow-soft-md transition-colors hover:scale-101"
               >
                 Lanjut ke Pembayaran QRIS
               </button>
@@ -711,7 +708,7 @@
 
       <!-- ================= 6. STAGE: PAYMENT ================= -->
       <div v-else-if="stage === 'payment'" class="w-full max-w-xl text-center">
-        <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-1">Langkah 4 dari 4</span>
+        <span class="text-xs font-bold text-secondary block mb-1">Langkah 4 dari 4</span>
         <h2 class="text-3xl font-light text-primary mb-2">Pembayaran Digital QRIS</h2>
         <p class="text-xs text-on-surface-variant mb-6">Pindai kode QRIS menggunakan aplikasi e-wallet atau mobile banking apa saja.</p>
 
@@ -728,28 +725,28 @@
           </div>
 
           <!-- Dynamic QRIS code -->
-          <div class="p-4 bg-white rounded-2xl border border-surface-container-high shadow-soft-sm inline-block mb-4">
+          <div class="p-4 bg-surface-container-lowest rounded-2xl border border-surface-container-high shadow-soft-sm inline-block mb-4">
             <img v-if="paymentQrUrl" :src="paymentQrUrl" alt="QRIS Angkasa" class="w-52 h-52 mx-auto" />
             <span v-else class="text-xs text-on-surface-variant">Menyiapkan tagihan…</span>
           </div>
 
-          <div class="flex items-center justify-center gap-2 text-xs font-semibold" :class="paymentStatusLabel === 'Lunas' ? 'text-emerald-700' : 'text-secondary'">
+          <div class="flex items-center justify-center gap-2 text-xs font-semibold" :class="paymentStatusLabel === 'Lunas' ? 'text-success' : 'text-secondary'">
             <span class="material-symbols-outlined text-[18px]">{{ paymentStatusLabel === 'Lunas' ? 'verified' : 'timer' }}</span>
             <span>{{ paymentStatusLabel === 'Lunas' ? 'Lunas' : `Menunggu pembayaran... (${paymentCountdown})` }}</span>
           </div>
           <div v-if="paymentQrPayload" class="mt-4 text-left">
-            <span class="block text-[9px] font-bold uppercase tracking-wider" :class="isSimulatedQris ? 'text-amber-700' : 'text-on-surface-variant'">
+            <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">
               {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'Kode QRIS' }}
             </span>
-            <code class="block break-all rounded-lg bg-surface-container px-2 py-1 font-mono text-[9px] text-primary">{{ paymentQrPayload }}</code>
-            <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[10px] font-bold text-white">Salin Kode QRIS</button>
+            <code class="block break-all rounded-lg bg-surface-container px-2 py-1 text-[11px] text-primary">{{ paymentQrPayload }}</code>
+            <button @click="copyQrisPayload" class="mt-1 rounded-lg bg-secondary px-2 py-1 text-[11px] font-bold text-on-primary">Salin Kode QRIS</button>
           </div>
         </div>
       </div>
 
       <!-- ================= 7. STAGE: PRINTING SUCCESS ================= -->
       <div v-else-if="stage === 'print-success'" class="w-full max-w-xl text-center">
-        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4 shadow-soft-md">
+        <div class="w-16 h-16 rounded-full bg-success-container text-success flex items-center justify-center mx-auto mb-4 shadow-soft-md">
           <span class="material-symbols-outlined text-[36px]">check_circle</span>
         </div>
         <h2 class="text-3xl font-light text-primary mb-2">Pembayaran Lunas!</h2>
@@ -759,7 +756,7 @@
         <div class="flex justify-center mb-6">
           <div
             id="printable-photostrip"
-            class="w-48 overflow-hidden rounded-2xl shadow-soft-lg border relative transition-all print:fixed print:left-0 print:top-0 print:w-[4in] print:m-0 print:p-0 print:border-none print:shadow-none print:rounded-none"
+            class="w-48 overflow-hidden rounded-2xl shadow-soft-lg border relative transition-colors print:fixed print:left-0 print:top-0 print:w-[4in] print:m-0 print:p-0 print:border-none print:shadow-none print:rounded-none"
             :class="printAspectClass"
             :style="{ backgroundColor: frameBg }"
           >
@@ -784,13 +781,13 @@
                 v-for="strip in printStrips"
                 :key="'print-strip-' + strip"
                 class="flex h-full min-h-0 flex-col justify-between overflow-hidden"
-                :class="strip > 0 ? 'border-l border-dashed border-white/30' : ''"
+                :class="strip > 0 ? 'border-l border-dashed border-surface-container-lowest/30' : ''"
               >
                 <div class="space-y-1.5">
                   <div
                     v-for="(photo, pIdx) in displayPhotos"
                     :key="pIdx"
-                    class="w-full rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-white/20"
+                    class="w-full rounded-lg overflow-hidden bg-surface-container relative shadow-xs border border-surface-container-lowest/20"
                     :style="{ aspectRatio: photoSlotAspect(displayPhotos.length, frameGeometry) }"
                   >
                     <img :src="photo" class="w-full h-full object-cover" :style="{ filter: decorFilterCss }" />
@@ -803,7 +800,7 @@
               <div
                 v-for="rect in printGeometrySlots"
                 :key="'print-slot-' + rect.stripIndex + '-' + rect.slotIndex"
-                class="absolute overflow-hidden border border-white/20 shadow-xs"
+                class="absolute overflow-hidden border border-surface-container-lowest/20 shadow-xs"
                 :style="[
                   printSlotStyle(rect),
                   { backgroundColor: photoFitStyle(rect.slot, frameBg).backgroundColor }
@@ -830,8 +827,8 @@
             </template>
 
             <div v-if="stripText" class="absolute inset-x-0 bottom-2 z-30 text-center select-none pointer-events-none print:bottom-[0.08in]">
-              <p class="text-[9px] font-bold truncate tracking-wide px-1 text-primary/90 print:text-[7px]">{{ stripText }}</p>
-              <div class="mt-0.5 flex items-center justify-between text-[7px] font-mono tracking-wider font-bold px-1 text-primary/40 print:text-[5px]">
+              <p class="text-[11px] font-bold truncate px-1 text-primary/90 print:text-[7px]">{{ stripText }}</p>
+              <div class="mt-0.5 flex items-center justify-between text-[7px] font-bold px-1 text-primary/40 print:text-[5px]">
                 <span>ANGKASA PHOTOBOOTH</span>
                 <span>4R CUT</span>
               </div>
@@ -862,15 +859,15 @@
           <!-- Progress Bar -->
           <div class="w-full h-3 rounded-full bg-surface-container overflow-hidden">
             <div
-              class="h-full bg-gradient-to-r from-secondary to-primary-container transition-all duration-300"
+              class="h-full bg-gradient-to-r from-secondary to-primary-container transition-colors duration-300"
               :style="{ width: `${printProgress}%` }"
             ></div>
           </div>
 
-          <p v-if="printProgress >= 100" class="text-xs text-emerald-700 font-bold">
+          <p v-if="printProgress >= 100" class="text-xs text-success font-bold">
             ✨ Foto selesai dicetak! Lembar fisik sudah keluar di baki printer.
           </p>
-          <p v-if="printRequestedAt" class="text-[10px] text-outline font-mono">
+          <p v-if="printRequestedAt" class="text-[11px] text-outline">
             Waktu Permintaan Cetak (print_requested_at): {{ printRequestedAt }}
           </p>
         </div>
@@ -879,7 +876,7 @@
         <div class="flex flex-wrap items-center justify-center gap-3 mb-4">
           <button
             @click="triggerBrowserPrint"
-            class="px-6 py-2.5 rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-xs font-bold text-primary transition-all shadow-soft-sm flex items-center gap-2 cursor-pointer"
+            class="px-6 py-2.5 rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-xs font-bold text-primary transition-colors shadow-soft-sm flex items-center gap-2 cursor-pointer"
           >
             <span class="material-symbols-outlined text-[16px]">print</span>
             <span>Cetak Ulang Fisik (Ctrl+P)</span>
@@ -898,7 +895,7 @@
 
         <button
           @click="finishSession"
-          class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:shadow-soft-lg hover:scale-102 transition-all mx-auto cursor-pointer"
+          class="px-8 py-3.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:shadow-soft-lg hover:scale-102 transition-colors mx-auto cursor-pointer"
         >
           Selesai & Kembali ke Layar Siaga
         </button>

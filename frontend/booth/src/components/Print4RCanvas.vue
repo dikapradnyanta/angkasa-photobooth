@@ -3,7 +3,7 @@
     <div
       ref="canvasRoot"
       data-print-canvas
-      class="relative bg-white shadow-soft-xl rounded-xl overflow-hidden border border-surface-container-high transition-all"
+      class="relative bg-surface-container-lowest shadow-soft-xl rounded-xl overflow-hidden border border-surface-container-high transition-colors"
       :style="canvasStyle"
       @click="onCanvasClick"
       @pointerdown.self="emit('select-element', '')"
@@ -24,17 +24,17 @@
       <div
         v-if="canvasLayout === 'strip_2x6' && showCropGuide && !singleStrip"
         class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0 border-r border-dashed z-40 pointer-events-none transition-opacity"
-        :class="isDarkFrame ? 'border-white/40' : 'border-black/30'"
+        :class="isDarkFrame ? 'border-surface-container-lowest/40' : 'border-black/30'"
       >
-        <span class="absolute top-1 -left-2 text-[10px] select-none text-outline">✂</span>
-        <span class="absolute bottom-1 -left-2 text-[10px] select-none text-outline">✂</span>
+        <span class="material-symbols-outlined absolute top-1 -left-3 text-[14px] select-none text-outline">content_cut</span>
+        <span class="material-symbols-outlined absolute bottom-1 -left-3 text-[14px] select-none text-outline">content_cut</span>
       </div>
 
       <div v-if="hasGeometrySlots" class="absolute inset-0 z-10">
         <div
           v-for="rect in slotRects"
           :key="'slot-' + rect.stripIndex + '-' + rect.slotIndex"
-          class="absolute overflow-hidden border border-white/20 shadow-2xs select-none"
+          class="absolute overflow-hidden border border-surface-container-lowest/20 shadow-2xs select-none"
           :class="slotInteractionClass(rect)"
           :style="[
             slotBoxStyle(rect),
@@ -54,19 +54,19 @@
           />
           <div
             v-else
-            class="flex h-full w-full flex-col items-center justify-center gap-1 border border-dashed border-white/40 text-center"
+            class="flex h-full w-full flex-col items-center justify-center gap-1 border border-dashed border-surface-container-lowest/40 text-center"
             :style="{ backgroundColor: photoFitStyle(rect.slot, frameColor).backgroundColor }"
           >
-            <span class="material-symbols-outlined text-[18px]" :class="isDarkFrame ? 'text-white/70' : 'text-primary/50'">photo_camera</span>
-            <span class="text-[8px] font-semibold" :class="isDarkFrame ? 'text-white/70' : 'text-primary/50'">Pose {{ rect.photoIndex + 1 }}</span>
+            <span class="material-symbols-outlined text-[18px]" :class="isDarkFrame ? 'text-on-primary/70' : 'text-primary/50'">photo_camera</span>
+            <span class="text-[8px] font-semibold" :class="isDarkFrame ? 'text-on-primary/70' : 'text-primary/50'">Pose {{ rect.photoIndex + 1 }}</span>
           </div>
         </div>
 
         <div v-if="stripText" class="absolute bottom-1 left-0 right-0 z-30 text-center select-none pointer-events-none">
-          <p class="text-[9px] font-bold truncate tracking-wide px-1" :class="isDarkFrame ? 'text-white/90' : 'text-primary/90'">
+          <p class="text-[11px] font-bold truncate px-1" :class="isDarkFrame ? 'text-on-primary/90' : 'text-primary/90'">
             {{ stripText }}
           </p>
-          <div class="mt-0.5 flex items-center justify-between text-[7px] font-mono tracking-wider font-bold px-1" :class="isDarkFrame ? 'text-white/40' : 'text-primary/40'">
+          <div class="mt-0.5 flex items-center justify-between text-[7px] font-bold px-1" :class="isDarkFrame ? 'text-on-primary/40' : 'text-primary/40'">
             <span>ANGKASA PHOTOBOOTH</span>
             <span>{{ printLayoutLabel }}</span>
           </div>
@@ -84,7 +84,7 @@
             <div
               v-for="(photo, idx) in photos"
               :key="'s' + strip + '-p-' + idx"
-              class="w-full rounded-md overflow-hidden relative shadow-2xs border border-white/20 select-none"
+              class="w-full rounded-md overflow-hidden relative shadow-2xs border border-surface-container-lowest/20 select-none"
               :style="{ aspectRatio: photoSlotAspect(photos.length, geometry), filter: filterCss }"
               @click.stop="strip === 0 ? $emit('photo-click', { photoIdx: idx, event: $event }) : undefined"
             >
@@ -93,13 +93,13 @@
           </div>
 
           <div class="mt-2 text-center select-none shrink-0 pointer-events-none">
-            <p v-if="stripText" class="text-[9px] font-bold truncate tracking-wide px-1"
-              :class="isDarkFrame ? 'text-white/90' : 'text-primary/90'"
+            <p v-if="stripText" class="text-[11px] font-bold truncate px-1"
+              :class="isDarkFrame ? 'text-on-primary/90' : 'text-primary/90'"
             >
               {{ stripText }}
             </p>
-            <div class="mt-1 flex items-center justify-between text-[7px] font-mono tracking-wider font-bold px-0.5"
-              :class="isDarkFrame ? 'text-white/40' : 'text-primary/40'"
+            <div class="mt-1 flex items-center justify-between text-[7px] font-bold px-0.5"
+              :class="isDarkFrame ? 'text-on-primary/40' : 'text-primary/40'"
             >
               <span>ANGKASA PHOTOBOOTH</span>
               <span>{{ printLayoutLabel }}</span>
@@ -158,13 +158,13 @@
           <button
             type="button"
             aria-label="Putar stiker"
-            class="absolute top-1 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-secondary text-white text-[15px] flex items-center justify-center shadow-soft-sm pointer-events-auto touch-none"
+            class="absolute top-1 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-secondary text-on-primary text-[15px] flex items-center justify-center shadow-soft-sm pointer-events-auto touch-none"
             @pointerdown.stop="beginTransform('rotate', selectedOverlay, $event)"
           >⟳</button>
           <button
             type="button"
             aria-label="Ubah ukuran stiker"
-            class="absolute bottom-1 right-1 w-7 h-7 rounded-lg bg-secondary border-2 border-white shadow-soft-sm pointer-events-auto touch-none cursor-nwse-resize"
+            class="absolute bottom-1 right-1 w-7 h-7 rounded-lg bg-secondary border-2 border-surface-container-lowest shadow-soft-sm pointer-events-auto touch-none cursor-nwse-resize"
             @pointerdown.stop="beginTransform('resize', selectedOverlay, $event)"
           ></button>
         </div>

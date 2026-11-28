@@ -1,0 +1,47 @@
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px;
+  --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+  --space-3xl: 96px; --space-4xl: 144px;
+
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem;
+  --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.25rem;
+  --text-display-s: 2.5rem; --text-display: 3.25rem; --text-section: 2rem;
+  --text-title: 1.25rem; --text-lead: 1.125rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+
+  --color-paper: #f7f5fb;
+  --color-paper-2: #efecf7;
+  --color-paper-3: #e4dff2;
+  --color-ink: #15102f;
+  --color-ink-2: #2a2545;
+  --color-muted: #5c5773;
+  --color-rule: #d8d3e6;
+  --color-accent: #5854a6;
+  --color-accent-ink: #fbf9ff;
+  --color-focus: #5854a6;
+  --color-success: #2f6b4f;
+  --color-success-container: #dcefe3;
+  --color-on-success-container: #1d4a35;
+  --color-warning: #8a5a12;
+  --color-warning-container: #f7ecd8;
+  --color-on-warning-container: #5f3d09;
+  --color-error: #a12a2a;
+  --color-error-container: #f9e0e0;
+  --color-on-error-container: #6f1c1c;
+
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-body);
+  --display-weight: 600;
+  --tracking-display: -0.02em;
+
+  --radius-card: 20px; --radius-pill: 999px; --rule-hair: 1px;
+  --shadow-card: 0 8px 30px rgba(21, 16, 47, 0.08);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200;
+  --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+}

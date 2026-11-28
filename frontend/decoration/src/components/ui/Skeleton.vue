@@ -1,6 +1,6 @@
 <template>
   <div
-    class="animate-pulse bg-surface-container-high/80"
+    class="bg-surface-container-high/80"
     :class="[roundedClass]"
     :style="customStyle"
   ></div>
