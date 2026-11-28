@@ -567,6 +567,109 @@ paths:
                       status:
                         type: string
 
+  /api/admin/sessions/{id}/force-release:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Sessions
+      summary: Lepaskan Bilik Secara Paksa (Pemulihan Deadlock Kiosk)
+      description: |
+        Untuk sesi yang pembayarannya PAID tetapi `booth_released_at` masih kosong.
+        Membutuhkan `booth_release_pending_at` dan Payment berstatus PAID. Jika bilik sudah dilepas,
+        respons 200 idempoten tanpa audit baru. `reason` wajib string maksimal 255 karakter.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ID sesi (MongoDB ObjectId)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  maxLength: 255
+                  example: Handoff tidak jadi di-scan pengunjung
+      responses:
+        '200':
+          description: Bilik dilepas, atau sudah dilepas sebelumnya (idempoten)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      _id:
+                        type: string
+                      status:
+                        type: string
+                        example: DONE
+                      booth_released_at:
+                        type: string
+                        format: date-time
+                  message:
+                    type: string
+              examples:
+                Released:
+                  value:
+                    data:
+                      _id: 65f0c2b8e4b0a12c9d3e4f10
+                      status: DONE
+                      booth_released_at: '2026-11-28T07:15:00+00:00'
+                    message: Bilik berhasil dilepas secara paksa.
+                AlreadyReleased:
+                  value:
+                    data:
+                      _id: 65f0c2b8e4b0a12c9d3e4f10
+                      status: DONE
+                      booth_released_at: '2026-11-28T07:15:00+00:00'
+                    message: 'Bilik sudah dilepas untuk sesi ini.'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/SessionNotFoundError'
+        '422':
+          description: Prasyarat rilis tidak terpenuhi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum: [RELEASE_NOT_PENDING, PAYMENT_NOT_PAID]
+                      message:
+                        type: string
+              examples:
+                ReleaseNotPending:
+                  value:
+                    error:
+                      code: RELEASE_NOT_PENDING
+                      message: Sesi tidak menunggu pelepasan bilik.
+                PaymentNotPaid:
+                  value:
+                    error:
+                      code: PAYMENT_NOT_PAID
+                      message: Pembayaran untuk sesi ini belum lunas.
+
   /presets:
     get:
       tags:
@@ -1107,6 +1210,17 @@ components:
             message: Data sesi atau resource yang diminta tidak ditemukan.
             code: 404
 
+    SessionNotFoundError:
+      description: Sesi tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: SESSION_NOT_FOUND
+              message: 'Sesi tidak ditemukan.'
+
     ValidationError:
       description: Kesalahan validasi formulir input
       content:
@@ -1296,7 +1410,7 @@ components:
           properties:
             code:
               type: string
-              enum: [FORBIDDEN, KIOSK_NOT_FOUND, CANNOT_CANCEL, CANNOT_UPDATE, CANNOT_REFUND, ALREADY_REFUNDED, PAYMENT_ALREADY_EXISTS, ALREADY_PAID, SESSION_ENDED, INVALID_AMOUNT]
+              enum: [FORBIDDEN, KIOSK_NOT_FOUND, SESSION_NOT_FOUND, CANNOT_CANCEL, CANNOT_UPDATE, CANNOT_REFUND, ALREADY_REFUNDED, PAYMENT_ALREADY_EXISTS, ALREADY_PAID, SESSION_ENDED, INVALID_AMOUNT]
               example: KIOSK_NOT_FOUND
             message:
               type: string
