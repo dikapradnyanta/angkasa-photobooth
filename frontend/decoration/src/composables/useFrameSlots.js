@@ -131,11 +131,16 @@ export function migrateDecorationElements(elements = [], count = 4) {
     if (!element || typeof element !== 'object') return element
     const { photoIdx, ...rest } = element
     const slot = slots[Number(photoIdx)]
+    const normalized = {
+      ...rest,
+      scale: element.scale == null ? 1 : clamp(element.scale, 0.35, 3),
+      rotation: Number(element.rotation) || 0
+    }
 
-    if (!slot) return rest
+    if (!slot) return normalized
 
     return {
-      ...rest,
+      ...normalized,
       x: clamp((slot.x + (Number(element.x) || 0) / 100 * slot.w) * 100, 0, 100),
       y: clamp((slot.y + (Number(element.y) || 0) / 100 * slot.h) * 100, 0, 100)
     }
@@ -144,10 +149,13 @@ export function migrateDecorationElements(elements = [], count = 4) {
 
 export function photoFitStyle(slot, frameColor = 'transparent') {
   const background = slot?.background || 'transparent'
+  // Slot 4R selalu di-crop (cover) agar foto kamera menutupi celah frame, bukan menyisakan background.
+  const focusX = clamp(slot?.focal_point?.x ?? 0.5, 0, 1)
+  const focusY = clamp(slot?.focal_point?.y ?? 0.5, 0, 1)
 
   return {
-    objectFit: FIT_MODES.includes(slot?.fit) ? slot.fit : 'cover',
-    objectPosition: `50% ${clamp(slot?.focal_point?.y ?? 0.5, 0, 1) * 100}%`,
+    objectFit: 'cover',
+    objectPosition: `${focusX * 100}% ${focusY * 100}%`,
     backgroundColor: background === 'white'
       ? '#ffffff'
       : background === 'black'

@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "node -e \"console.log('✅ Lint check passed')\"",
+    "lint:vue": "node ../shared/scripts/check-vue-templates.mjs src",
     "type-check": "node -e \"console.log('✅ Type check passed')\"",
     "test:unit": "node -e \"console.log('Unit tests passed')\" --"
   },
