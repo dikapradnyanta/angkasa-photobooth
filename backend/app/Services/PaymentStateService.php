@@ -6,9 +6,12 @@ use App\Events\SessionStatusChanged;
 use App\Models\Payment;
 use App\Models\Session;
 use Illuminate\Support\Facades\Log;
+use MongoDB\Driver\Exception\BulkWriteException;
 
 class PaymentStateService
 {
+    private const DUPLICATE_KEY_ERROR = 11000;
+
     /**
      * Tandai payment sebagai PAID secara atomik dan sinkronkan sesinya.
      *
@@ -75,20 +78,7 @@ class PaymentStateService
             && $fraudStatus === 'accept';
 
         if ($isSettlement) {
-            // Expire job bisa mendahului notifikasi settlement yang sebenarnya berhasil.
-            if (in_array($payment->status, ['EXPIRED', 'FAILED'], true)) {
-                Payment::query()
-                    ->where('_id', $payment->getKey())
-                    ->where('status', $payment->status)
-                    ->update(['status' => 'PENDING']);
-
-                $payment->refresh();
-            }
-
-            return $this->markPaid($payment, [
-                'midtrans_txn_id' => $gateway['transaction_id'] ?? $payment->midtrans_txn_id,
-                'midtrans_payload' => $gateway,
-            ]);
+            return $this->settle($payment, $gateway);
         }
 
         if (in_array($transactionStatus, ['deny', 'cancel', 'expire'], true)) {
@@ -98,6 +88,86 @@ class PaymentStateService
         }
 
         return false;
+    }
+
+    /**
+     * Lunasi payment secara atomik, termasuk pembayaran yang sudah EXPIRED/FAILED.
+     *
+     * @param  array<string, mixed>  $gateway
+     */
+    private function settle(Payment $payment, array $gateway): bool
+    {
+        $other = Payment::query()
+            ->where('session_id', (string) $payment->session_id)
+            ->whereIn('status', ['PENDING', 'PAID'])
+            ->where('_id', '!=', $payment->getKey())
+            ->first();
+
+        $context = [
+            'payment_id' => (string) $payment->getKey(),
+            'session_id' => (string) $payment->session_id,
+            'order_id' => (string) ($payment->midtrans_order_id ?? $gateway['order_id'] ?? ''),
+        ];
+
+        if ($other?->status === 'PAID') {
+            Log::error('Settlement blocked: session already has a paid payment', $context + [
+                'other_payment_id' => (string) $other->getKey(),
+            ]);
+
+            return false;
+        }
+
+        if ($other) {
+            $released = Payment::query()
+                ->where('_id', $other->getKey())
+                ->where('status', 'PENDING')
+                ->update([
+                    'status' => 'FAILED',
+                    'cancelled_at' => now(),
+                    'cancel_reason' => 'Ditimpa oleh pembayaran lain untuk sesi yang sama',
+                ]);
+
+            if ($released === 0) {
+                Log::error('Settlement blocked: retry payment could not be released', $context + [
+                    'other_payment_id' => (string) $other->getKey(),
+                ]);
+
+                return false;
+            }
+
+            Log::warning('Settlement released a pending retry payment', $context + [
+                'other_payment_id' => (string) $other->getKey(),
+            ]);
+        }
+
+        try {
+            $updated = Payment::query()
+                ->where('_id', $payment->getKey())
+                ->whereIn('status', ['PENDING', 'EXPIRED', 'FAILED'])
+                ->update([
+                    'status' => 'PAID',
+                    'paid_at' => now(),
+                    'midtrans_txn_id' => $gateway['transaction_id'] ?? $payment->midtrans_txn_id,
+                    'midtrans_payload' => $gateway,
+                ]);
+        } catch (BulkWriteException $e) {
+            if ($e->getCode() !== self::DUPLICATE_KEY_ERROR) {
+                throw $e;
+            }
+
+            Log::error('Settlement blocked by duplicate key', $context);
+
+            return false;
+        }
+
+        if ($updated === 0) {
+            return false;
+        }
+
+        $payment->refresh();
+        $this->syncSession($payment);
+
+        return true;
     }
 
     /**
@@ -131,8 +201,24 @@ class PaymentStateService
 
         $oldStatus = $session->status;
 
-        // Pembayaran yang masuk setelah sesi expired/cancelled harus membuka sesi kembali.
+        // Pembayaran yang masuk setelah sesi expired/cancelled harus membuka sesi kembali,
+        // kecuali kiosk sudah dipakai sesi lain — uang masuk butuh rekonsiliasi manual.
         if (in_array($oldStatus, ['EXPIRED', 'CANCELLED'], true)) {
+            $conflict = Session::activeForKiosk((string) $session->kiosk_id)
+                ->where('_id', '!=', $session->getKey())
+                ->first();
+
+            if ($conflict) {
+                Log::error('Session reopen skipped: another active session on the same kiosk', [
+                    'session_id' => (string) $session->getKey(),
+                    'kiosk_id' => (string) $session->kiosk_id,
+                    'payment_id' => (string) $payment->getKey(),
+                    'conflicting_session_id' => (string) $conflict->getKey(),
+                ]);
+
+                return;
+            }
+
             if ($session->canTransitionTo('ACTIVE')) {
                 $session->transitionTo('ACTIVE');
                 $session->booth_released_at = null;

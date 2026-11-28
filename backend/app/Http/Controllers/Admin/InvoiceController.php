@@ -190,9 +190,18 @@ class InvoiceController extends Controller
             ], 422);
         }
 
-        $payments->markPaid($payment, [
+        if (! $payments->markPaid($payment, [
             'method' => $payment->method === 'PENDING' ? 'CASH' : $payment->method,
-        ]);
+        ])) {
+            $payment->refresh();
+
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_UPDATE',
+                    'message' => "Invoice tidak bisa ditandai sebagai PAID karena statusnya sudah berubah menjadi '{$payment->status}'.",
+                ],
+            ], 409);
+        }
 
         return response()->json([
             'data' => $this->formatInvoice($payment),
@@ -258,7 +267,7 @@ class InvoiceController extends Controller
      * POST /api/admin/invoices/{id}/cancel
      * Batalkan invoice yang masih PENDING.
      */
-    public function cancel(string $id, Request $request): JsonResponse
+    public function cancel(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
         $payment = $this->resolvePayment($request, $id);
 
@@ -275,10 +284,19 @@ class InvoiceController extends Controller
             ], 422);
         }
 
-        $payment->status = 'FAILED';
-        $payment->cancelled_at = now();
-        $payment->cancel_reason = $request->input('reason', 'Dibatalkan oleh admin');
-        $payment->save();
+        if (! $payments->markUnsettled($payment, 'FAILED', [
+            'cancelled_at' => now(),
+            'cancel_reason' => $request->input('reason', 'Dibatalkan oleh admin'),
+        ])) {
+            $payment->refresh();
+
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_CANCEL',
+                    'message' => "Invoice tidak bisa dibatalkan karena statusnya sudah berubah menjadi '{$payment->status}'.",
+                ],
+            ], 409);
+        }
 
         return response()->json([
             'data' => $this->formatInvoice($payment),

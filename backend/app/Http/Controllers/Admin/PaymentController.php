@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use MongoDB\Driver\Exception\BulkWriteException;
 
 /**
  * Controller untuk manajemen pembayaran — AB-60.
@@ -27,6 +28,8 @@ use Illuminate\Validation\Rule;
  */
 class PaymentController extends Controller
 {
+    private const DUPLICATE_KEY_ERROR = 11000;
+
     /**
      * POST /api/admin/payments/charge
      *
@@ -34,7 +37,7 @@ class PaymentController extends Controller
      * Memanggil Midtrans Core API v2 /charge untuk generate QRIS string
      * atau deep-link e-wallet.
      */
-    public function charge(Request $request, MidtransService $midtrans): JsonResponse
+    public function charge(Request $request, MidtransService $midtrans, PaymentStateService $payments): JsonResponse
     {
         $validated = $request->validate([
             'session_id' => ['required', 'string'],
@@ -51,6 +54,10 @@ class PaymentController extends Controller
                     'message' => 'Sesi tidak ditemukan.',
                 ],
             ], 404);
+        }
+
+        if (! $request->user()->canAccessKiosk($session->kiosk_id ? (string) $session->kiosk_id : null)) {
+            return $this->forbidden();
         }
 
         // ── 2. Validasi status sesi ────────────────────────────────────────────
@@ -117,35 +124,57 @@ class PaymentController extends Controller
             ],
         ];
 
+        // ── 6. Simpan Payment record sebelum memanggil Midtrans ──────────────
+        // Webhook bisa tiba lebih dulu daripada respons charge; tanpa row lokal,
+        // uang yang masuk tidak punya tempat untuk dicatat.
+        $invoiceNumber = Counter::nextVal('invoice_number');
+        $invoiceRef = Payment::generateInvoiceRef($invoiceNumber);
+
+        try {
+            $payment = Payment::create([
+                'session_id' => (string) $session->_id,
+                'kiosk_id' => $session->kiosk_id,
+                'invoice_number' => $invoiceNumber,
+                'invoice_ref' => $invoiceRef,
+                'midtrans_order_id' => $orderId,
+                'amount_idr' => $amount,
+                'method' => $method,
+                'status' => 'PENDING',
+                'midtrans_payload' => [],
+                'expired_at' => now()->addMinutes(15),
+            ]);
+        } catch (BulkWriteException $e) {
+            if ($e->getCode() !== self::DUPLICATE_KEY_ERROR) {
+                throw $e;
+            }
+
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_ALREADY_EXISTS',
+                    'message' => 'Sudah ada tagihan pembayaran yang masih aktif untuk sesi ini.',
+                ],
+            ], 409);
+        }
+
         try {
             $midtransResponse = $midtrans->createCharge($orderId, $amount, $method, $itemDetails);
-        } catch (MidtransApiException $e) {
+        } catch (\Throwable $e) {
+            $payments->markUnsettled($payment, 'FAILED');
+
             return response()->json([
                 'error' => [
                     'code' => 'MIDTRANS_ERROR',
                     'message' => $e->getMessage(),
-                    'details' => $e->getResponseBody(),
+                    'details' => $e instanceof MidtransApiException ? $e->getResponseBody() : [],
                 ],
             ], 502);
         }
 
-        // ── 6. Simpan Payment record di MongoDB ──────────────────────────────
-        $invoiceNumber = Counter::nextVal('invoice_number');
-        $invoiceRef = Payment::generateInvoiceRef($invoiceNumber);
-
-        $payment = Payment::create([
-            'session_id' => (string) $session->_id,
-            'kiosk_id' => $session->kiosk_id,
-            'invoice_number' => $invoiceNumber,
-            'invoice_ref' => $invoiceRef,
-            'midtrans_order_id' => $orderId,
+        $payment->update([
             'midtrans_txn_id' => $midtransResponse['transaction_id'] ?? null,
-            'amount_idr' => $amount,
-            'method' => $method,
-            'status' => 'PENDING',
             'midtrans_payload' => $midtransResponse,
-            'expired_at' => now()->addMinutes(15),
         ]);
+        $payment->refresh();
 
         // ── 7. Kembalikan respons dengan data pembayaran + QR/deep-link ──────
         return response()->json([
@@ -167,6 +196,10 @@ class PaymentController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Payment::query()->orderBy('created_at', 'desc');
+
+        if ($forbidden = $this->applyKioskScope($query, $request)) {
+            return $forbidden;
+        }
 
         // Filter: status
         if ($request->filled('status')) {
@@ -201,17 +234,12 @@ class PaymentController extends Controller
      * GET /api/admin/payments/{id}
      * Detail pembayaran berdasarkan ID.
      */
-    public function show(string $id): JsonResponse
+    public function show(string $id, Request $request): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'PAYMENT_NOT_FOUND',
-                    'message' => 'Pembayaran tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         return response()->json(['data' => $payment]);
@@ -221,17 +249,12 @@ class PaymentController extends Controller
      * POST /api/admin/payments/{id}/cancel
      * Batalkan pembayaran yang masih PENDING.
      */
-    public function cancel(string $id, MidtransService $midtrans, PaymentStateService $payments): JsonResponse
+    public function cancel(string $id, Request $request, MidtransService $midtrans, PaymentStateService $payments): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'PAYMENT_NOT_FOUND',
-                    'message' => 'Pembayaran tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         if ($payment->status !== 'PENDING') {
@@ -303,17 +326,12 @@ class PaymentController extends Controller
      * GET /api/admin/payments/{id}/status
      * Cek status real-time pembayaran ke Midtrans API.
      */
-    public function checkStatus(string $id, MidtransService $midtrans): JsonResponse
+    public function checkStatus(string $id, Request $request, MidtransService $midtrans): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'PAYMENT_NOT_FOUND',
-                    'message' => 'Pembayaran tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         try {
@@ -338,6 +356,49 @@ class PaymentController extends Controller
     // =========================================================================
     // PRIVATE HELPERS
     // =========================================================================
+
+    private function applyKioskScope($query, Request $request): ?JsonResponse
+    {
+        $kioskId = $request->user()->scopedKioskId();
+
+        if ($kioskId === null) {
+            return null;
+        }
+
+        $query->where('kiosk_id', $kioskId);
+
+        return null;
+    }
+
+    private function resolvePayment(Request $request, string $id): Payment|JsonResponse
+    {
+        $payment = Payment::find($id);
+
+        if (! $payment) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_NOT_FOUND',
+                    'message' => 'Pembayaran tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        if (! $request->user()->canAccessKiosk($payment->kiosk_id ? (string) $payment->kiosk_id : null)) {
+            return $this->forbidden();
+        }
+
+        return $payment;
+    }
+
+    private function forbidden(): JsonResponse
+    {
+        return response()->json([
+            'error' => [
+                'code' => 'FORBIDDEN',
+                'message' => 'Akses ke kiosk lain tidak diizinkan.',
+            ],
+        ], 403);
+    }
 
     /**
      * Ekstrak QR string dari respons Midtrans (untuk QRIS).
