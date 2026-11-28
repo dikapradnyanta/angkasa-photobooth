@@ -12,7 +12,7 @@
       :class="badgeClasses"
     >
       <span class="material-symbols-outlined text-[15px]">{{ badgeIcon }}</span>
-      <span class="tracking-tight">{{ timerDisplayText }}</span>
+      <span class="tracking-tight tabular-nums">{{ timerDisplayText }}</span>
     </div>
   </div>
 </template>
