@@ -360,15 +360,13 @@ class SessionManagementTest extends TestCase
         auth()->forgetGuards();
         Sanctum::actingAs($this->admin, ['booth']);
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-00001',
-        ])
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release')
             ->assertUnprocessable()
             ->assertJsonPath('error.code', 'HANDOFF_REQUIRED');
     }
 
     #[Test]
-    public function booth_release_rejects_unpaid_or_mismatched_invoice(): void
+    public function booth_release_allows_unpaid_session_after_handoff(): void
     {
         $this->bindAdminToKiosk();
 
@@ -380,23 +378,17 @@ class SessionManagementTest extends TestCase
         Payment::factory()->create([
             'session_id' => (string) $session->_id,
             'kiosk_id' => (string) $this->kiosk->_id,
-            'invoice_ref' => 'INV-20261124-00001',
+            'status' => 'PENDING',
         ]);
 
         auth()->forgetGuards();
         Sanctum::actingAs($this->admin, ['booth']);
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-00001',
-        ])
-            ->assertUnprocessable()
-            ->assertJsonPath('error.code', 'INVOICE_NOT_VALID');
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release')
+            ->assertOk()
+            ->assertJsonPath('data.session_id', (string) $session->_id);
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-99999',
-        ])
-            ->assertUnprocessable()
-            ->assertJsonPath('error.code', 'INVOICE_NOT_VALID');
+        $this->assertNotNull($session->fresh()->booth_released_at);
     }
 
     #[Test]
@@ -409,18 +401,10 @@ class SessionManagementTest extends TestCase
             'handoff_used_at' => now(),
         ]);
 
-        Payment::factory()->paid()->create([
-            'session_id' => (string) $session->_id,
-            'kiosk_id' => (string) $this->kiosk->_id,
-            'invoice_ref' => 'INV-20261124-00001',
-        ]);
-
         auth()->forgetGuards();
         Sanctum::actingAs($this->admin, ['booth']);
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-00001',
-        ])
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release')
             ->assertOk()
             ->assertJsonPath('data.session_id', (string) $session->_id);
 
@@ -434,7 +418,7 @@ class SessionManagementTest extends TestCase
     }
 
     #[Test]
-    public function paid_done_session_still_waits_for_invoice_release(): void
+    public function done_session_can_be_released_manually_after_handoff(): void
     {
         $this->bindAdminToKiosk();
 
@@ -444,12 +428,6 @@ class SessionManagementTest extends TestCase
             'booth_release_pending_at' => now(),
         ]);
 
-        Payment::factory()->paid()->create([
-            'session_id' => (string) $session->_id,
-            'kiosk_id' => (string) $this->kiosk->_id,
-            'invoice_ref' => 'INV-20261124-00002',
-        ]);
-
         auth()->forgetGuards();
         Sanctum::actingAs($this->admin, ['booth']);
 
@@ -457,9 +435,7 @@ class SessionManagementTest extends TestCase
             'preset_id' => (string) $this->preset->_id,
         ])->assertStatus(409)->assertJsonPath('error.code', 'KIOSK_BUSY');
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-00002',
-        ])->assertOk();
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release')->assertOk();
 
         $this->postJson('/api/booth/sessions', [
             'preset_id' => (string) $this->preset->_id,

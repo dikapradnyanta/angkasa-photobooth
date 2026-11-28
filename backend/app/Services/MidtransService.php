@@ -27,10 +27,7 @@ class MidtransService
     public function __construct()
     {
         $this->serverKey = (string) config('services.midtrans.server_key', '');
-        $isProduction = config('services.midtrans.is_production', false);
-        $this->baseUrl = $isProduction
-            ? 'https://api.midtrans.com'
-            : 'https://api.sandbox.midtrans.com';
+        $this->baseUrl = (string) (config('services.midtrans.base_url') ?: 'https://api.sandbox.midtrans.com');
     }
 
     /**
@@ -137,8 +134,7 @@ class MidtransService
         switch (strtoupper($method)) {
             case 'QRIS':
                 $payload['payment_type'] = 'qris';
-                // Midtrans menolak qris=[] (JSON array); harus dikirim sebagai objek JSON {}.
-                $payload['qris'] = (object) [];
+                $payload['qris'] = ['acquirer' => 'gopay'];
                 break;
 
             case 'GOPAY':
@@ -189,6 +185,12 @@ class MidtransService
         $body = $response->json();
 
         if (! $response->successful()) {
+            Log::warning('Midtrans: status request failed', [
+                'order_id' => $orderId,
+                'http_status' => $response->status(),
+                'body' => $body,
+            ]);
+
             throw new MidtransApiException(
                 'Midtrans status request gagal (HTTP '.$response->status().').',
                 $response->status(),
@@ -197,6 +199,11 @@ class MidtransService
         }
 
         if (! is_array($body) || $body === [] || ! isset($body['transaction_status'])) {
+            Log::warning('Midtrans: unexpected status response', [
+                'order_id' => $orderId,
+                'body' => $body,
+            ]);
+
             throw new MidtransApiException(
                 'Respons Midtrans tidak memuat status transaksi.',
                 $response->status(),
@@ -225,6 +232,12 @@ class MidtransService
         $statusCode = (string) ($body['status_code'] ?? '');
 
         if (! $response->successful() || ! in_array($statusCode, ['200', '201'], true)) {
+            Log::warning('Midtrans: cancel failed', [
+                'order_id' => $orderId,
+                'http_status' => $response->status(),
+                'body' => $body,
+            ]);
+
             throw new MidtransApiException(
                 $body['status_message'] ?? 'Midtrans cancel gagal (HTTP '.$response->status().').',
                 (int) ($body['status_code'] ?? $response->status()),

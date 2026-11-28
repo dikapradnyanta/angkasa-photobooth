@@ -51,11 +51,15 @@ return [
     | signature_key (Signature Secret Key) dipakai untuk verifikasi signature webhook (SHA-512).
     | server_key dipakai untuk Basic Auth Core API (/v2/*).
     | is_production menentukan apakah menggunakan sandbox atau production.
+    | base_url bisa dioverride lewat env; default mengikuti is_production.
     */
     'midtrans' => [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'signature_key' => env('MIDTRANS_SIGNATURE_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'base_url' => env('MIDTRANS_BASE_URL', env('MIDTRANS_IS_PRODUCTION', false)
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com'),
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
         'simulate' => env('PAYMENT_SIMULATE', false) && in_array(env('APP_ENV', 'production'), ['local', 'testing'], true),
     ],

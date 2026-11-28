@@ -33,7 +33,7 @@ class MidtransServiceTest extends TestCase
     }
 
     #[Test]
-    public function charge_mengirim_qris_sebagai_objek_dan_item_details_tetap_ada(): void
+    public function charge_mengirim_qris_dengan_acquirer_gopay_dan_item_details_tetap_ada(): void
     {
         Http::fake([
             '*' => Http::response([
@@ -48,15 +48,25 @@ class MidtransServiceTest extends TestCase
         app(MidtransService::class)->createCharge('AB-QRIS-001', 1000, 'QRIS', $itemDetails);
 
         Http::assertSent(function (Request $request) use ($itemDetails): bool {
-            $body = $request->body();
-            $payload = json_decode($body, true);
-            $objectPayload = json_decode($body);
+            $payload = json_decode($request->body(), true);
 
             return $payload['payment_type'] === 'qris'
+                && $payload['qris']['acquirer'] === 'gopay'
                 && $payload['transaction_details']['order_id'] === 'AB-QRIS-001'
-                && $payload['item_details'] === $itemDetails
-                && is_object($objectPayload->qris);
+                && $payload['item_details'] === $itemDetails;
         });
+    }
+
+    #[Test]
+    public function charge_memakai_base_url_dari_config(): void
+    {
+        config(['services.midtrans.base_url' => 'https://api.sandbox.midtrans.com']);
+
+        Http::fake(['*' => Http::response(['status_code' => '201'], 200)]);
+
+        app(MidtransService::class)->createCharge('AB-BASE-URL-001', 1000, 'QRIS');
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.sandbox.midtrans.com/v2/charge');
     }
 
     #[Test]

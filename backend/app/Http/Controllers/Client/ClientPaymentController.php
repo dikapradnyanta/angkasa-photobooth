@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Counter;
 use App\Models\Payment;
-use App\Services\MidtransApiException;
 use App\Services\MidtransService;
 use App\Services\PaymentStateService;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +36,7 @@ class ClientPaymentController extends Controller
             return $this->error('SESSION_ENDED', 'Sesi sudah berakhir.', 422);
         }
 
-        $existing = $this->activePayment((string) $session->_id);
+        $existing = $this->activePayment((string) $session->_id, $payments);
 
         if ($existing) {
             return response()->json(['data' => $this->paymentPayload($existing, $existing->isPaid())]);
@@ -76,7 +75,7 @@ class ClientPaymentController extends Controller
                 throw $e;
             }
 
-            $active = $this->activePayment((string) $session->_id);
+            $active = $this->activePayment((string) $session->_id, $payments);
 
             if (! $active) {
                 throw $e;
@@ -95,7 +94,7 @@ class ClientPaymentController extends Controller
                         'name' => 'Sesi Foto AngkasaBooth #'.$session->session_number,
                     ],
                 ]);
-            } catch (MidtransApiException $e) {
+            } catch (\Throwable $e) {
                 Log::warning('Midtrans: charge failed', [
                     'order_id' => $orderId,
                     'payment_id' => (string) $payment->_id,
@@ -161,15 +160,27 @@ class ClientPaymentController extends Controller
         ]);
     }
 
-    private function activePayment(string $sessionId): ?Payment
+    private function activePayment(string $sessionId, PaymentStateService $payments): ?Payment
     {
-        return Payment::forSession($sessionId)->where('status', 'PAID')->first()
-            ?? Payment::forSession($sessionId)->where('status', 'PENDING')->first();
+        $paid = Payment::forSession($sessionId)->where('status', 'PAID')->first();
+
+        if ($paid) {
+            return $paid;
+        }
+
+        $pending = Payment::forSession($sessionId)->where('status', 'PENDING')->first();
+
+        // QR lokal sudah kedaluwarsa tapi webhook belum masuk — tutup agar charge ulang bisa jalan.
+        if ($pending && $payments->expireStalePending($pending)) {
+            return null;
+        }
+
+        return $pending;
     }
 
     private function paymentPayload(Payment $payment, bool $isPaid, array $gateway = []): array
     {
-        $actions = $gateway['actions'] ?? [];
+        $actions = $gateway['actions'] ?? $payment->midtrans_payload['actions'] ?? [];
         $qrUrl = null;
 
         foreach ($actions as $action) {

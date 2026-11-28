@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\AdminUser;
 use App\Models\Asset;
+use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
 use Illuminate\Support\Facades\Hash;
@@ -192,6 +193,33 @@ class ClientHandoffFlowTest extends TestCase
 
         $this->assertContains('sheet', $layouts);
         $this->assertContains('single', $layouts);
+    }
+
+    #[Test]
+    public function repeated_charge_keeps_qr_url_from_stored_midtrans_payload(): void
+    {
+        config(['services.midtrans.simulate' => true]);
+
+        $session = Session::factory()->decorating()->create([
+            'amount_idr' => 50000,
+            'share_token' => 'client-token-qr-url-123456',
+        ]);
+
+        Payment::factory()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => $session->kiosk_id,
+            'status' => 'PENDING',
+            'midtrans_payload' => [
+                'actions' => [
+                    ['name' => 'generate-qr-code', 'url' => 'https://api.sandbox.midtrans.com/v2/qris/TXN-QR/qr-code'],
+                ],
+            ],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->postJson('/api/client/payments/charge', ['method' => 'QRIS'])
+            ->assertCreated()
+            ->assertJsonPath('data.qr_url', 'https://api.sandbox.midtrans.com/v2/qris/TXN-QR/qr-code');
     }
 
     #[Test]
@@ -497,6 +525,8 @@ class ClientHandoffFlowTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('data.client_token', $session->share_token);
+
+        $this->assertNotNull($session->fresh()->booth_released_at);
 
         $this->postJson('/api/client/handoff/exchange', [
             'handoff_token' => 'handoff-token-1234567890abcdef',

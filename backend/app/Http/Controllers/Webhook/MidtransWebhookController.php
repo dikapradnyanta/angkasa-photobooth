@@ -149,6 +149,14 @@ class MidtransWebhookController extends Controller
 
         // ── 6. Terapkan status gateway (termasuk idempotensi & revive) ────────
         if (! $payments->applyGatewayStatus($payment, $gateway)) {
+            // Status pending/challenge tidak mengubah status payment, tapi payload terbaru tetap disimpan.
+            if (! $payment->isFinal()) {
+                Payment::query()
+                    ->where('_id', $payment->getKey())
+                    ->where('status', 'PENDING')
+                    ->update(['midtrans_payload' => $gateway]);
+            }
+
             Log::info('Midtrans webhook: already processed (idempotent)', [
                 'order_id' => $orderId,
                 'status' => $payment->status,
