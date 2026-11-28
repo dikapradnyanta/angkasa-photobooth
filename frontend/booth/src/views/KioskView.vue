@@ -279,7 +279,10 @@
         <!-- Side-by-Side: Big Camera Preview on Left, 1-Strip Preview on Right -->
         <div class="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
           <!-- Camera Viewfinder Box -->
-          <div class="relative flex-1 w-full aspect-[16/9] min-h-[340px] max-h-[480px] rounded-[20px] overflow-hidden bg-slate-950 shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center">
+          <div
+            class="relative flex-1 w-full max-w-[720px] rounded-[20px] overflow-hidden bg-slate-950 shadow-soft-xl border-4 border-surface-container-lowest flex items-center justify-center"
+            :style="{ aspectRatio: captureAspect }"
+          >
 
             <!-- Real-Time Video Element (Mirrored horizontally like a selfie mirror) -->
             <video
@@ -289,6 +292,7 @@
               playsinline
               muted
               class="w-full h-full object-cover transform -scale-x-100"
+              :style="{ objectPosition: captureObjectPosition }"
             ></video>
 
             <!-- Review Mode Frozen Frame -->
@@ -715,8 +719,9 @@
                 :key="'print-bg-' + layer.key"
                 :src="frameGeometry.url"
                 alt=""
-                class="absolute pointer-events-none object-fill"
+                class="absolute pointer-events-none object-cover"
                 :style="layer.style"
+                @load="onPrintFrameImageLoad"
               />
             </template>
 
@@ -767,8 +772,9 @@
                 :key="'print-fg-' + layer.key"
                 :src="frameGeometry.url"
                 alt=""
-                class="absolute pointer-events-none object-fill"
+                class="absolute pointer-events-none object-cover"
                 :style="layer.style"
+                @load="onPrintFrameImageLoad"
               />
             </template>
 
@@ -864,9 +870,12 @@ import FramePreview from '@shared/components/FramePreview.vue'
 import { qrDataUrl } from '@shared/composables/qrImage'
 import {
   migrateDecorationElements,
+  photoCropRect,
   photoFitStyle,
+  photoSlotAspect,
   resolveGeometrySlots,
-  shapeStyle
+  shapeStyle,
+  templateSlots
 } from '@/composables/useFrameSlots'
 
 const stage = ref('idle') // idle, select-preset, camera, qr-connect, live-decor, payment, print-success
@@ -1014,6 +1023,12 @@ const displayPhotos = computed(() => {
   return capturedPhotos.value.slice(0, selectedPreset.value.poses)
 })
 
+const captureAspect = computed(() => photoSlotAspect(selectedPreset.value?.poses || 4))
+const captureObjectPosition = computed(() => {
+  const focus = templateSlots(selectedPreset.value?.poses || 4)[0]?.focal_point || { x: 0.5, y: 0.5 }
+  return `${focus.x * 100}% ${focus.y * 100}%`
+})
+
 const frameLayout = computed(() => selectedPreset.value?.frameLayout || 'single')
 const printStrips = computed(() => frameLayout.value === 'single' ? [0, 1] : [0])
 
@@ -1040,14 +1055,23 @@ function printSlotStyle(rect) {
   }
 }
 
-const printIsSingleStripFrame = computed(() => {
+const printArtworkAspect = ref(0)
+
+function onPrintFrameImageLoad(event) {
+  const img = event?.target
+  const naturalWidth = Number(img?.naturalWidth)
+  const naturalHeight = Number(img?.naturalHeight)
+  if (naturalWidth && naturalHeight) printArtworkAspect.value = naturalWidth / naturalHeight
+}
+
+const printDeclaredAspect = computed(() => {
   const cWidth = Number(frameGeometry.value?.canvas?.width)
   const cHeight = Number(frameGeometry.value?.canvas?.height)
-  if (cWidth && cHeight) {
-    return (cWidth / cHeight) < 0.5
-  }
-  return frameLayout.value === 'single'
+  if (cWidth && cHeight) return cWidth / cHeight
+  return frameLayout.value === 'single' ? 1 / 3 : 2 / 3
 })
+
+const printIsSingleStripFrame = computed(() => (printArtworkAspect.value || printDeclaredAspect.value) < 0.5)
 
 function printFrameLayers(zIndex) {
   if (printIsSingleStripFrame.value && printStrips.value.length > 1) {
@@ -1144,6 +1168,7 @@ function selectPreset(item) {
 
 async function startCameraStage() {
   if (!selectedPreset.value) return
+  stopPoseCountdown()
   capturedPhotos.value = []
   currentPose.value = 1
   isReviewingPose.value = false
@@ -1161,17 +1186,21 @@ async function startCameraStage() {
   }, 800)
 }
 
-function startPoseCountdown() {
+function stopPoseCountdown() {
   if (poseCountdownInterval) {
     clearInterval(poseCountdownInterval)
     poseCountdownInterval = null
   }
-  countdown.value = selectedShutterDuration.value
+}
+
+function startPoseCountdown() {
+  stopPoseCountdown()
+  const configured = Number(selectedShutterDuration.value)
+  countdown.value = shutterDurationOptions.some(opt => opt.value === configured) ? configured : 3
   poseCountdownInterval = setInterval(() => {
     countdown.value--
     if (countdown.value <= 0) {
-      clearInterval(poseCountdownInterval)
-      poseCountdownInterval = null
+      stopPoseCountdown()
       triggerShutterFlash()
     }
   }, 1000)
@@ -1179,14 +1208,17 @@ function startPoseCountdown() {
 
 function captureFrameFromWebcam() {
   if (isWebcamActive.value && videoElement.value && videoElement.value.videoWidth) {
+    const video = videoElement.value
+    // Potong sumber kamera memakai rasio slot 4R yang sama dengan preview besar & kanvas cetak.
+    const crop = photoCropRect(video.videoWidth, video.videoHeight, selectedPreset.value?.poses || 4)
     const canvas = document.createElement('canvas')
-    canvas.width = videoElement.value.videoWidth
-    canvas.height = videoElement.value.videoHeight
+    canvas.width = Math.round(crop.width)
+    canvas.height = Math.round(crop.height)
     const ctx = canvas.getContext('2d')
     // Mirror horizontally to match what the user sees on screen
     ctx.translate(canvas.width, 0)
     ctx.scale(-1, 1)
-    ctx.drawImage(videoElement.value, 0, 0, canvas.width, canvas.height)
+    ctx.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height)
     return canvas.toDataURL('image/jpeg', 0.95)
   }
   return null

@@ -60,6 +60,31 @@ export function buildSlots(count = 4) {
   return templateSlots(count)
 }
 
+// Rasio celah foto 4R dihitung dari template yang sama dengan slot renderer, bukan konstanta terpisah.
+export function photoSlotAspect(count = 4) {
+  const template = FRAME_TEMPLATES[normalizePhotoCount(count)]
+  return (template.width * template.canvas.width) / (template.height * template.canvas.height)
+}
+
+export function photoCropRect(sourceWidth, sourceHeight, count = 4) {
+  const width = Number(sourceWidth)
+  const height = Number(sourceHeight)
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return { x: 0, y: 0, width: 0, height: 0 }
+  }
+
+  const target = photoSlotAspect(count)
+  const focus = templateSlots(count)[0]?.focal_point || { x: 0.5, y: 0.5 }
+
+  if (width / height > target) {
+    const cropWidth = height * target
+    return { x: clamp(focus.x, 0, 1) * (width - cropWidth), y: 0, width: cropWidth, height }
+  }
+
+  const cropHeight = width / target
+  return { x: 0, y: clamp(focus.y, 0, 1) * (height - cropHeight), width, height: cropHeight }
+}
+
 export function legacyLayoutToCanvas(layout) {
   return layout === 'sheet' || layout === 'full_4r' ? 'full_4r' : 'strip_2x6'
 }
@@ -131,11 +156,16 @@ export function migrateDecorationElements(elements = [], count = 4) {
     if (!element || typeof element !== 'object') return element
     const { photoIdx, ...rest } = element
     const slot = slots[Number(photoIdx)]
+    const normalized = {
+      ...rest,
+      scale: element.scale == null ? 1 : clamp(element.scale, 0.35, 3),
+      rotation: Number(element.rotation) || 0
+    }
 
-    if (!slot) return rest
+    if (!slot) return normalized
 
     return {
-      ...rest,
+      ...normalized,
       x: clamp((slot.x + (Number(element.x) || 0) / 100 * slot.w) * 100, 0, 100),
       y: clamp((slot.y + (Number(element.y) || 0) / 100 * slot.h) * 100, 0, 100)
     }
@@ -144,10 +174,13 @@ export function migrateDecorationElements(elements = [], count = 4) {
 
 export function photoFitStyle(slot, frameColor = 'transparent') {
   const background = slot?.background || 'transparent'
+  // Slot 4R selalu di-crop (cover) agar foto kamera menutupi celah frame, bukan menyisakan background.
+  const focusX = clamp(slot?.focal_point?.x ?? 0.5, 0, 1)
+  const focusY = clamp(slot?.focal_point?.y ?? 0.5, 0, 1)
 
   return {
-    objectFit: FIT_MODES.includes(slot?.fit) ? slot.fit : 'cover',
-    objectPosition: `50% ${clamp(slot?.focal_point?.y ?? 0.5, 0, 1) * 100}%`,
+    objectFit: 'cover',
+    objectPosition: `${focusX * 100}% ${focusY * 100}%`,
     backgroundColor: background === 'white'
       ? '#ffffff'
       : background === 'black'
