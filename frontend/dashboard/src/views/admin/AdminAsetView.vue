@@ -19,7 +19,7 @@
           v-for="tab in tabs"
           :key="tab.key"
           @click="activeTab = tab.key"
-          class="px-5 py-2 rounded-full text-xs font-bold transition-colors"
+          class="px-5 py-2 rounded-full text-xs font-bold transition-colors tabular-nums"
           :class="activeTab === tab.key ? 'bg-primary-container text-on-primary' : 'bg-surface-container text-on-surface-variant hover:bg-secondary-fixed'"
         >
           {{ tab.label }} ({{ tab.count }})
@@ -33,22 +33,22 @@
           class="bg-surface-container-lowest rounded-2xl overflow-hidden border border-surface-container-high/60 shadow-soft-sm group"
         >
           <div class="aspect-square bg-surface-container-low overflow-hidden relative">
-            <img :src="item.thumbnail" :alt="item.name" class="w-full h-full object-cover" />
+            <img :src="item.thumbnail" :alt="item.name" width="4" height="3" loading="lazy" decoding="async" class="w-full h-full object-cover" />
             <span
-              class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold"
-              :class="item.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'"
+              class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold"
+              :class="item.active ? 'bg-success-container text-on-success-container' : 'bg-surface-container-high text-muted'"
             >
               {{ item.active ? 'Aktif' : 'Nonaktif' }}
             </span>
           </div>
           <div class="p-3.5">
             <h4 class="text-xs font-bold text-primary truncate">{{ item.name }}</h4>
-            <p class="text-[10px] text-on-surface-variant truncate mt-0.5">{{ item.category }} • {{ item.type === 'FRAME' ? (item.layout === 'sheet' ? 'Sheet 4R' : 'Strip 2x6') : 'Stiker' }} • {{ formatDate(item.created) }}</p>
+            <p class="text-[11px] text-on-surface-variant truncate mt-0.5 tabular-nums">{{ assetMeta(item) }}</p>
             <div class="flex gap-2 mt-3">
               <button
                 @click="toggleAsset(item)"
                 :disabled="isSaving"
-                class="flex-1 py-1.5 rounded-lg bg-surface-container text-primary text-[10px] font-bold hover:bg-secondary-fixed transition-colors disabled:opacity-50"
+                class="flex-1 py-1.5 rounded-lg bg-surface-container text-primary text-[11px] font-bold hover:bg-secondary-fixed transition-colors disabled:opacity-50"
               >
                 {{ item.active ? 'Nonaktifkan' : 'Aktifkan' }}
               </button>
@@ -79,13 +79,13 @@
         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
         @click.self="closeUpload"
       >
-        <div class="bg-surface-container-lowest w-full max-w-md rounded-3xl p-6 shadow-2xl border border-surface-container-high/60">
+        <div class="bg-surface-container-lowest w-full max-w-md rounded-[20px] p-6 shadow-2xl border border-surface-container-high/60">
           <h3 class="text-xl font-bold text-primary mb-1">Unggah Aset</h3>
           <p class="text-xs text-on-surface-variant mb-5">Berkas tersimpan di storage dan langsung dipakai booth.</p>
 
           <div class="space-y-3">
             <div>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Nama Aset</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Nama Aset</label>
               <input
                 v-model="uploadForm.name"
                 type="text"
@@ -93,7 +93,7 @@
               />
             </div>
             <div>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Jenis</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Jenis</label>
               <select
                 v-model="uploadForm.type"
                 class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
@@ -103,18 +103,18 @@
               </select>
             </div>
             <div v-if="uploadForm.type === 'FRAME'">
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Jenis Cetak</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Jenis Cetak</label>
               <select
                 v-model="uploadForm.layout"
                 class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
                 @change="onLayoutChange"
               >
-                <option value="single">Strip 2x6in — 2 strip di 1 lembar 4R</option>
-                <option value="sheet">Lembar penuh 4R — 2 kolom foto</option>
+                <option value="single">Strip 2x6in, 2 strip di 1 lembar 4R</option>
+                <option value="sheet">Lembar penuh 4R, 2 kolom foto</option>
               </select>
             </div>
             <div v-if="uploadForm.type === 'FRAME'" class="grid grid-cols-2 gap-2">
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">
                 Jumlah Foto
                 <select
                   v-model.number="uploadForm.photoCount"
@@ -123,7 +123,7 @@
                   <option v-for="count in SESSION_PHOTO_OPTIONS" :key="count" :value="count">{{ count }} foto</option>
                 </select>
               </label>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">
                 Posisi Frame
                 <select
                   v-model="uploadForm.frameLayer"
@@ -138,13 +138,13 @@
               <button
                 type="button"
                 @click="showTemplateOptions = !showTemplateOptions"
-                class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-surface-container text-[10px] font-bold uppercase tracking-wider text-on-surface-variant"
+                class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-surface-container text-[11px] font-bold text-on-surface-variant whitespace-nowrap"
               >
                 <span>Ukuran Template (opsional)</span>
                 <span class="material-symbols-outlined text-[16px]">{{ showTemplateOptions ? 'expand_less' : 'expand_more' }}</span>
               </button>
               <div v-if="showTemplateOptions" class="grid grid-cols-2 gap-2 mt-2">
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">
                   Lebar Template (px)
                   <input
                     v-model.number="templateWidth"
@@ -154,7 +154,7 @@
                     @input="onTemplateWidthInput"
                   />
                 </label>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">
                   Tinggi Template (px)
                   <input
                     v-model.number="templateHeight"
@@ -164,9 +164,9 @@
                     @input="onTemplateHeightInput"
                   />
                 </label>
-                <p class="col-span-2 flex items-center gap-1 text-[10px] text-on-surface-variant">
+                <p class="col-span-2 flex items-center gap-1 text-[11px] text-on-surface-variant">
                   <span class="material-symbols-outlined text-[13px]">lock</span>
-                  Rasio terkunci {{ canvasLayout === 'strip_2x6' ? '1:3' : '2:3' }} — mengubah satu sisi otomatis menyesuaikan sisi lainnya.
+                  Rasio terkunci {{ canvasLayout === 'strip_2x6' ? '1:3' : '2:3' }}, mengubah satu sisi otomatis menyesuaikan sisi lainnya.
                 </p>
                 <button
                   type="button"
@@ -179,22 +179,22 @@
               </div>
             </div>
             <div>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Berkas Gambar</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Berkas Gambar</label>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
                 class="w-full text-xs text-on-surface-variant file:mr-3 file:px-3 file:py-2 file:rounded-xl file:border-0 file:bg-surface-container file:text-primary file:font-bold"
                 @change="onFileChange"
               />
-              <p v-if="uploadWarning" class="mt-2 text-[10px] font-semibold text-amber-700">{{ uploadWarning }}</p>
+              <p v-if="uploadWarning" class="mt-2 text-[11px] font-semibold text-on-warning-container">{{ uploadWarning }}</p>
               <div v-if="uploadPreview" class="mt-3 rounded-2xl border border-surface-container-high bg-surface p-3">
                   <FramePreview
                     v-if="uploadForm.type === 'FRAME'"
                     :image-url="uploadPreview"
                     :geometry="frameGeometry"
                   />
-                <img v-else :src="uploadPreview" alt="Pratinjau berkas terpilih" class="mx-auto h-40 rounded-xl object-contain" />
-                <p class="mt-2 text-center text-[9px] text-on-surface-variant">
+                <img v-else :src="uploadPreview" :width="uploadImageSize?.width || 4" :height="uploadImageSize?.height || 3" alt="Pratinjau berkas terpilih" class="mx-auto h-40 rounded-xl object-contain" loading="lazy" decoding="async" />
+                <p class="mt-2 text-center text-[11px] text-on-surface-variant">
                   {{ uploadForm.type === 'FRAME' ? `Pratinjau ${canvasLabel(canvasLayout, imageOrientation)} • 2 kolom • ${uploadForm.photoCount} foto • frame ${uploadForm.frameLayer}` : 'Pratinjau berkas terpilih' }}
                 </p>
               </div>
@@ -246,6 +246,11 @@ import {
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString('id-ID') : '-'
+}
+
+function assetMeta(item) {
+  const format = item.type === 'FRAME' ? (item.layout === 'sheet' ? 'Sheet 4R' : 'Strip 2x6') : 'Stiker'
+  return [item.category, format, item.created ? formatDate(item.created) : ''].filter(Boolean).join(' • ')
 }
 
 loadAssets()

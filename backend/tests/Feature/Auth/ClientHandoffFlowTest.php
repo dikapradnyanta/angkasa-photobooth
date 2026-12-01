@@ -4,9 +4,11 @@ namespace Tests\Feature\Auth;
 
 use App\Models\AdminUser;
 use App\Models\Asset;
+use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\RefreshMongoDatabase;
@@ -71,6 +73,76 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function wrong_state_does_not_burn_handoff_code(): void
+    {
+        $code = $this->createHandoffCode('state-right');
+
+        $this->withHeaders(['Origin' => config('app.booth_url')])
+            ->postJson('/api/auth/handoff/exchange', [
+                'code' => $code,
+                'state' => 'state-wrong',
+                'audience' => 'booth',
+            ])
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'HANDOFF_STATE_MISMATCH');
+
+        $this->withHeaders(['Origin' => config('app.booth_url')])
+            ->postJson('/api/auth/handoff/exchange', [
+                'code' => $code,
+                'state' => 'state-right',
+                'audience' => 'booth',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.abilities.0', 'booth');
+    }
+
+    #[Test]
+    public function handoff_exchange_requires_exact_allowed_origin(): void
+    {
+        $code = $this->createHandoffCode('state-origin');
+        $payload = [
+            'code' => $code,
+            'state' => 'state-origin',
+            'audience' => 'booth',
+        ];
+
+        $this->postJson('/api/auth/handoff/exchange', $payload)
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'HANDOFF_ORIGIN_INVALID');
+
+        $this->withHeaders(['Origin' => 'https://evil.example'])
+            ->postJson('/api/auth/handoff/exchange', $payload)
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'HANDOFF_ORIGIN_INVALID');
+
+        // Kode tidak hangus karena Origin ditolak.
+        $this->withHeaders(['Origin' => config('app.booth_url').'/'])
+            ->postJson('/api/auth/handoff/exchange', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.abilities.0', 'booth');
+    }
+
+    private function createHandoffCode(string $state): string
+    {
+        $admin = AdminUser::factory()->create([
+            'password' => Hash::make('password'),
+        ]);
+
+        $login = $this->postJson('/api/auth/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertOk();
+
+        return $this->withToken($login->json('data.token'))
+            ->postJson('/api/admin/auth/handoff', [
+                'audience' => 'booth',
+                'state' => $state,
+            ])
+            ->assertCreated()
+            ->json('data.code');
+    }
+
+    #[Test]
     public function booth_presets_resolve_frame_layout_from_active_frame(): void
     {
         $admin = AdminUser::factory()->create([
@@ -124,9 +196,41 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
-    public function client_can_charge_and_settle_payment_via_webhook_with_share_token(): void
+    public function repeated_charge_keeps_both_qr_urls_from_stored_midtrans_payload(): void
     {
         config(['services.midtrans.simulate' => true]);
+
+        $session = Session::factory()->decorating()->create([
+            'amount_idr' => 50000,
+            'share_token' => 'client-token-qr-url-123456',
+        ]);
+
+        Payment::factory()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => $session->kiosk_id,
+            'status' => 'PENDING',
+            'midtrans_payload' => [
+                'actions' => [
+                    ['name' => 'generate-qr-code', 'url' => 'https://api.sandbox.midtrans.com/v2/qris/TXN-QR/qr-code'],
+                    ['name' => 'generate-qr-code-v2', 'url' => 'https://api.sandbox.midtrans.com/v4/qris/TXN-QR/qr-code'],
+                ],
+            ],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->postJson('/api/client/payments/charge', ['method' => 'QRIS'])
+            ->assertOk()
+            ->assertJsonPath('data.qr_url', 'https://api.sandbox.midtrans.com/v2/qris/TXN-QR/qr-code')
+            ->assertJsonPath('data.qr_url_v2', 'https://api.sandbox.midtrans.com/v4/qris/TXN-QR/qr-code');
+    }
+
+    #[Test]
+    public function client_can_charge_and_settle_payment_via_webhook_with_share_token(): void
+    {
+        config([
+            'services.midtrans.simulate' => true,
+            'services.midtrans.signature_key' => 'Mid-server-test-signature',
+        ]);
 
         $session = Session::factory()->decorating()->create([
             'amount_idr' => 50000,
@@ -145,7 +249,17 @@ class ClientHandoffFlowTest extends TestCase
 
         $orderId = $charge->json('data.order_id');
         $grossAmount = '50000';
-        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.server_key'));
+        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.signature_key'));
+
+        Http::fake([
+            '*/v2/*/status' => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+                'gross_amount' => $grossAmount,
+                'transaction_id' => 'TXN-CLIENT-WEBHOOK',
+            ], 200),
+        ]);
 
         $this->postJson('/api/webhooks/midtrans', [
             'order_id' => $orderId,
@@ -177,9 +291,53 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function polling_status_settles_payment_when_webhook_is_missing(): void
+    {
+        config(['services.midtrans.simulate' => false]);
+
+        Http::fake([
+            '*/v2/charge' => Http::response([
+                'status_code' => '201',
+                'transaction_id' => 'TXN-POLL-001',
+            ], 200),
+            '*/v2/*/status' => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+            ], 200),
+        ]);
+
+        $session = Session::factory()->decorating()->create([
+            'amount_idr' => 50000,
+            'share_token' => 'client-token-poll-1234567890',
+        ]);
+        $headers = ['X-Client-Token' => $session->share_token];
+
+        $this->withHeaders($headers)
+            ->postJson('/api/client/payments/charge', ['method' => 'QRIS'])
+            ->assertCreated()
+            ->assertJsonPath('data.is_paid', false);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/client/payments/status')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'PAID')
+            ->assertJsonPath('data.is_paid', true);
+
+        $this->assertDatabaseHas('payments', [
+            'session_id' => (string) $session->_id,
+            'status' => 'PAID',
+        ]);
+        $this->assertSame('DONE', $session->fresh()->status);
+    }
+
+    #[Test]
     public function paid_session_keeps_status_readable_but_blocks_decoration_writes(): void
     {
-        config(['services.midtrans.simulate' => true]);
+        config([
+            'services.midtrans.simulate' => true,
+            'services.midtrans.signature_key' => 'Mid-server-test-signature',
+        ]);
 
         $session = Session::factory()->decorating()->create(['amount_idr' => 50000]);
         $headers = ['X-Client-Token' => $session->share_token];
@@ -190,7 +348,17 @@ class ClientHandoffFlowTest extends TestCase
 
         $orderId = $charge->json('data.order_id');
         $grossAmount = '50000';
-        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.server_key'));
+        $signature = hash('sha512', $orderId.'200'.$grossAmount.config('services.midtrans.signature_key'));
+
+        Http::fake([
+            '*/v2/*/status' => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+                'gross_amount' => $grossAmount,
+                'transaction_id' => 'TXN-CLIENT-WEBHOOK',
+            ], 200),
+        ]);
 
         $this->postJson('/api/webhooks/midtrans', [
             'order_id' => $orderId,
@@ -359,6 +527,8 @@ class ClientHandoffFlowTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('data.client_token', $session->share_token);
+
+        $this->assertNotNull($session->fresh()->booth_released_at);
 
         $this->postJson('/api/client/handoff/exchange', [
             'handoff_token' => 'handoff-token-1234567890abcdef',

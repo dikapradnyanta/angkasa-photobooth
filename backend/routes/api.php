@@ -42,7 +42,9 @@ use Illuminate\Support\Facades\Route;
 // ─── Midtrans Webhook (public, dikunci via signature SHA-512) ─────────────────
 // Tidak pakai auth middleware — Midtrans mengirim notifikasi tanpa Bearer token.
 // Keamanan dijamin lewat verifikasi HMAC-SHA512 di dalam controller.
+// Dua path dipakai: path lama (/webhooks/midtrans) dan path yang dipakai di dashboard Sandbox.
 Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])->middleware('throttle:webhook');
+Route::post('/midtrans/notification', [MidtransWebhookController::class, 'handle'])->middleware('throttle:webhook');
 
 // ─── Share Link — Tautan Unduh Foto Berbatas Waktu (AB-15) ───────────────────
 // Public endpoint — keamanan via share_token 32 char yang tidak bisa ditebak.
@@ -91,15 +93,16 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AdminLoginController::class, 'login'])->middleware('throttle:login');
 });
 
-Route::prefix('v1')->middleware(['auth:sanctum', 'role.admin'])->group(function () {
+Route::prefix('v1')->middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin'])->group(function () {
     Route::post('session/{id}', [ContractDashboardController::class, 'syncPhotos'])->middleware('throttle:60,1');
     Route::get('session/{id}', [ContractDashboardController::class, 'sessionPhotos'])->middleware('throttle:60,1');
-    Route::middleware('dashboard.cache')->get('dashboard', [ContractDashboardController::class, 'summary']);
+    Route::middleware(['kiosk.scope', 'dashboard.cache'])->get('dashboard', [ContractDashboardController::class, 'summary']);
     Route::get('sessions', [ContractDashboardController::class, 'sessions']);
     Route::get('sessions/{id}', [ContractDashboardController::class, 'sessionDetail']);
     Route::get('presets', [ContractDashboardController::class, 'presets']);
     Route::get('assets', [ContractDashboardController::class, 'assets']);
     Route::get('booths/me', [ContractDashboardController::class, 'booth']);
+    Route::put('booths/me', [ContractDashboardController::class, 'updateBooth']);
 });
 
 // ─── Admin Routes (auth:sanctum + role.admin + ability) ───────────────────────
@@ -135,13 +138,14 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
     // AB-20: cursor pagination — Sesi Terbaru & Riwayat (harus di atas {id})
     Route::get('sessions/list', [SessionController::class, 'listCursor']);
     // AB-23: Live-status polling — snapshot sesi aktif (harus di atas {id})
-    Route::get('sessions/live-status', [LiveStatusController::class, 'index']);
+    Route::middleware('kiosk.scope')->get('sessions/live-status', [LiveStatusController::class, 'index']);
     Route::get('sessions', [SessionController::class, 'index']);
     Route::get('sessions/{id}', [SessionController::class, 'show']);
     Route::patch('sessions/{id}/status', [SessionController::class, 'updateStatus']);
     Route::patch('sessions/{id}/price', [SessionController::class, 'updatePrice']);
     Route::patch('sessions/{id}/decoration-lock', [SessionController::class, 'updateDecorationLock']);
     Route::post('sessions/{id}/print-retry', [SessionController::class, 'printRetry'])->middleware('idempotency');
+    Route::post('sessions/{id}/force-release', [SessionController::class, 'forceRelease']);
     Route::delete('sessions/{id}', [SessionController::class, 'destroy']);
     // Assets management (AB-12 / FR-004)
     Route::post('assets', [AssetController::class, 'store'])->middleware('idempotency');
@@ -160,7 +164,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
 
     // ── Dashboard Analytics ───────────────────────────────────────
     // AB-17: 3 kartu statistik (sesi, pendapatan, selesai) — snapshot hari ini
-    Route::middleware('dashboard.cache')->group(function () {
+    Route::middleware(['kiosk.scope', 'dashboard.cache'])->group(function () {
         Route::get('dashboard/summary', [SummaryController::class, 'index']);
         Route::get('dashboard/trend', [TrendController::class, 'index']);
         Route::get('dashboard/top-presets', [TopPresetsController::class, 'index']);
@@ -188,6 +192,7 @@ Route::middleware(['auth:sanctum', 'role.admin', 'token.ability:admin,superadmin
 Route::prefix('booth')->middleware(['auth:sanctum', 'role.admin', 'token.ability:booth'])->group(function () {
     Route::get('/presets', [BoothController::class, 'presets']);
     Route::get('/me', [BoothController::class, 'me']);
+    Route::post('/heartbeat', [BoothController::class, 'heartbeat']);
     Route::post('/sessions', [BoothController::class, 'storeSession'])->middleware('idempotency');
     Route::post('/sessions/{session}/release', [BoothController::class, 'releaseSession'])->middleware('idempotency');
 });

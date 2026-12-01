@@ -4,6 +4,7 @@ namespace Tests\Feature\Webhook;
 
 use App\Models\Payment;
 use App\Models\Session;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -20,11 +21,11 @@ use Tests\TestCase;
  *    - 403 jika signature tidak cocok
  * C. Payment lookup
  *    - 404 jika order_id tidak ada di DB
- * D. Cek amount (amount tampering check)
- *    - 422 jika gross_amount berbeda dari amount_idr di DB
+ * D. Cek amount dari respons gateway (amount tampering check)
+ *    - 422 jika gross_amount gateway berbeda dari amount_idr di DB
  * E. Idempotensi
  *    - 200 "Already processed" tanpa perubahan apapun jika Payment sudah PAID
- * F. Settlement / capture → PAID
+ * F. Settlement / capture dari gateway → PAID (body notifikasi diabaikan)
  *    - Payment status → PAID, paid_at diisi, session status → ACTIVE
  *    - Tidak update session jika sesi sudah terminal (DONE/EXPIRED/CANCELLED)
  * G. Gagal bayar (deny / cancel / expire)
@@ -38,8 +39,20 @@ class MidtransWebhookTest extends TestCase
 {
     use RefreshMongoDatabase;
 
-    /** Server key yang digunakan pada .env.testing */
-    private const SERVER_KEY = 'SB-Mid-server-test';
+    /** Key dummy untuk test; bukan key produksi. */
+    private const SIGNATURE_KEY = 'Mid-server-test-signature';
+
+    private const SERVER_KEY = 'SB-Mid-server-dummy-webhook';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'services.midtrans.signature_key' => self::SIGNATURE_KEY,
+            'services.midtrans.server_key' => self::SERVER_KEY,
+        ]);
+    }
 
     // =========================================================================
     // HELPER
@@ -50,7 +63,7 @@ class MidtransWebhookTest extends TestCase
      */
     private function makeSignature(string $orderId, string $statusCode, string $grossAmount): string
     {
-        return hash('sha512', $orderId.$statusCode.$grossAmount.self::SERVER_KEY);
+        return hash('sha512', $orderId.$statusCode.$grossAmount.self::SIGNATURE_KEY);
     }
 
     /**
@@ -81,6 +94,33 @@ class MidtransWebhookTest extends TestCase
         }
 
         return array_merge($base, array_diff_key($overrides, ['signature_key' => '']));
+    }
+
+    /**
+     * Status transaksi otoritatif dari Midtrans API.
+     *
+     * @param  array<string,mixed>  $overrides
+     * @return array<string,mixed>
+     */
+    private function gatewayStatus(Payment $payment, array $overrides = []): array
+    {
+        return array_merge([
+            'status_code' => '200',
+            'transaction_id' => 'GATEWAY-TXN-123456',
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+            'gross_amount' => (string) $payment->amount_idr,
+        ], $overrides);
+    }
+
+    /**
+     * @param  array<string,mixed>  $overrides
+     */
+    private function fakeGatewayStatus(Payment $payment, array $overrides = []): void
+    {
+        Http::fake([
+            '*/v2/*/status' => Http::response($this->gatewayStatus($payment, $overrides), 200),
+        ]);
     }
 
     // =========================================================================
@@ -130,11 +170,11 @@ class MidtransWebhookTest extends TestCase
     }
 
     #[Test]
-    public function returns_403_when_signature_uses_wrong_server_key(): void
+    public function returns_403_when_signature_uses_wrong_signature_key(): void
     {
         $payment = Payment::factory()->create();
 
-        // Hitung signature dengan server key yang salah
+        // Hitung signature dengan signature key yang salah
         $wrongSignature = hash('sha512',
             $payment->midtrans_order_id.'200'.$payment->amount_idr.'WRONG-KEY'
         );
@@ -147,15 +187,98 @@ class MidtransWebhookTest extends TestCase
     }
 
     #[Test]
-    public function accepts_valid_signature(): void
+    public function accepts_signature_computed_with_signature_key(): void
     {
         $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment);
         $payload = $this->midtransPayload($payment);
 
-        $response = $this->postJson('/api/webhooks/midtrans', $payload);
+        $this->postJson('/api/webhooks/midtrans', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.status', 'processed');
 
-        // Tidak 403 — signature diterima
-        $response->assertStatus(200);
+        $this->assertSame('PAID', $payment->fresh()->status);
+    }
+
+    #[Test]
+    public function accepts_signature_computed_with_server_key(): void
+    {
+        $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment);
+        $signature = hash('sha512',
+            $payment->midtrans_order_id.'200'.$payment->amount_idr.self::SERVER_KEY
+        );
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'signature_key' => $signature,
+        ]))->assertOk()
+            ->assertJsonPath('data.status', 'processed');
+
+        $this->assertSame('PAID', $payment->fresh()->status);
+    }
+
+    #[Test]
+    public function notification_alias_endpoint_processes_valid_notification(): void
+    {
+        $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment);
+
+        $this->postJson('/api/midtrans/notification', $this->midtransPayload($payment))
+            ->assertOk()
+            ->assertJsonPath('data.status', 'processed');
+
+        $this->assertSame('PAID', $payment->fresh()->status);
+    }
+
+    #[Test]
+    public function pending_notification_stores_latest_payload_without_changing_status(): void
+    {
+        $payment = Payment::factory()->create();
+        $gateway = $this->gatewayStatus($payment, ['transaction_status' => 'pending']);
+
+        Http::fake([
+            '*/v2/*/status' => Http::response($gateway, 200),
+        ]);
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'transaction_status' => 'pending',
+        ]))->assertOk();
+
+        $payment->refresh();
+        $this->assertSame('PENDING', $payment->status);
+        $this->assertSame('pending', $payment->midtrans_payload['transaction_status'] ?? null);
+    }
+
+    #[Test]
+    public function returns_403_when_no_signing_key_is_configured(): void
+    {
+        config([
+            'services.midtrans.signature_key' => null,
+            'services.midtrans.server_key' => null,
+        ]);
+
+        $payment = Payment::factory()->create();
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment))
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'INVALID_SIGNATURE');
+    }
+
+    #[Test]
+    public function rejects_unexpected_status_code_format_without_updating_payment(): void
+    {
+        $payment = Payment::factory()->create();
+        $statusCode = 'OK';
+        $grossAmount = (string) $payment->amount_idr;
+        $signature = hash('sha512', $payment->midtrans_order_id.$statusCode.$grossAmount.self::SIGNATURE_KEY);
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'status_code' => $statusCode,
+            'signature_key' => $signature,
+        ]))->assertStatus(400)
+            ->assertJsonPath('error.code', 'INVALID_STATUS_CODE');
+
+        $this->assertSame('PENDING', $payment->fresh()->status);
     }
 
     // =========================================================================
@@ -170,7 +293,7 @@ class MidtransWebhookTest extends TestCase
         $fakeOrderId = 'AB-UNKNOWNORDER';
         $statusCode = '200';
         $grossAmount = '50000';
-        $signature = hash('sha512', $fakeOrderId.$statusCode.$grossAmount.self::SERVER_KEY);
+        $signature = hash('sha512', $fakeOrderId.$statusCode.$grossAmount.self::SIGNATURE_KEY);
 
         $response = $this->postJson('/api/webhooks/midtrans', [
             'order_id' => $fakeOrderId,
@@ -190,28 +313,21 @@ class MidtransWebhookTest extends TestCase
     // =========================================================================
 
     #[Test]
-    public function returns_422_when_gross_amount_does_not_match(): void
+    public function returns_422_when_gateway_gross_amount_does_not_match(): void
     {
         $payment = Payment::factory()->create(['amount_idr' => 50000]);
+        // Body & signature valid; nominal dari gateway yang tidak cocok.
+        $this->fakeGatewayStatus($payment, ['gross_amount' => '1']);
 
-        // Kirim gross_amount yang berbeda dari yang tersimpan
-        $tampered = '1';
-        $orderId = $payment->midtrans_order_id;
-        $statusCode = '200';
-        $signature = hash('sha512', $orderId.$statusCode.$tampered.self::SERVER_KEY);
-
-        $response = $this->postJson('/api/webhooks/midtrans', [
-            'order_id' => $orderId,
-            'status_code' => $statusCode,
-            'gross_amount' => $tampered,
+        $response = $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'settlement',
-            'fraud_status' => 'accept',
-            'signature_key' => $signature,
-        ]);
+        ]));
 
         $response->assertStatus(422)
             ->assertJsonPath('error.code', 'AMOUNT_MISMATCH')
             ->assertJsonPath('error.message', 'Nominal pembayaran tidak sesuai.');
+
+        $this->assertSame('PENDING', $payment->fresh()->status);
     }
 
     // =========================================================================
@@ -222,6 +338,7 @@ class MidtransWebhookTest extends TestCase
     public function returns_200_already_processed_when_payment_already_paid(): void
     {
         $payment = Payment::factory()->paid()->create();
+        $this->fakeGatewayStatus($payment);
         $payload = $this->midtransPayload($payment);
 
         $response = $this->postJson('/api/webhooks/midtrans', $payload);
@@ -238,6 +355,7 @@ class MidtransWebhookTest extends TestCase
         $payment = Payment::factory()->paid()->create([
             'paid_at' => $originalPaidAt,
         ]);
+        $this->fakeGatewayStatus($payment);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment));
 
@@ -254,6 +372,7 @@ class MidtransWebhookTest extends TestCase
     public function idempotent_on_duplicate_notification(): void
     {
         $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment);
         $payload = $this->midtransPayload($payment);
 
         // Kirim notifikasi pertama
@@ -278,6 +397,7 @@ class MidtransWebhookTest extends TestCase
     public function settlement_marks_payment_as_paid(): void
     {
         $payment = Payment::factory()->create(['amount_idr' => 35000]);
+        $this->fakeGatewayStatus($payment);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'settlement',
@@ -292,6 +412,7 @@ class MidtransWebhookTest extends TestCase
     public function settlement_marks_expired_payment_as_paid(): void
     {
         $payment = Payment::factory()->expired()->create(['amount_idr' => 35000]);
+        $this->fakeGatewayStatus($payment, ['transaction_status' => 'settlement']);
 
         $response = $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'settlement',
@@ -309,6 +430,7 @@ class MidtransWebhookTest extends TestCase
     public function capture_with_fraud_accept_marks_payment_as_paid(): void
     {
         $payment = Payment::factory()->create(['amount_idr' => 50000]);
+        $this->fakeGatewayStatus($payment, ['transaction_status' => 'capture', 'fraud_status' => 'accept']);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'capture',
@@ -323,6 +445,7 @@ class MidtransWebhookTest extends TestCase
     public function capture_with_fraud_challenge_does_not_update_payment(): void
     {
         $payment = Payment::factory()->create(['amount_idr' => 50000]);
+        $this->fakeGatewayStatus($payment, ['transaction_status' => 'capture', 'fraud_status' => 'challenge']);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'capture',
@@ -335,25 +458,26 @@ class MidtransWebhookTest extends TestCase
     }
 
     #[Test]
-    public function settlement_saves_transaction_id_and_payload(): void
+    public function settlement_does_not_trust_transaction_id_from_request_body(): void
     {
         $payment = Payment::factory()->create();
-        $txnId = 'TXN-REALID12345';
+        $this->fakeGatewayStatus($payment, ['transaction_id' => 'GATEWAY-TXN-REAL']);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
-            'transaction_id' => $txnId,
+            'transaction_id' => 'FORGED-TXN-ID',
             'transaction_status' => 'settlement',
-        ]));
+        ]))->assertOk();
 
         $payment->refresh();
-        $this->assertEquals($txnId, $payment->midtrans_txn_id);
-        $this->assertNotEmpty($payment->midtrans_payload);
+        $this->assertSame('PAID', $payment->status);
+        $this->assertNotSame('FORGED-TXN-ID', $payment->midtrans_txn_id);
     }
 
     #[Test]
     public function settlement_with_invalid_status_code_does_not_mark_payment_as_paid(): void
     {
         $payment = Payment::factory()->create(['amount_idr' => 35000]);
+        $this->fakeGatewayStatus($payment, ['status_code' => '500']);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'settlement',
@@ -368,6 +492,12 @@ class MidtransWebhookTest extends TestCase
     public function late_expire_does_not_downgrade_paid_payment(): void
     {
         $payment = Payment::factory()->create(['amount_idr' => 35000]);
+        Http::fakeSequence()
+            ->push($this->gatewayStatus($payment), 200)
+            ->push($this->gatewayStatus($payment, [
+                'status_code' => '202',
+                'transaction_status' => 'expire',
+            ]), 200);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'settlement',
@@ -390,6 +520,7 @@ class MidtransWebhookTest extends TestCase
             'session_id' => (string) $session->_id,
             'amount_idr' => $session->amount_idr,
         ]);
+        $this->fakeGatewayStatus($payment);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'settlement',
@@ -409,6 +540,7 @@ class MidtransWebhookTest extends TestCase
             'session_id' => (string) $session->_id,
             'amount_idr' => $session->amount_idr,
         ]);
+        $this->fakeGatewayStatus($payment);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'settlement',
@@ -428,6 +560,7 @@ class MidtransWebhookTest extends TestCase
             'session_id' => (string) $session->_id,
             'amount_idr' => $session->amount_idr,
         ]);
+        $this->fakeGatewayStatus($payment);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'settlement',
@@ -447,6 +580,7 @@ class MidtransWebhookTest extends TestCase
     public function deny_marks_payment_as_failed(): void
     {
         $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment, ['transaction_status' => 'deny', 'status_code' => '202']);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'deny',
@@ -461,6 +595,7 @@ class MidtransWebhookTest extends TestCase
     public function cancel_marks_payment_as_failed(): void
     {
         $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment, ['transaction_status' => 'cancel', 'status_code' => '202']);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'cancel',
@@ -475,6 +610,7 @@ class MidtransWebhookTest extends TestCase
     public function expire_marks_payment_as_expired(): void
     {
         $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment, ['transaction_status' => 'expire', 'status_code' => '202']);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'expire',
@@ -486,9 +622,10 @@ class MidtransWebhookTest extends TestCase
     }
 
     #[Test]
-    public function failed_payment_saves_raw_payload(): void
+    public function failed_payment_does_not_store_body_notification(): void
     {
         $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment, ['transaction_status' => 'deny', 'status_code' => '202']);
 
         $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
             'transaction_status' => 'deny',
@@ -496,7 +633,8 @@ class MidtransWebhookTest extends TestCase
         ]));
 
         $payment->refresh();
-        $this->assertNotEmpty($payment->midtrans_payload);
+        $this->assertSame('FAILED', $payment->status);
+        $this->assertArrayNotHasKey('signature_key', $payment->midtrans_payload ?? []);
     }
 
     // =========================================================================
@@ -507,6 +645,7 @@ class MidtransWebhookTest extends TestCase
     public function webhook_endpoint_is_publicly_accessible_without_auth_token(): void
     {
         $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment);
         $payload = $this->midtransPayload($payment);
 
         // Request tanpa header Authorization apapun
@@ -520,10 +659,50 @@ class MidtransWebhookTest extends TestCase
     public function webhook_returns_ok_status_on_success(): void
     {
         $payment = Payment::factory()->create();
+        $this->fakeGatewayStatus($payment);
 
         $response = $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment));
 
         $response->assertStatus(200)
             ->assertJsonPath('data.status', 'processed');
+    }
+
+    // =========================================================================
+    // I. BODY NOTIFIKASI TIDAK DIPERCAYA
+    // =========================================================================
+
+    #[Test]
+    public function forged_settlement_in_body_cannot_mark_payment_as_paid(): void
+    {
+        $payment = Payment::factory()->create(['amount_idr' => 50000]);
+        $this->fakeGatewayStatus($payment, [
+            'transaction_status' => 'deny',
+            'status_code' => '202',
+        ]);
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment, [
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+            'transaction_id' => 'FORGED-TXN-ID',
+        ]))->assertOk();
+
+        $payment->refresh();
+        $this->assertNotSame('PAID', $payment->status);
+        $this->assertNotSame('FORGED-TXN-ID', $payment->midtrans_txn_id);
+    }
+
+    #[Test]
+    public function returns_502_when_gateway_status_lookup_fails(): void
+    {
+        $payment = Payment::factory()->create();
+        Http::fake([
+            '*/v2/*/status' => Http::response(['status_message' => 'Gateway down'], 500),
+        ]);
+
+        $this->postJson('/api/webhooks/midtrans', $this->midtransPayload($payment))
+            ->assertStatus(502)
+            ->assertJsonPath('error.code', 'MIDTRANS_ERROR');
+
+        $this->assertSame('PENDING', $payment->fresh()->status);
     }
 }

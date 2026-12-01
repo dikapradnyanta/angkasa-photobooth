@@ -12,6 +12,10 @@ info:
     4. Pengelolaan Preset Foto & Paket
     5. Pengelolaan Aset Visual (Frame & Stiker)
     6. Mock Data lengkap untuk keadaan Normal dan **Keadaan Kosong (Empty State)**
+    7. Handoff sekali pakai antar-aplikasi dengan pemeriksaan `Origin`
+    8. Webhook Midtrans yang memverifikasi status dari gateway, bukan dari body request
+    9. Semua endpoint `/api/v1/*` memakai token dengan ability `admin` atau `superadmin`
+    10. Filter tanggal invoice dalam WIB (`Asia/Jakarta`) dan paginasi export CSV
   version: 1.0.0
   contact:
     name: Dika Pradnyanta (Project Lead / PM)
@@ -46,8 +50,11 @@ paths:
     post:
       tags:
         - Auth
-      summary: Login Admin dengan Google
-      description: Memverifikasi Google ID Token, mencocokkan email dengan daftar admin terdaftar, dan menerbitkan token JWT.
+      summary: Login Operator Booth dengan Google
+      description: |
+        Memverifikasi Google ID Token. Email yang belum terdaftar otomatis dibuat sebagai
+        operator booth beserta kiosknya; email yang sudah ada diaktifkan dan diberi token
+        Sanctum. Akun yang nonaktif ditolak. Ini bukan akses administrator website.
       requestBody:
         required: true
         content:
@@ -70,12 +77,6 @@ paths:
                 $ref: '#/components/schemas/AuthSuccessResponse'
         '401':
           description: Token Google tidak valid atau kedaluwarsa
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Email Google tidak terdaftar dalam daftar admin yang diizinkan
           content:
             application/json:
               schema:
@@ -115,6 +116,9 @@ paths:
         - Grafik tren (berdasarkan filter range Harian, Mingguan, Bulanan)
         - Daftar preset terpopuler dan proporsi pendapatan
         - Status perangkat bilik foto (Kamera, Printer DNP, Gateway QRIS)
+        - ETag untuk polling hemat bandwidth (kirim kembali sebagai `If-None-Match`; data belum berubah → 304 tanpa body)
+
+        Untuk admin yang terikat `kiosk_id`, filter kiosk dipaksa server-side: `?kiosk_id=` milik kiosk lain ditolak 403.
       security:
         - BearerAuth: []
       parameters:
@@ -126,9 +130,26 @@ paths:
             type: string
             enum: [Harian, Mingguan, Bulanan]
             default: Harian
+        - name: kiosk_id
+          in: query
+          required: false
+          description: Filter kiosk; untuk admin scoped, nilai harus kiosk miliknya sendiri (jika tidak → 403 FORBIDDEN)
+          schema:
+            type: string
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag dari respons sebelumnya; jika konten belum berubah, server mengembalikan 304 tanpa body
+          schema:
+            type: string
       responses:
         '200':
           description: Data ringkasan berhasil diambil (Mendukung contoh normal dan contoh kosong)
+          headers:
+            ETag:
+              description: Hash konten respons, kirim kembali pada `If-None-Match` untuk request berikutnya
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -312,6 +333,57 @@ paths:
                       recent_sessions: []
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Admin scoped mencoba mengakses kiosk lain
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: 'Akses ke kiosk lain tidak diizinkan.'
+        '304':
+          description: Data belum berubah sesuai `If-None-Match`; respons tanpa body
+
+  /api/booth/heartbeat:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Booth
+      summary: Heartbeat Kiosk & Perbarui Status ONLINE
+      description: |
+        Dipanggil saat kiosk dipasang (mount) dan setiap 30 detik berikutnya.
+        Menandai kiosk milik admin sebagai `ONLINE`, memperbarui `last_ping_at = now()`,
+        lalu mengembalikan payload telemetri yang sama dengan `GET /api/v1/booths/me`.
+        Membutuhkan token Sanctum dengan role admin dan ability `booth`. Tidak ada request body.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Status kiosk diperbarui; telemetri terkini berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothTelemetryResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Token tidak memiliki ability `booth`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
+        '404':
+          description: Kiosk admin belum terdaftar (`KIOSK_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
 
   /sessions:
     get:
@@ -494,6 +566,109 @@ paths:
                         type: string
                       status:
                         type: string
+
+  /api/admin/sessions/{id}/force-release:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Sessions
+      summary: Lepaskan Bilik Secara Paksa (Pemulihan Deadlock Kiosk)
+      description: |
+        Untuk sesi yang pembayarannya PAID tetapi `booth_released_at` masih kosong.
+        Membutuhkan `booth_release_pending_at` dan Payment berstatus PAID. Jika bilik sudah dilepas,
+        respons 200 idempoten tanpa audit baru. `reason` wajib string maksimal 255 karakter.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ID sesi (MongoDB ObjectId)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  maxLength: 255
+                  example: Handoff tidak jadi di-scan pengunjung
+      responses:
+        '200':
+          description: Bilik dilepas, atau sudah dilepas sebelumnya (idempoten)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      _id:
+                        type: string
+                      status:
+                        type: string
+                        example: DONE
+                      booth_released_at:
+                        type: string
+                        format: date-time
+                  message:
+                    type: string
+              examples:
+                Released:
+                  value:
+                    data:
+                      _id: 65f0c2b8e4b0a12c9d3e4f10
+                      status: DONE
+                      booth_released_at: '2026-11-28T07:15:00+00:00'
+                    message: Bilik berhasil dilepas secara paksa.
+                AlreadyReleased:
+                  value:
+                    data:
+                      _id: 65f0c2b8e4b0a12c9d3e4f10
+                      status: DONE
+                      booth_released_at: '2026-11-28T07:15:00+00:00'
+                    message: 'Bilik sudah dilepas untuk sesi ini.'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/SessionNotFoundError'
+        '422':
+          description: Prasyarat rilis tidak terpenuhi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum: [RELEASE_NOT_PENDING, PAYMENT_NOT_PAID]
+                      message:
+                        type: string
+              examples:
+                ReleaseNotPending:
+                  value:
+                    error:
+                      code: RELEASE_NOT_PENDING
+                      message: Sesi tidak menunggu pelepasan bilik.
+                PaymentNotPaid:
+                  value:
+                    error:
+                      code: PAYMENT_NOT_PAID
+                      message: Pembayaran untuk sesi ini belum lunas.
 
   /presets:
     get:
@@ -684,6 +859,10 @@ paths:
       tags:
         - Booth
       summary: Perbarui Konfigurasi Booth & Kiosk
+      description: |
+        Memperbarui nama, lokasi, dan batas waktu layar kiosk milik admin, lalu mengembalikan
+        payload telemetri yang sama dengan `GET /api/v1/booths/me`.
+        `hardware_info` adalah data milik perangkat bersifat read-only dan tidak dapat ditulis admin.
       security:
         - BearerAuth: []
       requestBody:
@@ -692,16 +871,48 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+                - name
+                - location
+                - screen_timeout_seconds
+              additionalProperties: false
               properties:
                 name:
                   type: string
+                  maxLength: 120
+                  example: AngkasaBooth Grand Atrium
                 location:
                   type: string
+                  maxLength: 160
+                  example: Grand Atrium, Lantai GF - Mall Living World
                 screen_timeout_seconds:
                   type: integer
+                  minimum: 30
+                  maximum: 600
+                  example: 120
       responses:
         '200':
-          description: Konfigurasi berhasil disimpan
+          description: Konfigurasi berhasil disimpan; telemetri terkini dikembalikan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothTelemetryResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Admin mencoba mengubah kiosk lain (`kiosk_id` asing)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
+        '404':
+          description: Kiosk admin belum terdaftar (`KIOSK_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoothErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   /invoices:
     get:
@@ -711,13 +922,15 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - name: from
+        - name: date_from
           in: query
+          description: Batas awal tanggal dalam WIB (`Asia/Jakarta`), dimulai dari 00:00
           schema:
             type: string
             format: date
-        - name: to
+        - name: date_to
           in: query
+          description: Batas akhir tanggal dalam WIB (`Asia/Jakarta`), termasuk sampai 23:59:59
           schema:
             type: string
             format: date
@@ -729,13 +942,250 @@ paths:
         '200':
           description: Daftar invoice berhasil diambil
 
+  /api/admin/payments/charge:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Buat Tagihan via Midtrans (Admin)
+      description: 403 berasal dari `canAccessKiosk` di PaymentController, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Tagihan berhasil dibuat
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/ChargeConflictError'
+        '422':
+          $ref: '#/components/responses/ChargeInvalidStateError'
+
+  /api/admin/payments/{id}:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    get:
+      tags:
+        - Invoices
+      summary: Detail Pembayaran (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detail pembayaran berhasil diambil
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/admin/payments/{id}/cancel:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Batalkan Pembayaran Pending (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pembayaran berhasil dibatalkan
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '422':
+          $ref: '#/components/responses/CannotCancelPaymentError'
+
+  /api/admin/payments/{id}/status:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    get:
+      tags:
+        - Invoices
+      summary: Cek Status Pembayaran ke Midtrans (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Status pembayaran berhasil diambil
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/admin/invoices/{id}:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    get:
+      tags:
+        - Invoices
+      summary: Detail Invoice (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detail invoice berhasil diambil
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/admin/invoices/by-session/{sessionId}:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    get:
+      tags:
+        - Invoices
+      summary: Invoice untuk Satu Sesi (Admin)
+      description: 403 berasal dari `canAccessKiosk` di InvoiceController, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice sesi berhasil diambil
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/admin/invoices/{id}/mark-paid:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Tandai Invoice sebagai PAID (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice berhasil ditandai sebagai PAID
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/CannotUpdateInvoiceError'
+        '422':
+          $ref: '#/components/responses/CannotUpdateInvoiceStateError'
+
+  /api/admin/invoices/{id}/refund:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Refund Invoice (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice berhasil di-refund
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/AlreadyRefundedError'
+        '422':
+          $ref: '#/components/responses/CannotRefundInvoiceError'
+
+  /api/admin/invoices/{id}/cancel:
+    servers:
+      - url: http://localhost:8000
+        description: Local Development Environment (path di luar prefix /api/v1)
+      - url: https://api.angkasa.digital
+        description: Staging/Production Environment (path di luar prefix /api/v1)
+    post:
+      tags:
+        - Invoices
+      summary: Batalkan Invoice Pending (Admin)
+      description: 403 berasal dari `canAccessKiosk` di `resolvePayment`, bukan middleware `kiosk.scope`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice berhasil dibatalkan
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/CannotCancelInvoiceError'
+        '422':
+          $ref: '#/components/responses/CannotCancelInvoiceStateError'
+
 components:
   securitySchemes:
     BearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Masukkan Token JWT Sanctum yang diperoleh dari endpoint `/auth/google`
+      description: Token Sanctum dari handoff OAuth Google; endpoint `/api/v1/*` menerima ability `admin` atau `superadmin`, sedangkan ability `booth`/`decoration` ditolak
 
   responses:
     UnauthorizedError:
@@ -760,12 +1210,161 @@ components:
             message: Data sesi atau resource yang diminta tidak ditemukan.
             code: 404
 
+    SessionNotFoundError:
+      description: Sesi tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: SESSION_NOT_FOUND
+              message: 'Sesi tidak ditemukan.'
+
     ValidationError:
       description: Kesalahan validasi formulir input
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ValidationErrorResponse'
+
+    ForbiddenError:
+      description: Akses ke kiosk lain ditolak, baik oleh middleware `kiosk.scope` maupun pemeriksaan `canAccessKiosk` di controller admin
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: FORBIDDEN
+              message: 'Akses ke kiosk lain tidak diizinkan.'
+
+    CannotCancelInvoiceError:
+      description: Invoice tidak bisa dibatalkan karena statusnya berubah saat transisi dijaga
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: CANNOT_CANCEL
+              message: "Invoice tidak bisa dibatalkan karena statusnya sudah berubah menjadi 'PAID'."
+
+    CannotUpdateInvoiceError:
+      description: Invoice tidak bisa ditandai sebagai PAID (sudah PAID, atau status berubah saat transisi dijaga)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          examples:
+            AlreadyPaid:
+              value:
+                error:
+                  code: ALREADY_PAID
+                  message: 'Invoice sudah berstatus PAID.'
+            StateChanged:
+              value:
+                error:
+                  code: CANNOT_UPDATE
+                  message: "Invoice tidak bisa ditandai sebagai PAID karena statusnya sudah berubah menjadi 'PAID'."
+
+    CannotUpdateInvoiceStateError:
+      description: Invoice berstatus bukan PENDING tidak bisa ditandai sebagai PAID
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: CANNOT_UPDATE
+              message: "Invoice dengan status 'FAILED' tidak bisa ditandai sebagai PAID."
+
+    CannotCancelInvoiceStateError:
+      description: Invoice berstatus bukan PENDING tidak bisa dibatalkan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: CANNOT_CANCEL
+              message: "Invoice dengan status 'PAID' tidak bisa dibatalkan."
+
+    CannotCancelPaymentError:
+      description: Pembayaran berstatus bukan PENDING tidak bisa dibatalkan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: CANNOT_CANCEL
+              message: "Pembayaran dengan status 'PAID' tidak bisa dibatalkan."
+
+    ChargeConflictError:
+      description: Sesi sudah punya tagihan aktif atau sudah dibayar
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          examples:
+            PaymentAlreadyExists:
+              value:
+                error:
+                  code: PAYMENT_ALREADY_EXISTS
+                  message: 'Sudah ada tagihan pembayaran yang masih aktif untuk sesi ini.'
+            AlreadyPaid:
+              value:
+                error:
+                  code: ALREADY_PAID
+                  message: 'Sesi ini sudah dibayar.'
+
+    ChargeInvalidStateError:
+      description: Sesi sudah berakhir atau nominal sesi tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          examples:
+            SessionEnded:
+              value:
+                error:
+                  code: SESSION_ENDED
+                  message: 'Sesi sudah berakhir, tidak bisa membuat tagihan baru.'
+            InvalidAmount:
+              value:
+                error:
+                  code: INVALID_AMOUNT
+                  message: 'Nominal sesi tidak valid (harus > 0).'
+
+    AlreadyRefundedError:
+      description: Invoice sudah di-refund
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          example:
+            error:
+              code: ALREADY_REFUNDED
+              message: 'Invoice sudah di-refund.'
+
+    CannotRefundInvoiceError:
+      description: Invoice tidak bisa di-refund (belum PAID, atau refund gagal diproses)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BoothErrorResponse'
+          examples:
+            NotPaid:
+              value:
+                error:
+                  code: CANNOT_REFUND
+                  message: "Invoice dengan status 'PENDING' tidak bisa di-refund."
+            ProcessingFailed:
+              value:
+                error:
+                  code: CANNOT_REFUND
+                  message: 'Refund gagal diproses.'
 
   schemas:
     ErrorResponse:
@@ -802,6 +1401,20 @@ components:
           example:
             preset_id:
               - "Bidang preset id wajib diisi."
+
+    BoothErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum: [FORBIDDEN, KIOSK_NOT_FOUND, SESSION_NOT_FOUND, CANNOT_CANCEL, CANNOT_UPDATE, CANNOT_REFUND, ALREADY_REFUNDED, PAYMENT_ALREADY_EXISTS, ALREADY_PAID, SESSION_ENDED, INVALID_AMOUNT]
+              example: KIOSK_NOT_FOUND
+            message:
+              type: string
+              example: Kiosk belum terdaftar.
 
     AuthSuccessResponse:
       type: object

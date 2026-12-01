@@ -126,7 +126,9 @@ class ContractApiTest extends TestCase
 
         Sanctum::actingAs(AdminUser::factory()->create());
 
-        $this->postJson('/api/v1/session/ANGKASA-TEST', [
+        $session = Session::factory()->create();
+
+        $this->postJson('/api/v1/session/'.(string) $session->_id, [
             'photos' => [[
                 'cloudinary_id' => 'sync-photo-1',
                 'url' => 'https://example.com/a.jpg',
@@ -136,7 +138,7 @@ class ContractApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.photos', 1);
 
-        $this->getJson('/api/v1/session/ANGKASA-TEST')
+        $this->getJson('/api/v1/session/'.(string) $session->_id)
             ->assertOk()
             ->assertJsonPath('data.frameColor', '#8E8AE0')
             ->assertJsonPath('data.photos.0.url', 'https://example.com/a.jpg');

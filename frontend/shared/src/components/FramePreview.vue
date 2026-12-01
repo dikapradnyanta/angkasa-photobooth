@@ -1,5 +1,5 @@
 <template>
-  <div class="relative mx-auto overflow-hidden rounded-xl border border-white/20" :style="canvasStyle">
+  <div class="relative mx-auto overflow-hidden rounded-none border border-surface-container-high" :style="canvasStyle">
     <template v-if="imageUrl && frameLayer === 'background'">
       <img
         v-for="layer in frameLayers"
@@ -19,9 +19,9 @@
       class="pointer-events-none absolute border border-dashed border-white/80"
       :style="[rectStyle(rect), { backgroundColor: slotBackground(rect.slot) }]"
     >
-      <span class="absolute left-0.5 top-0.5 text-[7px] font-bold text-white">P{{ rect.photoIndex + 1 }}</span>
+      <span class="absolute left-0.5 top-0.5 text-[7px] font-bold text-on-primary">P{{ rect.photoIndex + 1 }}</span>
       <span
-        class="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300 ring-1 ring-black/40"
+        class="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-warning ring-1 ring-surface-container-lowest"
         :style="focalStyle(rect.slot)"
       ></span>
     </div>
@@ -41,13 +41,13 @@
 
 <script setup>
 import { computed } from 'vue'
-import { photoFitStyle, resolveGeometrySlots, shapeStyle } from '@/composables/useFrameSlots'
+import { photoFitStyle, resolveGeometrySlots, shapeStyle } from '@shared/composables/useFrameSlots'
 
 const props = defineProps({
   imageUrl: { type: String, default: '' },
   geometry: { type: Object, default: () => null },
   width: { type: Number, default: 160 },
-  frameColor: { type: String, default: '#8E8AE0' },
+  frameColor: { type: String, default: '#aba7ff' },
   backgroundColor: { type: String, default: '#15102f' },
   opacity: { type: Number, default: 0.6 }
 })

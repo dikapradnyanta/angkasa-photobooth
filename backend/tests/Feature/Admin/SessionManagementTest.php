@@ -242,6 +242,8 @@ class SessionManagementTest extends TestCase
     #[Test]
     public function booth_store_rejects_frame_with_different_photo_count(): void
     {
+        $this->bindAdminToKiosk();
+
         $threePose = Asset::factory()->ofType('FRAME')->create([
             'admin_user_id' => (string) $this->admin->_id,
             'meta' => ['slots' => Asset::defaultFrameSlots(3, 'strip_2x6')],
@@ -349,6 +351,8 @@ class SessionManagementTest extends TestCase
     #[Test]
     public function booth_release_rejects_session_without_handoff(): void
     {
+        $this->bindAdminToKiosk();
+
         $session = Session::factory()->active()->create([
             'kiosk_id' => (string) $this->kiosk->_id,
         ]);
@@ -356,16 +360,16 @@ class SessionManagementTest extends TestCase
         auth()->forgetGuards();
         Sanctum::actingAs($this->admin, ['booth']);
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-00001',
-        ])
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release')
             ->assertUnprocessable()
             ->assertJsonPath('error.code', 'HANDOFF_REQUIRED');
     }
 
     #[Test]
-    public function booth_release_rejects_unpaid_or_mismatched_invoice(): void
+    public function booth_release_allows_unpaid_session_after_handoff(): void
     {
+        $this->bindAdminToKiosk();
+
         $session = Session::factory()->active()->create([
             'kiosk_id' => (string) $this->kiosk->_id,
             'handoff_used_at' => now(),
@@ -374,45 +378,33 @@ class SessionManagementTest extends TestCase
         Payment::factory()->create([
             'session_id' => (string) $session->_id,
             'kiosk_id' => (string) $this->kiosk->_id,
-            'invoice_ref' => 'INV-20261124-00001',
+            'status' => 'PENDING',
         ]);
 
         auth()->forgetGuards();
         Sanctum::actingAs($this->admin, ['booth']);
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-00001',
-        ])
-            ->assertUnprocessable()
-            ->assertJsonPath('error.code', 'INVOICE_NOT_VALID');
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release')
+            ->assertOk()
+            ->assertJsonPath('data.session_id', (string) $session->_id);
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-99999',
-        ])
-            ->assertUnprocessable()
-            ->assertJsonPath('error.code', 'INVOICE_NOT_VALID');
+        $this->assertNotNull($session->fresh()->booth_released_at);
     }
 
     #[Test]
     public function booth_release_frees_kiosk_while_old_decoration_continues(): void
     {
+        $this->bindAdminToKiosk();
+
         $session = Session::factory()->decorating()->create([
             'kiosk_id' => (string) $this->kiosk->_id,
             'handoff_used_at' => now(),
         ]);
 
-        Payment::factory()->paid()->create([
-            'session_id' => (string) $session->_id,
-            'kiosk_id' => (string) $this->kiosk->_id,
-            'invoice_ref' => 'INV-20261124-00001',
-        ]);
-
         auth()->forgetGuards();
         Sanctum::actingAs($this->admin, ['booth']);
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-00001',
-        ])
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release')
             ->assertOk()
             ->assertJsonPath('data.session_id', (string) $session->_id);
 
@@ -426,18 +418,14 @@ class SessionManagementTest extends TestCase
     }
 
     #[Test]
-    public function paid_done_session_still_waits_for_invoice_release(): void
+    public function done_session_can_be_released_manually_after_handoff(): void
     {
+        $this->bindAdminToKiosk();
+
         $session = Session::factory()->done()->create([
             'kiosk_id' => (string) $this->kiosk->_id,
             'handoff_used_at' => now(),
             'booth_release_pending_at' => now(),
-        ]);
-
-        Payment::factory()->paid()->create([
-            'session_id' => (string) $session->_id,
-            'kiosk_id' => (string) $this->kiosk->_id,
-            'invoice_ref' => 'INV-20261124-00002',
         ]);
 
         auth()->forgetGuards();
@@ -447,9 +435,7 @@ class SessionManagementTest extends TestCase
             'preset_id' => (string) $this->preset->_id,
         ])->assertStatus(409)->assertJsonPath('error.code', 'KIOSK_BUSY');
 
-        $this->postJson('/api/booth/sessions/'.$session->_id.'/release', [
-            'invoice_ref' => 'INV-20261124-00002',
-        ])->assertOk();
+        $this->postJson('/api/booth/sessions/'.$session->_id.'/release')->assertOk();
 
         $this->postJson('/api/booth/sessions', [
             'preset_id' => (string) $this->preset->_id,
@@ -973,6 +959,144 @@ class SessionManagementTest extends TestCase
     }
 
     // =========================================================================
+    // E2. FORCE RELEASE — PEMULIHAN DEADLOCK KIOSK
+    // =========================================================================
+
+    #[Test]
+    public function force_release_releases_booth_and_records_audit(): void
+    {
+        $session = Session::factory()->done()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'booth_release_pending_at' => now(),
+        ]);
+        Payment::factory()->paid()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => (string) $this->kiosk->_id,
+        ]);
+
+        $reason = 'Handoff tidak jadi di-scan pengunjung';
+
+        $this->postJson("/api/admin/sessions/{$session->_id}/force-release", [
+            'reason' => $reason,
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Bilik berhasil dilepas secara paksa.');
+
+        $this->assertNotNull($session->fresh()->booth_released_at);
+
+        $auditLog = AuditLog::forAction('session.force_release')->first();
+
+        $this->assertNotNull($auditLog);
+        $this->assertSame('Session', $auditLog->resource_type);
+        $this->assertSame((string) $session->_id, $auditLog->resource_id);
+        $this->assertNull($auditLog->changes['before']['booth_released_at']);
+        $this->assertNotNull($auditLog->changes['after']['booth_released_at']);
+        $this->assertSame($reason, $auditLog->changes['after']['force_release_reason']);
+    }
+
+    #[Test]
+    public function force_release_returns_422_without_paid_payment(): void
+    {
+        $session = Session::factory()->done()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'booth_release_pending_at' => now(),
+        ]);
+        Payment::factory()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => (string) $this->kiosk->_id,
+        ]);
+
+        $this->postJson("/api/admin/sessions/{$session->_id}/force-release", [
+            'reason' => 'Perlu dibersihkan',
+        ])
+            ->assertUnprocessable()
+            ->assertJson([
+                'error' => [
+                    'code' => 'PAYMENT_NOT_PAID',
+                    'message' => 'Pembayaran untuk sesi ini belum lunas.',
+                ],
+            ]);
+
+        $this->assertNull($session->fresh()->booth_released_at);
+    }
+
+    #[Test]
+    public function force_release_returns_422_when_release_is_not_pending(): void
+    {
+        $session = Session::factory()->done()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'booth_release_pending_at' => null,
+        ]);
+        Payment::factory()->paid()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => (string) $this->kiosk->_id,
+        ]);
+
+        $this->postJson("/api/admin/sessions/{$session->_id}/force-release", [
+            'reason' => 'Tidak ada penanda rilis',
+        ])
+            ->assertUnprocessable()
+            ->assertJson([
+                'error' => [
+                    'code' => 'RELEASE_NOT_PENDING',
+                    'message' => 'Sesi tidak menunggu pelepasan bilik.',
+                ],
+            ]);
+
+        $this->assertNull($session->fresh()->booth_released_at);
+    }
+
+    #[Test]
+    public function force_release_returns_403_for_another_kiosk(): void
+    {
+        $session = Session::factory()->done()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'booth_release_pending_at' => now(),
+        ]);
+        Payment::factory()->paid()->create([
+            'session_id' => (string) $session->_id,
+            'kiosk_id' => (string) $this->kiosk->_id,
+        ]);
+
+        $otherKiosk = Kiosk::factory()->create();
+        Sanctum::actingAs(AdminUser::factory()->create([
+            'kiosk_id' => (string) $otherKiosk->_id,
+        ]));
+
+        $this->postJson("/api/admin/sessions/{$session->_id}/force-release", [
+            'reason' => 'Coba kiosk lain',
+        ])
+            ->assertForbidden()
+            ->assertJson([
+                'error' => [
+                    'code' => 'FORBIDDEN',
+                    'message' => 'Akses ke kiosk lain tidak diizinkan.',
+                ],
+            ]);
+
+        $this->assertNull($session->fresh()->booth_released_at);
+    }
+
+    #[Test]
+    public function force_release_is_idempotent_when_booth_already_released(): void
+    {
+        $session = Session::factory()->done()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'booth_release_pending_at' => now(),
+            'booth_released_at' => now()->subMinute(),
+        ]);
+
+        $this->postJson("/api/admin/sessions/{$session->_id}/force-release", [
+            'reason' => 'Retry setelah rilis sebelumnya',
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Bilik sudah dilepas untuk sesi ini.');
+
+        $this->assertNotNull($session->fresh()->booth_released_at);
+        $this->assertNull(AuditLog::forAction('session.force_release')->first());
+    }
+
+    // =========================================================================
     // F. STATE MACHINE — MODEL UNIT TEST
     // =========================================================================
 
@@ -1087,5 +1211,10 @@ class SessionManagementTest extends TestCase
         $this->preset = Preset::factory()->create(['price_idr' => 35000]);
 
         Sanctum::actingAs($this->admin);
+    }
+
+    private function bindAdminToKiosk(): void
+    {
+        $this->admin->update(['kiosk_id' => (string) $this->kiosk->_id]);
     }
 }

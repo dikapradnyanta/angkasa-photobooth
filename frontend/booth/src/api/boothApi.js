@@ -68,6 +68,10 @@ export const boothApi = {
     return request('/booth/me')
   },
 
+  heartbeat() {
+    return request('/booth/heartbeat', { method: 'POST' })
+  },
+
   createSession(presetId, frameId = null) {
     return request('/booth/sessions', {
       method: 'POST',
@@ -75,11 +79,10 @@ export const boothApi = {
     })
   },
 
-  releaseSession(sessionId, invoiceRef) {
+  releaseSession(sessionId) {
     return withIdempotency(`release:${sessionId}`, (idempotencyKey) =>
       request(`/booth/sessions/${encodeURIComponent(sessionId)}/release`, {
         method: 'POST',
-        body: JSON.stringify({ invoice_ref: invoiceRef }),
         idempotencyKey
       })
     )

@@ -266,6 +266,36 @@ class PaymentChargeTest extends TestCase
         $this->assertLessThanOrEqual(16, $diff);
     }
 
+    #[Test]
+    public function charge_replaces_pending_payment_when_qr_already_expired(): void
+    {
+        $session = Session::factory()->active()->create(['amount_idr' => 35000]);
+        $oldPayment = Payment::factory()->create([
+            'session_id' => (string) $session->_id,
+            'status' => 'PENDING',
+            'expired_at' => now()->subMinute(),
+        ]);
+
+        $this->mockMidtransCharge([
+            'status_code' => '201',
+            'transaction_id' => 'TXN-RETRY-QR',
+            'qr_string' => 'QRIS-STRING-BARU',
+            'actions' => [
+                ['name' => 'generate-qr-code', 'url' => 'https://midtrans.com/qr-baru.png'],
+            ],
+        ]);
+
+        $this->postJson('/api/admin/payments/charge', [
+            'session_id' => (string) $session->_id,
+        ])->assertCreated()
+            ->assertJsonPath('data.qr_string', 'QRIS-STRING-BARU')
+            ->assertJsonPath('data.qr_code_url', 'https://midtrans.com/qr-baru.png')
+            ->assertJsonStructure(['data' => ['payment_id', 'expired_at']]);
+
+        $this->assertSame('EXPIRED', $oldPayment->fresh()->status);
+        $this->assertSame(2, Payment::forSession((string) $session->_id)->count());
+    }
+
     // =========================================================================
     // B. LIST PAYMENTS
     // =========================================================================
@@ -388,20 +418,20 @@ class PaymentChargeTest extends TestCase
     }
 
     #[Test]
-    public function cancel_still_works_even_if_midtrans_api_fails(): void
+    public function cancel_does_not_mark_failed_when_midtrans_api_fails(): void
     {
         $payment = Payment::factory()->create(['status' => 'PENDING']);
 
-        // Mock Midtrans cancel — error (tapi kita tetap cancel di sisi kita)
         Http::fake([
             'api.sandbox.midtrans.com/*' => Http::response(['status_code' => '500'], 500),
         ]);
 
         $this->postJson("/api/admin/payments/{$payment->_id}/cancel")
-            ->assertStatus(200);
+            ->assertStatus(502)
+            ->assertJsonPath('error.code', 'MIDTRANS_ERROR');
 
         $payment->refresh();
-        $this->assertEquals('FAILED', $payment->status);
+        $this->assertEquals('PENDING', $payment->status);
     }
 
     // =========================================================================
@@ -432,6 +462,29 @@ class PaymentChargeTest extends TestCase
         $this->getJson('/api/admin/payments/000000000000000000000000/status')
             ->assertStatus(404)
             ->assertJsonPath('error.code', 'PAYMENT_NOT_FOUND');
+    }
+
+    #[Test]
+    public function check_status_applies_settlement_when_webhook_is_late(): void
+    {
+        $payment = Payment::factory()->create(['amount_idr' => 35000]);
+
+        Http::fake([
+            'api.sandbox.midtrans.com/*' => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+                'gross_amount' => '35000',
+                'transaction_id' => 'TXN-LATE-WEBHOOK',
+                'order_id' => $payment->midtrans_order_id,
+            ], 200),
+        ]);
+
+        $this->getJson("/api/admin/payments/{$payment->_id}/status")->assertOk();
+
+        $payment->refresh();
+        $this->assertSame('PAID', $payment->status);
+        $this->assertSame('TXN-LATE-WEBHOOK', $payment->midtrans_txn_id);
     }
 
     // =========================================================================

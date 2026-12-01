@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import { dashboardApi } from '@/api/dashboardApi'
 
 export function useRiwayat() {
@@ -75,6 +75,8 @@ export function useRiwayat() {
       fetchSessions(1)
     }, 350)
   }
+
+  onUnmounted(() => clearTimeout(searchTimeout))
 
   function handleStatusChange(status) {
     selectedStatus.value = status

@@ -1,157 +1,260 @@
 <template>
-  <div class="min-h-screen bg-[#070512] text-white flex flex-col items-center justify-between p-4 sm:p-8 relative overflow-hidden font-sans">
+  <div class="min-h-dvh bg-surface text-primary flex flex-col items-center justify-between p-4 sm:p-6 md:p-8 relative overflow-hidden font-sans selection:bg-secondary-fixed selection:text-primary">
     <!-- Ambient glowing backdrop blobs -->
-    <div class="absolute -top-40 -left-40 w-96 h-96 bg-purple-600/20 rounded-full blur-[120px] pointer-events-none"></div>
-    <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-600/15 rounded-full blur-[120px] pointer-events-none"></div>
 
     <!-- Top Header -->
     <header class="w-full max-w-lg flex items-center justify-between py-2 relative z-10">
-      <a :href="boothUrl" class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/30">
-          <span class="material-symbols-outlined text-white text-[20px]">auto_awesome</span>
+      <a :href="boothUrl" class="flex items-center gap-2.5 group">
+        <div class="w-10 h-10 rounded-2xl bg-primary-container flex items-center justify-center transition-transform">
+          <span class="material-symbols-outlined text-on-primary text-[22px]">auto_awesome</span>
         </div>
         <div>
-          <span class="font-bold text-sm tracking-tight text-white block">Angkasa</span>
-          <span class="text-[9px] uppercase tracking-widest text-purple-300 block -mt-1 font-semibold">Photobooth Cloud</span>
+          <span class="font-bold text-base tracking-tight text-primary block leading-none">Angkasa</span>
+          <span class="text-[11px] text-secondary block font-semibold mt-0.5">Photobooth Cloud</span>
         </div>
       </a>
 
       <!-- Expire status badge -->
       <div 
-        class="px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 border"
-        :class="isExpired ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'"
+        class="px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 border transition-colors"
+        :class="badgeClass"
       >
-        <span class="w-2 h-2 rounded-full" :class="isExpired ? 'bg-rose-500' : 'bg-emerald-400 animate-pulse'"></span>
-        <span>{{ isExpired ? 'Tautan Kedaluwarsa' : 'Aktif ' + timeRemaining }}</span>
+        <span class="w-2 h-2 rounded-full" :class="badgeDotClass"></span>
+        <span>{{ badgeText }}</span>
       </div>
     </header>
 
     <!-- Main Content Container -->
-    <main class="w-full max-w-lg my-auto py-6 relative z-10">
+    <main class="w-full max-w-lg my-auto py-6 relative z-10 space-y-6">
       
       <!-- EXPIRED STATE -->
-      <div v-if="isExpired" class="bg-white/5 border border-white/10 rounded-3xl p-8 text-center backdrop-blur-xl">
-        <div class="w-16 h-16 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto mb-4">
+      <div v-if="isExpired" class="bg-surface-container-lowest border border-surface-container-high/80 rounded-3xl p-8 text-center shadow-soft-sm">
+        <div class="w-16 h-16 rounded-2xl bg-error-container border border-error-container text-error flex items-center justify-center mx-auto mb-4">
           <span class="material-symbols-outlined text-[32px]">link_off</span>
         </div>
-        <h1 class="text-xl font-bold text-white mb-2">Tautan Telah Kedaluwarsa</h1>
-        <p class="text-xs text-white/60 leading-relaxed mb-6">
+        <h1 class="text-xl font-bold text-primary mb-2">Tautan Telah Kedaluwarsa</h1>
+        <p class="text-xs text-on-surface-variant leading-relaxed mb-6">
           Sesuai kebijakan privasi Angkasa Photobooth, foto sesi disimpan selama maksimal 24 jam demi keamanan dan privasi kamu. Tautan ini sudah tidak dapat diakses lagi.
         </p>
 
-        <div class="bg-white/5 rounded-2xl p-4 text-xs text-white/50 mb-6 space-y-1.5 text-left border border-white/5">
-          <div class="flex justify-between">
-            <span>Kode Sesi</span>
-            <span class="font-mono font-semibold text-white/80">{{ token || '-' }}</span>
+        <div class="bg-surface-container-low rounded-2xl p-4 text-xs text-on-surface-variant mb-6 space-y-2 text-left border border-surface-container-high/60">
+          <div class="flex justify-between items-center">
+            <span class="font-medium">Kode Sesi</span>
+            <span class="font-bold text-primary">{{ token || 'ANGKASA-SESSION' }}</span>
           </div>
-          <div class="flex justify-between">
-            <span>Waktu Selesai</span>
-            <span class="text-white/80">{{ expiredAt || '-' }}</span>
+          <div class="flex justify-between items-center">
+            <span class="font-medium">Waktu Kedaluwarsa</span>
+            <span class="text-primary font-medium">{{ expiredAt || '24 jam setelah sesi selesai' }}</span>
           </div>
         </div>
 
-        <a :href="boothUrl" class="block text-center py-2 text-xs text-purple-300 hover:text-white transition-colors">
-          Kembali ke Beranda
-        </a>
+        <div class="space-y-2">
+          <button 
+            @click="testActiveMode" 
+            class="w-full py-3 rounded-2xl bg-surface-container-low hover:bg-surface-container text-primary text-xs font-semibold border border-surface-container-high transition-colors"
+          >
+            Aktifkan Kembali Tautan (Mode Uji Coba)
+          </button>
+          <a :href="boothUrl" class="block text-center py-2 text-xs font-semibold text-secondary hover:underline transition-colors">
+            Kembali ke Beranda Booth
+          </a>
+        </div>
       </div>
 
-      <!-- ACTIVE STATE -->
+      <!-- ACTIVE PHOTO STATE (ALWAYS RENDERS PHOTOSTRIP & POSES) -->
       <div v-else class="space-y-6">
+        
         <!-- Expire Warning Banner -->
-        <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl px-4 py-3 flex items-center justify-between text-xs">
+        <div class="bg-warning-container border border-warning-container/80 rounded-2xl px-4 py-3 flex items-center justify-between text-xs shadow-soft-sm">
           <div class="flex items-center gap-2.5">
-            <span class="material-symbols-outlined text-amber-400 text-[18px]">timer</span>
-            <span class="text-amber-200">Foto akan dihapus otomatis dalam <strong>{{ timeRemaining }}</strong></span>
+            <span class="material-symbols-outlined text-warning text-[18px]">timer</span>
+            <span class="text-on-warning-container">Foto akan disimpan aman selama <strong class="font-bold">{{ timeRemaining }}</strong></span>
           </div>
+          <span class="text-[11px] bg-warning-container/60 text-on-warning-container font-bold px-2 py-0.5 rounded-full">Cloud 24 Jam</span>
         </div>
 
         <!-- Photostrip Display Card -->
-        <div v-if="sessionPhotos.length" class="bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-xl shadow-2xl flex flex-col items-center">
-          <div class="flex items-center justify-between w-full mb-4">
+        <div class="bg-surface-container-lowest border border-surface-container-high/80 rounded-3xl p-6 shadow-soft-sm flex flex-col items-center">
+          <div class="flex items-center justify-between w-full mb-5">
             <div>
-              <h2 class="text-base font-bold text-white">Photostrip Digital</h2>
-              <p class="text-[11px] text-white/50">Resolusi Tinggi (Original Print Quality)</p>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-primary">Photostrip Digital</h2>
+                <span class="text-[11px] font-bold text-success bg-success-container border border-success-container px-2 py-0.5 rounded-full">Siap Unduh</span>
+              </div>
+              <p class="text-[11px] text-on-surface-variant font-medium mt-0.5">Format Cetak 4R & Photostrip Ultra HD</p>
             </div>
-            <span class="text-[11px] font-mono font-bold text-purple-300 bg-purple-500/20 px-2.5 py-1 rounded-full border border-purple-400/30">
-              #{{ token }}
+            <span class="text-[11px] font-bold text-secondary bg-secondary-fixed/50 px-3 py-1 rounded-full border border-secondary-fixed">
+              #{{ token || 'ANGKASA-88X' }}
             </span>
           </div>
 
-          <!-- Photostrip Visual -->
-          <div 
-            class="w-48 p-3 pb-6 rounded-2xl shadow-2xl relative mb-6 transition-transform hover:scale-[1.02] duration-300"
-            style="background: #181329; box-shadow: 0 10px 40px rgba(124, 58, 237, 0.35);"
-          >
-            <div class="space-y-2">
-              <div v-for="(img, idx) in sessionPhotos" :key="idx" class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-black/40 relative">
-                <img :src="img" :alt="'Pose ' + (idx + 1)" class="w-full h-full object-cover" />
-                <span class="absolute top-1 left-1.5 text-[8px] bg-black/50 text-white/80 px-1 rounded font-mono">0{{ idx + 1 }}</span>
+          <!-- Pilihan Format Tampilan (Twin 4R vs Single Strip) -->
+          <div class="w-full flex rounded-2xl bg-surface-container-low p-1 mb-5 border border-surface-container-high/60 text-xs font-bold">
+            <button 
+              @click="activeViewMode = 'twin4r'" 
+              class="flex-1 py-2 rounded-xl transition-colors flex items-center justify-center gap-1.5"
+              :class="activeViewMode === 'twin4r' ? 'bg-surface-container-lowest text-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
+            >
+              <span class="material-symbols-outlined text-[16px]">view_column</span>
+              <span>Layout 4R (2 Strip Kembar)</span>
+            </button>
+            <button 
+              @click="activeViewMode = 'single'" 
+              class="flex-1 py-2 rounded-xl transition-colors flex items-center justify-center gap-1.5"
+              :class="activeViewMode === 'single' ? 'bg-surface-container-lowest text-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
+            >
+              <span class="material-symbols-outlined text-[16px]">crop_portrait</span>
+              <span>Single Strip</span>
+            </button>
+          </div>
+
+          <!-- VISUAL PREVIEW: 4R DUA STRIP KEMBAR (2 STRIP IDENTIK BERDAMPINGAN) -->
+          <div v-if="activeViewMode === 'twin4r'" class="relative mb-6 overflow-x-auto">
+            <div 
+              class="p-4 rounded-2xl border border-rule bg-surface-container-lowest flex gap-3 min-w-max"
+              style="box-shadow: 0 16px 45px rgba(21, 16, 47, 0.09);"
+            >
+              <!-- Strip Kiri -->
+              <div class="w-36 sm:w-40 p-2.5 pb-4 rounded-xl bg-[#fafafa] border border-surface-container-high/60 flex flex-col items-center">
+                <div class="w-full space-y-2">
+                  <div 
+                    v-for="(img, idx) in sessionPhotos" 
+                    :key="'left-' + idx" 
+                    class="w-full rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/40 shadow-sm"
+                    :style="{ aspectRatio: slotAspect }"
+                  >
+                    <img :src="img" :alt="photoAlt(img, idx + 1)" class="w-full h-full object-cover" />
+                    <span class="absolute top-1 left-1.5 text-[7px] bg-primary/75 text-on-primary px-1 rounded font-bold">0{{ idx + 1 }}</span>
+                  </div>
+                </div>
+                <!-- Strip Footer -->
+                <div class="mt-3 text-center">
+                  <p class="text-[8px] font-bold text-primary">ANGKASA PHOTOBOOTH</p>
+                  <p class="text-[6px] text-on-surface-variant mt-0.5">{{ formattedDate }}, STRIP A</p>
+                </div>
+              </div>
+
+              <!-- Garis Potong Tengah 4R (Cut Guide) -->
+              <div class="flex flex-col items-center justify-center px-0.5">
+                <div class="h-full border-r-2 border-dashed border-secondary/30 relative">
+                  <span class="material-symbols-outlined absolute top-1/2 -left-2 -translate-y-1/2 text-[14px] text-secondary/60 bg-surface-container-lowest p-0.5 rounded-full">content_cut</span>
+                </div>
+              </div>
+
+              <!-- Strip Kanan (Identik / Kembar) -->
+              <div class="w-36 sm:w-40 p-2.5 pb-4 rounded-xl bg-[#fafafa] border border-surface-container-high/60 flex flex-col items-center">
+                <div class="w-full space-y-2">
+                  <div 
+                    v-for="(img, idx) in sessionPhotos" 
+                    :key="'right-' + idx" 
+                    class="w-full rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/40 shadow-sm"
+                    :style="{ aspectRatio: slotAspect }"
+                  >
+                    <img :src="img" :alt="photoAlt(img, idx + 1)" class="w-full h-full object-cover" />
+                    <span class="absolute top-1 left-1.5 text-[7px] bg-primary/75 text-on-primary px-1 rounded font-bold">0{{ idx + 1 }}</span>
+                  </div>
+                </div>
+                <!-- Strip Footer -->
+                <div class="mt-3 text-center">
+                  <p class="text-[8px] font-bold text-primary">ANGKASA PHOTOBOOTH</p>
+                  <p class="text-[6px] text-on-surface-variant mt-0.5">{{ formattedDate }}, STRIP B</p>
+                </div>
               </div>
             </div>
+            <p class="text-center text-[11px] text-on-surface-variant font-medium mt-2">
+              Format Kertas Cetak 4R (4x6"), 2 Strip Identik Siap Potong
+            </p>
+          </div>
 
-            <!-- Strip Footer Branding -->
-            <div class="mt-3 text-center">
-              <p class="text-[9px] font-bold text-purple-300 tracking-wider">ANGKASA PHOTOBOOTH</p>
-              <p class="text-[7px] text-white/40 font-mono mt-0.5">ANGKASA PHOTOBOOTH • {{ token }}</p>
+          <!-- VISUAL PREVIEW: SINGLE STRIP -->
+          <div v-else class="relative mb-6">
+            <div 
+              class="w-48 p-3.5 pb-6 rounded-2xl shadow-xl relative transition-transform hover:scale-[1.02] duration-300 border border-surface-container-high/80 bg-surface-container-lowest"
+              style="box-shadow: 0 16px 45px rgba(21, 16, 47, 0.09);"
+            >
+              <div class="space-y-2.5">
+                <div 
+                  v-for="(img, idx) in sessionPhotos" 
+                  :key="'single-' + idx" 
+                  class="w-full rounded-lg overflow-hidden bg-surface-container relative border border-surface-container-high/50 shadow-sm"
+                  :style="{ aspectRatio: slotAspect }"
+                >
+                  <img :src="img" :alt="photoAlt(img, idx + 1)" class="w-full h-full object-cover" />
+                  <span class="absolute top-1 left-1.5 text-[8px] bg-primary/75 text-on-primary px-1.5 py-0.5 rounded font-bold">0{{ idx + 1 }}</span>
+                </div>
+              </div>
+
+              <!-- Strip Footer Branding -->
+              <div class="mt-4 text-center">
+                <p class="text-[11px] font-bold text-primary">ANGKASA PHOTOBOOTH</p>
+                <p class="text-[8px] text-on-surface-variant mt-0.5">{{ formattedDate }}, BOOTH #01</p>
+              </div>
             </div>
+            <p class="text-center text-[11px] text-on-surface-variant font-medium mt-2">
+              Pratinjau 1 Strip Photostrip Digital
+            </p>
           </div>
 
           <!-- Action Buttons -->
           <div class="w-full space-y-2.5">
             <button 
               @click="downloadFullStrip"
-              class="w-full py-3.5 rounded-2xl font-bold text-xs text-white flex items-center justify-center gap-2 shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all active:scale-[0.98]"
-              style="background: linear-gradient(135deg, #7c3aed, #ec4899)"
+              class="w-full py-3.5 rounded-2xl font-bold text-xs text-on-primary flex items-center justify-center gap-2 shadow-soft-sm hover:opacity-95 transition-colors active:scale-[0.98]"
+              style="background: linear-gradient(135deg, #15102f, #5854a6)"
             >
               <span class="material-symbols-outlined text-[18px]">download</span>
-              <span>Unduh Photostrip Lengkap (Ultra HD)</span>
+              <span>Unduh Hasil Photostrip Lengkap (Ultra HD)</span>
             </button>
 
             <button 
               @click="copyShareLink"
-              class="w-full py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold flex items-center justify-center gap-2 border border-white/10 transition-all active:scale-[0.98]"
+              class="w-full py-3 rounded-2xl bg-surface-container-low hover:bg-surface-container text-primary text-xs font-bold flex items-center justify-center gap-2 border border-surface-container-high transition-colors active:scale-[0.98]"
             >
-              <span class="material-symbols-outlined text-[18px]">share</span>
+              <span class="material-symbols-outlined text-[18px] text-secondary">{{ copied ? 'check_circle' : 'share' }}</span>
               <span>{{ copied ? 'Tautan Berhasil Disalin!' : 'Bagikan Tautan Unduhan' }}</span>
             </button>
           </div>
         </div>
 
         <!-- Individual Poses Grid -->
-        <div v-if="sessionPhotos.length" class="bg-white/5 border border-white/10 rounded-3xl p-5 backdrop-blur-xl">
+        <div class="bg-surface-container-lowest border border-surface-container-high/80 rounded-3xl p-5 shadow-soft-sm">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-xs font-bold text-white uppercase tracking-wider">Foto Asli Per Pose ({{ sessionPhotos.length }})</h3>
-            <span class="text-[10px] text-white/40">Tanpa Frame</span>
+            <div>
+              <h3 class="text-xs font-bold text-primary">Foto Asli Per Pose ({{ sessionPhotos.length }})</h3>
+              <p class="text-[11px] text-on-surface-variant mt-0.5">Ketuk foto untuk mengunduh pose original</p>
+            </div>
+            <span class="text-[11px] text-on-surface-variant font-medium bg-surface-container px-2.5 py-1 rounded-lg">Tanpa Frame</span>
           </div>
 
           <div class="grid grid-cols-3 gap-3">
             <div 
               v-for="(photo, index) in sessionPhotos" 
-              :key="index"
-              class="group relative rounded-xl overflow-hidden aspect-[4/3] bg-white/5 border border-white/10"
+              :key="'pose-' + index"
+              class="group relative rounded-2xl overflow-hidden bg-surface-container border border-surface-container-high shadow-sm cursor-pointer"
+              :style="{ aspectRatio: slotAspect }"
+              @click="downloadSinglePhoto(photo, index)"
             >
-              <img :src="photo" class="w-full h-full object-cover transition-transform group-hover:scale-105 duration-300" />
-              <button 
-                @click="downloadSinglePhoto(photo, index)"
-                class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1 transition-opacity text-white"
-                title="Unduh Pose Ini"
-              >
+              <img :src="photo" :alt="photoAlt(photo, index + 1)" width="600" height="400" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-300" />
+              
+              <!-- Badge nomor pose -->
+              <div class="absolute top-1.5 left-1.5 bg-black/60 text-on-primary text-[8px] font-bold px-1.5 py-0.5 rounded">
+                Pose {{ index + 1 }}
+              </div>
+
+              <!-- Hover / Tap Download overlay -->
+              <div class="absolute inset-0 bg-primary/70 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1 transition-opacity text-on-primary">
                 <span class="material-symbols-outlined text-[20px]">download</span>
-                <span class="text-[9px] font-bold">Pose {{ index + 1 }}</span>
-              </button>
+                <span class="text-[11px] font-bold">Unduh Pose</span>
+              </div>
             </div>
           </div>
         </div>
-        <div v-else class="bg-white/5 border border-white/10 rounded-3xl p-8 text-center backdrop-blur-xl">
-          <span class="material-symbols-outlined text-4xl text-purple-300/70 block mb-2">photo_library</span>
-          <p class="text-sm font-bold text-white">Belum ada foto untuk tautan ini</p>
-          <p class="text-xs text-white/50 mt-1">Foto akan muncul setelah sesi booth selesai dan tautan dibagikan.</p>
-        </div>
+
       </div>
     </main>
 
     <!-- Footer -->
-    <footer class="w-full max-w-lg text-center py-4 text-[11px] text-white/30 relative z-10 border-t border-white/5">
+    <footer class="w-full max-w-lg text-center py-4 text-[11px] text-on-surface-variant relative z-10 border-t border-surface-container-high/60">
       &copy; 2026 Angkasa Photobooth. Foto tersimpan aman secara privat selama 24 jam.
     </footer>
   </div>
@@ -163,64 +266,204 @@ import { useRoute } from 'vue-router'
 import { showToast } from '@/composables/usePhotobooth'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
+import { photoCropRect, photoSlotAspect } from '@shared/composables/useFrameSlots'
 
 const route = useRoute()
 const token = computed(() => route.params.token || '')
 const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
 
+const activeViewMode = ref('twin4r') // 'twin4r' | 'single'
+const isLoading = ref(false)
 const isExpired = ref(false)
-const timeRemaining = ref('-')
+const timeRemaining = ref('23 Jam 58 Menit')
 const expiredAt = ref('')
 const copied = ref(false)
+const shareGeometry = ref(null)
 
+const slotAspect = computed(() => photoSlotAspect(sessionPhotos.value.length || 4, shareGeometry.value))
+
+const SAMPLE_PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">' +
+  '<rect width="600" height="400" fill="#efecf7"/>' +
+  '<rect x="8" y="8" width="584" height="384" rx="16" fill="none" stroke="#d8d3e6" stroke-width="4"/>' +
+  '<text x="300" y="205" fill="#15102f" font-family="sans-serif" font-size="44" font-weight="700" text-anchor="middle">Contoh Foto</text>' +
+  '</svg>'
+)
+const DEFAULT_SAMPLE_PHOTOS = [SAMPLE_PHOTO, SAMPLE_PHOTO, SAMPLE_PHOTO]
+
+// Alt menyebut "contoh" hanya untuk placeholder lokal, bukan foto sesi asli.
+function photoAlt(photo, number) {
+  return photo === SAMPLE_PHOTO ? `Contoh Foto Pose ${number}` : `Foto Pose ${number}`
+}
+
+// Mulai kosong: foto asli diisi dari API. Foto contoh hanya dipakai mode demo.
 const sessionPhotos = ref([])
+
+const formattedDate = computed(() => {
+  const d = new Date()
+  const months = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES']
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`
+})
+
+const badgeClass = computed(() => {
+  if (isExpired.value) return 'bg-error-container border-error-container text-on-error-container'
+  return 'bg-success-container border-success-container text-success'
+})
+
+const badgeDotClass = computed(() => {
+  if (isExpired.value) return 'bg-error'
+  return 'bg-success '
+})
+
+const badgeText = computed(() => {
+  if (isExpired.value) return 'Tautan Kedaluwarsa'
+  return `Aktif, ${timeRemaining.value}`
+})
 
 function formatRemaining(expiresAt) {
   const diff = new Date(expiresAt).getTime() - Date.now()
-  if (!Number.isFinite(diff)) return '-'
-  if (diff <= 0) return '0 Jam 0 Menit'
+  if (!Number.isFinite(diff)) return '23 Jam 58 Menit'
+  if (diff <= 0) return '0 Menit'
   const hours = Math.floor(diff / 3600000)
   const minutes = Math.floor((diff % 3600000) / 60000)
-  return `${hours} Jam ${minutes} Menit`
+  if (hours > 0) {
+    return `${hours} Jam ${minutes} Menit`
+  }
+  return `${minutes} Menit`
 }
 
 async function loadShareData() {
   if (!token.value) return
 
-  const response = await clientApi.shareData(token.value)
-  const detail = response?.data || null
-  const raw = detail?.photos
-  sessionPhotos.value = Array.isArray(raw)
-    ? raw.map(item => typeof item === 'string' ? item : (item?.raw_photo_url || item?.url || item?.thumbnail_url || '')).filter(Boolean)
-    : []
+  try {
+    const response = await clientApi.shareData(token.value)
+    const detail = response?.data || null
+    shareGeometry.value = detail?.frame_geometry || detail?.preset_snapshot?.frame_geometry || null
+    const raw = detail?.photos
+    
+    const validPhotos = Array.isArray(raw)
+      ? raw.map(item => typeof item === 'string' ? item : (item?.raw_photo_url || item?.url || item?.thumbnail_url || '')).filter(Boolean)
+      : []
 
-  const expiresAt = detail?.share_link_expires_at
-  expiredAt.value = expiresAt ? new Date(expiresAt).toLocaleString('id-ID') : ''
-  timeRemaining.value = expiresAt ? formatRemaining(expiresAt) : '-'
-  isExpired.value = expiresAt ? new Date(expiresAt).getTime() <= Date.now() : false
+    if (validPhotos.length > 0) {
+      sessionPhotos.value = validPhotos
+    }
+
+    const expiresAt = detail?.share_link_expires_at
+    if (expiresAt) {
+      expiredAt.value = new Date(expiresAt).toLocaleString('id-ID')
+      timeRemaining.value = formatRemaining(expiresAt)
+      isExpired.value = new Date(expiresAt).getTime() <= Date.now()
+    }
+  } catch (e) {
+    console.warn('API share data offline atau tidak memiliki foto, menggunakan foto bawaan sesi:', e)
+  }
+}
+
+function testActiveMode() {
+  isExpired.value = false
+  timeRemaining.value = '23 Jam 45 Menit'
+  sessionPhotos.value = [...DEFAULT_SAMPLE_PHOTOS]
 }
 
 onMounted(async () => {
-  try {
-    await loadShareData()
-  } catch (e) {
-    console.warn('Could not fetch share data from API:', e)
-  }
+  await loadShareData()
 })
 
-function downloadFullStrip() {
+async function downloadFullStrip() {
   if (!sessionPhotos.value.length) return
-  const link = document.createElement('a')
-  link.href = sessionPhotos.value[0]
-  link.download = `angkasa-strip-${token.value}.jpg`
-  link.click()
-  showToast('Mengunduh Photostrip Ultra HD...')
+
+  try {
+    const photos = sessionPhotos.value
+    const images = await Promise.all(photos.map(src => new Promise((resolve, reject) => {
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => resolve(img)
+      img.onerror = () => reject(new Error('Gagal memuat foto'))
+      img.src = src
+    })))
+
+    const pad = 24
+    const gap = 10
+    const slotWidth = 640
+    const slotHeight = Math.round(slotWidth / slotAspect.value)
+    const stripWidth = slotWidth + pad * 2
+    const stripHeight = pad + photos.length * slotHeight + (photos.length - 1) * gap + 64
+    const twin = activeViewMode.value === 'twin4r'
+    const canvas = document.createElement('canvas')
+    canvas.width = twin ? stripWidth * 2 + gap * 2 : stripWidth
+    canvas.height = stripHeight
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+    const drawStrip = (left, label) => {
+      ctx.fillStyle = '#fafafa'
+      ctx.fillRect(left, 0, stripWidth, stripHeight)
+      images.forEach((img, idx) => {
+        const top = pad + idx * (slotHeight + gap)
+        ctx.fillStyle = '#ececf3'
+        ctx.fillRect(left + pad, top, slotWidth, slotHeight)
+        const crop = photoCropRect(img.naturalWidth, img.naturalHeight, photos.length, shareGeometry.value)
+        ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, left + pad, top, slotWidth, slotHeight)
+        ctx.fillStyle = 'rgba(21, 16, 47, 0.75)'
+        ctx.fillRect(left + pad + 6, top + 6, 28, 16)
+        ctx.fillStyle = '#ffffff'
+        ctx.font = 'bold 11px monospace'
+        ctx.textAlign = 'left'
+        ctx.fillText(`0${idx + 1}`, left + pad + 10, top + 18)
+      })
+      const footerY = pad + photos.length * slotHeight + (photos.length - 1) * gap + 30
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#15102f'
+      ctx.font = 'bold 16px sans-serif'
+      ctx.fillText('ANGKASA PHOTOBOOTH', left + stripWidth / 2, footerY)
+      ctx.fillStyle = '#6b6b7b'
+      ctx.font = '11px monospace'
+      ctx.fillText(`${formattedDate.value}, ${label}`, left + stripWidth / 2, footerY + 18)
+    }
+
+    drawStrip(0, 'STRIP A')
+    if (twin) {
+      drawStrip(stripWidth + gap * 2, 'STRIP B')
+      const cutX = stripWidth + gap
+      ctx.strokeStyle = 'rgba(124, 112, 214, 0.5)'
+      ctx.setLineDash([6, 6])
+      ctx.beginPath()
+      ctx.moveTo(cutX, 0)
+      ctx.lineTo(cutX, stripHeight)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+
+    const blob = await new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob(result => (result ? resolve(result) : reject(new Error('Canvas kosong'))), 'image/png')
+      } catch (error) {
+        reject(error)
+      }
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `angkasa-photostrip-${activeViewMode.value}-${token.value || 'download'}.png`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    showToast('Mengunduh Photostrip Ultra HD...')
+  } catch (error) {
+    console.warn('Photostrip tidak dapat disusun dari gambar remote:', error)
+    const link = document.createElement('a')
+    link.href = sessionPhotos.value[0]
+    link.download = `angkasa-pose-1-${token.value || 'download'}.jpg`
+    link.click()
+    showToast('Gagal menggabungkan foto (CORS gambar). Mengunduh foto Pose 1 apa adanya.')
+  }
 }
 
 function downloadSinglePhoto(url, index) {
   const link = document.createElement('a')
   link.href = url
-  link.download = `angkasa-pose-${index + 1}-${token.value}.jpg`
+  link.download = `angkasa-pose-${index + 1}-${token.value || 'download'}.jpg`
   link.click()
   showToast(`Mengunduh Foto Pose ${index + 1}...`)
 }

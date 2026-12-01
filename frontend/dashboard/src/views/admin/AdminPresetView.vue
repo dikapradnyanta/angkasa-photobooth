@@ -16,68 +16,115 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div
-          v-for="item in presets"
+          v-for="(item, index) in presets"
           :key="item.id"
-          class="bg-surface-container-lowest rounded-3xl p-5 border border-surface-container-high/60 shadow-soft-sm flex flex-col"
+          class="bg-surface-container-lowest rounded-[20px] p-5 border border-surface-container-high/70 shadow-soft-sm hover:shadow-soft-md hover:border-secondary/40 transition-colors flex flex-col justify-between group"
+          @click="openMenuId = null"
         >
-          <div class="flex justify-between items-start mb-4">
-            <div class="w-12 h-12 rounded-2xl bg-secondary-fixed flex items-center justify-center">
-              <span class="material-symbols-outlined text-secondary">view_carousel</span>
+          <div>
+            <!-- Visual Mockup: Pinterest Stacked Photo Prints -->
+            <div class="relative w-full h-44 rounded-xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-center p-3 overflow-hidden">
+
+              <!-- Status Badge (Top Right) -->
+              <div class="absolute top-2.5 right-2.5 z-20">
+                <span
+                  class="px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-xs backdrop-blur-md border"
+                  :class="item.active ? 'bg-success-container/95 text-success border-success-container' : 'bg-surface-container/95 text-muted border-surface-container-high'"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full" :class="item.active ? 'bg-success ' : 'bg-outline'"></span>
+                  <span>{{ item.active ? 'Aktif' : 'Nonaktif' }}</span>
+                </span>
+              </div>
+
+              <!-- Stacked Polaroid Photos (Pinterest Aesthetic) -->
+              <div class="relative flex items-center justify-center mt-1">
+                <!-- Layer 1: Back Card (Tilted Left) -->
+                <div class="absolute w-24 h-32 bg-surface-container-lowest rounded-lg shadow-sm border border-surface-container-high/60 -rotate-6 transform transition-transform duration-300 group-hover:-rotate-8 group-hover:-translate-x-2"></div>
+
+                <!-- Layer 2: Middle Card (Tilted Right) -->
+                <div class="absolute w-24 h-32 bg-surface-container-lowest rounded-lg shadow-sm border border-surface-container-high/60 rotate-6 transform transition-transform duration-300 group-hover:rotate-8 group-hover:translate-x-2"></div>
+
+                <!-- Layer 3: Front Main Photo Card -->
+                <div class="relative w-28 h-36 bg-surface-container-lowest p-1.5 pb-3 rounded-lg shadow-soft-lg rotate-[-1deg] border border-surface-container-high/80 transform transition-transform duration-300 group-hover:-translate-y-1">
+                  <div class="w-full h-24 rounded overflow-hidden bg-surface-container relative flex items-center justify-center">
+                    <img v-if="item.thumbnail" :src="item.thumbnail" :alt="item.name" width="100" height="96" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+                    <span v-else class="text-[11px] text-on-surface-variant">Belum ada thumbnail</span>
+                  </div>
+                  <div class="mt-1 flex items-center justify-between px-0.5">
+                    <span class="text-[7.5px] font-bold text-primary">ANGKASA</span>
+                    <span class="text-[7px] font-bold text-secondary bg-secondary-fixed/50 px-1 rounded">{{ item.poses }}P • {{ item.prints }}C</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <span
-              class="px-2.5 py-1 rounded-full text-[10px] font-bold"
-              :class="item.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'"
-            >
-              {{ item.active ? 'Aktif' : 'Nonaktif' }}
-            </span>
+
+            <!-- Preset Title & Description -->
+            <h3 class="font-bold text-primary text-base group-hover:text-secondary transition-colors line-clamp-1 mt-4">{{ item.name }}</h3>
+            <p class="text-xs text-on-surface-variant line-clamp-2 mt-1 min-h-[32px]">{{ item.description || 'Paket preset photobooth dengan tata letak cetak dan frame khusus.' }}</p>
           </div>
 
-          <h3 class="font-bold text-primary text-lg">{{ item.name }}</h3>
-          <p class="text-xs text-on-surface-variant mt-1 flex-1">{{ item.description || '-' }}</p>
-
-          <div class="grid grid-cols-2 gap-3 my-5">
-            <div class="p-3 rounded-2xl bg-surface-container-low">
-              <p class="text-[10px] text-on-surface-variant uppercase font-bold">Harga</p>
-              <p class="text-sm font-bold text-primary">{{ formatRupiah(item.price) }}</p>
+          <!-- Specs & Pricing Row -->
+          <div>
+            <div class="flex items-center justify-between py-2.5 px-3 rounded-xl bg-surface-container-low/70 border border-surface-container-high/60 my-4">
+              <div>
+                <p class="text-[11px] font-bold text-on-surface-variant">Harga Sesi</p>
+                <p class="text-sm font-bold text-primary">{{ formatRupiah(item.price) }}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] font-bold text-on-surface-variant">Format</p>
+                <p class="text-xs font-bold text-secondary flex items-center justify-end gap-1">
+                  <span class="material-symbols-outlined text-[14px]">auto_awesome</span>
+                  <span>{{ item.poses }} Foto / {{ item.prints }} Cetak</span>
+                </p>
+              </div>
             </div>
-            <div class="p-3 rounded-2xl bg-surface-container-low">
-              <p class="text-[10px] text-on-surface-variant uppercase font-bold">Foto / Cetak</p>
-              <p class="text-sm font-bold text-primary">{{ item.poses }} / {{ item.prints }}</p>
-            </div>
-          </div>
 
-          <div class="flex flex-wrap gap-2">
-            <button
-              @click="openEdit(item)"
-              class="flex-1 py-2 rounded-xl bg-surface-container text-primary font-semibold text-[11px] hover:bg-secondary-fixed transition-colors flex items-center justify-center gap-1"
-            >
-              <span class="material-symbols-outlined text-[14px]">edit</span> Ubah
-            </button>
-            <button
-              @click="duplicatePreset(item)"
-              :disabled="isSaving"
-              class="flex-1 py-2 rounded-xl bg-surface-container text-primary font-semibold text-[11px] hover:bg-secondary-fixed transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
-            >
-              <span class="material-symbols-outlined text-[14px]">content_copy</span> Duplikat
-            </button>
-            <button
-              @click="togglePreset(item)"
-              :disabled="isSaving"
-              class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-secondary hover:bg-secondary-fixed transition-colors disabled:opacity-50"
-              :title="item.active ? 'Nonaktifkan' : 'Aktifkan'"
-            >
-              <span class="material-symbols-outlined text-[16px]">
-                {{ item.active ? 'visibility_off' : 'visibility' }}
-              </span>
-            </button>
-            <button
-              @click="confirmDelete(item)"
-              :disabled="isSaving"
-              class="w-9 h-9 rounded-xl bg-error-container/30 flex items-center justify-center text-error hover:bg-error-container/60 transition-colors disabled:opacity-50"
-              title="Hapus"
-            >
-              <span class="material-symbols-outlined text-[16px]">delete</span>
-            </button>
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2 pt-2 border-t border-surface-container-high/50 relative">
+              <button
+                @click="openEdit(item)"
+                class="flex-1 py-2 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary font-bold text-xs border border-surface-container-high/60 transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+              >
+                <span class="material-symbols-outlined text-[15px]">edit</span>
+                <span>Ubah</span>
+              </button>
+              <div class="relative shrink-0">
+                <button
+                  @click.stop="openMenuId = openMenuId === item.id ? null : item.id"
+                  class="w-9 h-9 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary flex items-center justify-center border border-surface-container-high/60 transition-colors"
+                  title="Opsi lainnya"
+                  aria-label="Opsi lainnya"
+                >
+                  <span class="material-symbols-outlined text-[16px]">more_vert</span>
+                </button>
+                <div
+                  v-if="openMenuId === item.id"
+                  class="absolute right-0 bottom-11 z-20 w-40 rounded-xl bg-surface-container-lowest border border-surface-container-high shadow-soft-lg p-1.5"
+                >
+                  <button
+                    @click.stop="duplicatePreset(item); openMenuId = null"
+                    :disabled="isSaving"
+                    class="w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold text-primary hover:bg-surface-container disabled:opacity-50"
+                  >
+                    Duplikat
+                  </button>
+                  <button
+                    @click.stop="togglePreset(item); openMenuId = null"
+                    :disabled="isSaving"
+                    class="w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold text-primary hover:bg-surface-container disabled:opacity-50"
+                  >
+                    {{ item.active ? 'Nonaktifkan' : 'Aktifkan' }}
+                  </button>
+                  <button
+                    @click.stop="confirmDelete(item); openMenuId = null"
+                    :disabled="isSaving"
+                    class="w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold text-error hover:bg-error-container disabled:opacity-50"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -87,13 +134,13 @@
         class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
         @click.self="closeModal"
       >
-        <div class="bg-surface-container-lowest w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-surface-container-high/60">
+        <div class="bg-surface-container-lowest w-full max-w-lg rounded-[20px] p-6 shadow-2xl border border-surface-container-high/60">
           <h3 class="text-xl font-bold text-primary mb-1">{{ editingPresetId ? 'Ubah Preset' : 'Tambah Preset' }}</h3>
           <p class="text-xs text-on-surface-variant mb-5">Perubahan langsung tersedia untuk booth dan pesanan baru.</p>
 
           <div class="space-y-3">
             <div>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Nama Paket</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Nama Paket</label>
               <input
                 v-model="presetForm.name"
                 type="text"
@@ -101,7 +148,7 @@
               />
             </div>
             <div>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Deskripsi</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Deskripsi</label>
               <input
                 v-model="presetForm.description"
                 type="text"
@@ -110,7 +157,7 @@
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Harga (Rp)</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Harga (Rp)</label>
                 <input
                   v-model.number="presetForm.price_idr"
                   type="number"
@@ -120,7 +167,7 @@
                 />
               </div>
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Durasi (detik)</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Durasi (detik)</label>
                 <input
                   v-model.number="presetForm.duration_sec"
                   type="number"
@@ -132,7 +179,7 @@
             </div>
             <div class="grid grid-cols-3 gap-3">
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Kategori</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Kategori</label>
                 <input
                   v-model="presetForm.category"
                   type="text"
@@ -140,7 +187,7 @@
                 />
               </div>
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Foto</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Foto</label>
                 <input
                   v-model.number="presetForm.photo_count"
                   type="number"
@@ -150,7 +197,7 @@
                 />
               </div>
               <div>
-                <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Cetak</label>
+                <label class="block font-bold text-primary mb-1.5 text-[11px]">Cetak</label>
                 <input
                   v-model.number="presetForm.prints"
                   type="number"
@@ -165,7 +212,7 @@
               Tampilkan di booth
             </label>
             <div>
-              <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Frame aktif (bisa lebih dari satu)</label>
+              <label class="block font-bold text-primary mb-1.5 text-[11px]">Frame aktif (bisa lebih dari satu)</label>
               <div class="mt-2 grid max-h-56 grid-cols-2 gap-2 overflow-y-auto">
                 <label
                   v-for="frame in activeAssetFrames"
@@ -173,7 +220,7 @@
                   class="flex items-center gap-2 rounded-xl border border-surface-container-high p-2 cursor-pointer"
                 >
                   <input v-model="presetForm.frameIds" type="checkbox" :value="frame.id" class="accent-secondary" />
-                  <img :src="frame.thumbnail" :alt="frame.name" class="h-10 w-8 rounded-lg object-cover" />
+                  <img :src="frame.thumbnail" :alt="frame.name" width="32" height="40" loading="lazy" decoding="async" class="h-10 w-8 rounded-lg object-cover" />
                   <span class="truncate text-[11px] font-semibold text-primary">{{ frame.name }}</span>
                 </label>
               </div>
@@ -219,6 +266,7 @@ import { showToast, formatRupiah, assetFrames, loadAssets } from '@/composables/
 import { dashboardApi } from '@/api/dashboardApi'
 
 const presets = ref([])
+const openMenuId = ref(null)
 
 onMounted(async () => {
   if (!assetFrames.value.length) {

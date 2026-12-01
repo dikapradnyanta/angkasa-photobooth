@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Contract;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminUser;
 use App\Models\Asset;
 use App\Models\Kiosk;
 use App\Models\Payment;
@@ -25,6 +26,15 @@ class DashboardController extends Controller
     public function syncPhotos(Request $request, string $id): JsonResponse
     {
         $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
+
+        if (! $session) {
+            abort(404);
+        }
+
+        if (! $request->user()->canAccessKiosk((string) $session->kiosk_id)) {
+            return $this->forbidden();
+        }
+
         $maxPhotos = (int) ($session->preset_snapshot['photo_count'] ?? 20);
 
         $data = $request->validate([
@@ -45,8 +55,18 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function sessionPhotos(string $id): JsonResponse
+    public function sessionPhotos(Request $request, string $id): JsonResponse
     {
+        $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
+
+        if (! $session) {
+            abort(404);
+        }
+
+        if (! $request->user()->canAccessKiosk((string) $session->kiosk_id)) {
+            return $this->forbidden();
+        }
+
         $data = Cache::get('session:'.$id, []);
 
         return response()->json([
@@ -64,17 +84,23 @@ class DashboardController extends Controller
         $range = $request->input('range');
         $range = in_array($range, ['Harian', 'Mingguan', 'Bulanan'], true) ? $range : 'Harian';
 
+        if ($forbidden = $this->forbiddenKiosk($request)) {
+            return $forbidden;
+        }
+
+        $kioskId = $this->kioskIdFor($request);
         $tz = new CarbonTimeZone(self::TIMEZONE);
         $now = Carbon::now($tz);
 
-        $today = $this->totals($now->copy()->startOfDay()->utc(), $now->copy()->utc());
-        $yesterday = $this->totals($now->copy()->subDay()->startOfDay()->utc(), $now->copy()->subDay()->utc());
-        $week = $this->totals($now->copy()->startOfWeek()->utc(), $now->copy()->utc());
-        $lastWeek = $this->totals($now->copy()->subWeek()->startOfWeek()->utc(), $now->copy()->subWeek()->utc());
-        $month = $this->totals($now->copy()->startOfMonth()->utc(), $now->copy()->utc());
-        $lastMonth = $this->totals($now->copy()->subMonth()->startOfMonth()->utc(), $now->copy()->subMonth()->utc());
+        $today = $this->totals($now->copy()->startOfDay()->utc(), $now->copy()->utc(), $kioskId);
+        $yesterday = $this->totals($now->copy()->subDay()->startOfDay()->utc(), $now->copy()->subDay()->utc(), $kioskId);
+        $week = $this->totals($now->copy()->startOfWeek()->utc(), $now->copy()->utc(), $kioskId);
+        $lastWeek = $this->totals($now->copy()->subWeek()->startOfWeek()->utc(), $now->copy()->subWeek()->utc(), $kioskId);
+        $month = $this->totals($now->copy()->startOfMonth()->utc(), $now->copy()->utc(), $kioskId);
+        $lastMonth = $this->totals($now->copy()->subMonth()->startOfMonth()->utc(), $now->copy()->subMonth()->utc(), $kioskId);
 
         $recent = Session::query()
+            ->when($kioskId !== null, fn ($q) => $q->where('kiosk_id', $kioskId))
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get()
@@ -91,9 +117,9 @@ class DashboardController extends Controller
                     'this_week' => $this->summaryItem($week, $lastWeek, 'comparison_last_week_pct'),
                     'this_month' => $this->summaryItem($month, $lastMonth, 'comparison_last_month_pct'),
                 ],
-                'chart' => $this->chart($range, $now),
-                'top_presets' => $this->topPresets($now->copy()->startOfMonth()->utc(), $now->copy()->utc()),
-                'kiosk_telemetry' => $this->telemetry($request->input('kiosk_id')),
+                'chart' => $this->chart($range, $now, $kioskId),
+                'top_presets' => $this->topPresets($now->copy()->startOfMonth()->utc(), $now->copy()->utc(), $kioskId),
+                'kiosk_telemetry' => $this->telemetry(Kiosk::forAdmin($request->user())),
                 'recent_sessions' => $recent,
             ],
         ]);
@@ -101,7 +127,15 @@ class DashboardController extends Controller
 
     public function sessions(Request $request): JsonResponse
     {
+        if ($forbidden = $this->forbiddenKiosk($request)) {
+            return $forbidden;
+        }
+
         $query = Session::query();
+
+        if ($kioskId = $this->kioskIdFor($request)) {
+            $query->where('kiosk_id', $kioskId);
+        }
 
         $search = trim((string) $request->input('search', ''));
         if ($search !== '') {
@@ -117,7 +151,8 @@ class DashboardController extends Controller
             'Lunas' => fn ($q) => $q->whereIn('status', ['DONE', 'COMPLETED', 'PAID']),
             'Kedaluwarsa' => fn ($q) => $q->where('status', 'EXPIRED'),
             'Proses' => fn ($q) => $q->whereIn('status', ['PENDING', 'ACTIVE', 'CAPTURING', 'DECORATING']),
-            default => null,
+            'Dibatalkan' => fn ($q) => $q->where('status', 'CANCELLED'),
+            default => fn ($q) => $q->where('status', '!=', 'CANCELLED'),
         };
         if ($statusQuery !== null) {
             $statusQuery($query);
@@ -162,10 +197,24 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function sessionDetail(string $id): JsonResponse
+    public function sessionDetail(string $id, Request $request): JsonResponse
     {
-        $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
-        abort_unless($session, 404);
+        if ($forbidden = $this->forbiddenKiosk($request)) {
+            return $forbidden;
+        }
+
+        $kioskId = $this->kioskIdFor($request);
+        $session = str_starts_with($id, 'SES-')
+            ? $this->findByCode($id, $kioskId)
+            : Session::where('_id', $id)->first();
+
+        if (! $session) {
+            abort(404);
+        }
+
+        if (! $request->user()->canAccessKiosk($session->kiosk_id ? (string) $session->kiosk_id : null)) {
+            return $this->forbidden();
+        }
 
         $preset = $session->preset_id ? Preset::where('_id', $session->preset_id)->first() : null;
         $payment = $session->payment_id ? Payment::where('_id', $session->payment_id)->first() : null;
@@ -279,19 +328,96 @@ class DashboardController extends Controller
 
     public function booth(Request $request): JsonResponse
     {
+        if ($forbidden = $this->forbiddenKiosk($request)) {
+            return $forbidden;
+        }
+
+        $kiosk = Kiosk::forAdmin($request->user());
+
+        if (! $kiosk) {
+            return response()->json([
+                'error' => ['code' => 'KIOSK_NOT_FOUND', 'message' => 'Kiosk belum terdaftar.'],
+            ], 404);
+        }
+
         return response()->json([
             'status' => 'success',
-            'data' => $this->telemetry($request->input('kiosk_id')),
+            'data' => $this->telemetry($kiosk),
         ]);
     }
 
-    private function totals(Carbon $fromUtc, Carbon $toUtc): array
+    public function updateBooth(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'location' => ['required', 'string', 'max:160'],
+            'screen_timeout_seconds' => ['required', 'integer', 'min:30', 'max:600'],
+        ]);
+
+        if ($forbidden = $this->forbiddenKiosk($request)) {
+            return $forbidden;
+        }
+
+        $kiosk = Kiosk::forAdmin($request->user());
+
+        if (! $kiosk) {
+            return response()->json([
+                'error' => ['code' => 'KIOSK_NOT_FOUND', 'message' => 'Kiosk belum terdaftar.'],
+            ], 404);
+        }
+
+        Kiosk::where('_id', (string) $kiosk->_id)->update([
+            'name' => $data['name'],
+            'location' => $data['location'],
+            'screen_timeout_seconds' => $data['screen_timeout_seconds'],
+        ]);
+
+        return $this->booth($request);
+    }
+
+    private function kioskIdFor(Request $request): ?string
+    {
+        /** @var AdminUser $admin */
+        $admin = $request->user();
+
+        return $admin->scopedKioskId();
+    }
+
+    private function forbiddenKiosk(Request $request): ?JsonResponse
+    {
+        /** @var AdminUser $admin */
+        $admin = $request->user();
+        $requested = $request->input('kiosk_id');
+
+        if ($requested && ! $admin->canAccessKiosk((string) $requested)) {
+            return $this->forbidden();
+        }
+
+        return null;
+    }
+
+    private function forbidden(): JsonResponse
+    {
+        return response()->json([
+            'error' => [
+                'code' => 'FORBIDDEN',
+                'message' => 'Akses ke kiosk lain tidak diizinkan.',
+            ],
+        ], 403);
+    }
+
+    private function kioskMatch(?string $kioskId): array
+    {
+        return $kioskId !== null ? ['kiosk_id' => $kioskId] : [];
+    }
+
+    private function totals(Carbon $fromUtc, Carbon $toUtc, ?string $kioskId): array
     {
         $from = new UTCDateTime($fromUtc->getTimestampMs());
         $to = new UTCDateTime($toUtc->getTimestampMs());
 
         $session = collect(Session::raw(fn ($collection) => $collection->aggregate([
-            ['$match' => ['created_at' => ['$gte' => $from, '$lte' => $to]]],
+            ['$match' => array_merge(['created_at' => ['$gte' => $from, '$lte' => $to]], $this->kioskMatch($kioskId))],
             ['$group' => [
                 '_id' => null,
                 'sessions' => ['$sum' => 1],
@@ -300,7 +426,7 @@ class DashboardController extends Controller
         ])))->first();
 
         $payment = collect(Payment::raw(fn ($collection) => $collection->aggregate([
-            ['$match' => ['paid_at' => ['$gte' => $from, '$lte' => $to], 'status' => 'PAID']],
+            ['$match' => array_merge(['paid_at' => ['$gte' => $from, '$lte' => $to], 'status' => 'PAID'], $this->kioskMatch($kioskId))],
             ['$group' => ['_id' => null, 'revenue' => ['$sum' => '$amount_idr']]],
         ])))->first();
 
@@ -326,7 +452,7 @@ class DashboardController extends Controller
         ];
     }
 
-    private function chart(string $range, Carbon $now): array
+    private function chart(string $range, Carbon $now, ?string $kioskId): array
     {
         $granularity = match ($range) {
             'Mingguan' => 'daily',
@@ -346,7 +472,7 @@ class DashboardController extends Controller
         $toMs = new UTCDateTime($to->getTimestampMs());
 
         $sessionRows = collect(Session::raw(fn ($collection) => $collection->aggregate([
-            ['$match' => ['created_at' => ['$gte' => $fromMs, '$lte' => $toMs]]],
+            ['$match' => array_merge(['created_at' => ['$gte' => $fromMs, '$lte' => $toMs]], $this->kioskMatch($kioskId))],
             ['$group' => [
                 '_id' => ['$dateToString' => ['format' => $format, 'date' => '$created_at', 'timezone' => self::TIMEZONE]],
                 'sessions' => ['$sum' => 1],
@@ -354,7 +480,7 @@ class DashboardController extends Controller
         ])))->keyBy('_id');
 
         $paymentRows = collect(Payment::raw(fn ($collection) => $collection->aggregate([
-            ['$match' => ['paid_at' => ['$gte' => $fromMs, '$lte' => $toMs], 'status' => 'PAID']],
+            ['$match' => array_merge(['paid_at' => ['$gte' => $fromMs, '$lte' => $toMs], 'status' => 'PAID'], $this->kioskMatch($kioskId))],
             ['$group' => [
                 '_id' => ['$dateToString' => ['format' => $format, 'date' => '$paid_at', 'timezone' => self::TIMEZONE]],
                 'revenue' => ['$sum' => '$amount_idr'],
@@ -377,7 +503,7 @@ class DashboardController extends Controller
         })->values()->all();
 
         $peak = collect(Session::raw(fn ($collection) => $collection->aggregate([
-            ['$match' => ['created_at' => ['$gte' => $fromMs, '$lte' => $toMs]]],
+            ['$match' => array_merge(['created_at' => ['$gte' => $fromMs, '$lte' => $toMs]], $this->kioskMatch($kioskId))],
             ['$group' => [
                 '_id' => ['$hour' => ['date' => '$created_at', 'timezone' => self::TIMEZONE]],
                 'sessions' => ['$sum' => 1],
@@ -419,13 +545,13 @@ class DashboardController extends Controller
         return $labels;
     }
 
-    private function topPresets(Carbon $fromUtc, Carbon $toUtc): array
+    private function topPresets(Carbon $fromUtc, Carbon $toUtc, ?string $kioskId): array
     {
         $from = new UTCDateTime($fromUtc->getTimestampMs());
         $to = new UTCDateTime($toUtc->getTimestampMs());
 
         $rows = collect(Session::raw(fn ($collection) => $collection->aggregate([
-            ['$match' => ['created_at' => ['$gte' => $from, '$lte' => $to]]],
+            ['$match' => array_merge(['created_at' => ['$gte' => $from, '$lte' => $to]], $this->kioskMatch($kioskId))],
             ['$group' => [
                 '_id' => '$preset_id',
                 'count' => ['$sum' => 1],
@@ -435,7 +561,13 @@ class DashboardController extends Controller
             ['$limit' => 4],
         ])));
 
-        $total = Session::where('created_at', '>=', $from)->where('created_at', '<=', $to)->count();
+        $totalQuery = Session::where('created_at', '>=', $from)->where('created_at', '<=', $to);
+
+        if ($kioskId !== null) {
+            $totalQuery->where('kiosk_id', $kioskId);
+        }
+
+        $total = $totalQuery->count();
         $ids = $rows->pluck('_id')->filter()->map(fn ($id): string => (string) $id)->values()->all();
         $presets = Preset::whereIn('_id', $ids)->get()->keyBy(fn (Preset $preset): string => (string) $preset->_id);
 
@@ -457,9 +589,8 @@ class DashboardController extends Controller
         })->values()->all();
     }
 
-    private function telemetry(mixed $kioskId): array
+    private function telemetry(?Kiosk $kiosk): array
     {
-        $kiosk = $kioskId ? Kiosk::where('_id', (string) $kioskId)->first() : Kiosk::first();
         $info = $kiosk?->hardware_info ?? [];
         $online = $kiosk?->status === 'ONLINE';
         $camera = $info['camera'] ?? [];
@@ -497,7 +628,7 @@ class DashboardController extends Controller
                     'qris_active' => (bool) ($payment['qris_active'] ?? $online),
                 ],
             ],
-            'screen_timeout_seconds' => (int) ($info['screen_timeout_seconds'] ?? 120),
+            'screen_timeout_seconds' => (int) ($kiosk?->screen_timeout_seconds ?? $info['screen_timeout_seconds'] ?? 120),
         ];
     }
 
@@ -539,7 +670,7 @@ class DashboardController extends Controller
         ];
     }
 
-    private function findByCode(string $code): ?Session
+    private function findByCode(string $code, ?string $kioskId = null): ?Session
     {
         if (! preg_match('/^SES-(\d{8})-(\d+)$/', $code, $matches)) {
             return null;
@@ -548,10 +679,15 @@ class DashboardController extends Controller
         $tz = new CarbonTimeZone(self::TIMEZONE);
         $day = Carbon::createFromFormat('Ymd', $matches[1], $tz)->startOfDay();
 
-        return Session::where('session_number', (int) $matches[2])
+        $query = Session::where('session_number', (int) $matches[2])
             ->where('created_at', '>=', new UTCDateTime($day->copy()->utc()->getTimestampMs()))
-            ->where('created_at', '<=', new UTCDateTime($day->copy()->endOfDay()->utc()->getTimestampMs()))
-            ->first();
+            ->where('created_at', '<=', new UTCDateTime($day->copy()->endOfDay()->utc()->getTimestampMs()));
+
+        if ($kioskId !== null) {
+            $query->where('kiosk_id', $kioskId);
+        }
+
+        return $query->first();
     }
 
     private function sessionCode(Session $session): string
@@ -566,6 +702,7 @@ class DashboardController extends Controller
         return match ($status) {
             'DONE', 'COMPLETED', 'PAID' => 'Lunas',
             'EXPIRED' => 'Kedaluwarsa',
+            'CANCELLED' => 'Dibatalkan',
             default => 'Proses',
         };
     }

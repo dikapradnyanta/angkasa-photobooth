@@ -12,6 +12,11 @@
       "type": "string"
     },
     {
+      "key": "apiRoot",
+      "value": "http://localhost:8000/api",
+      "type": "string"
+    },
+    {
       "key": "admin_token",
       "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NzAxOWYwMGY4MjM0YTFiOGM5MTAwMDEiLCJuYW1lIjoiQWRtaW4gQW5na2FzYSIsInJvbGUiOiJTdXBlciBBZG1pbiJ9.mockTokenForDevelopment",
       "type": "string"
@@ -136,6 +141,11 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "{{dashboard_etag}}",
+                "description": "Salin nilai header ETag dari respons 200 sebelumnya; jika data belum berubah → 304 Not Modified tanpa body"
               }
             ],
             "url": {
@@ -150,7 +160,7 @@
                 }
               ]
             },
-            "description": "Mengambil ringkasan pendapatan, sesi hari ini/minggu ini/bulan ini, grafik tren, dan popular presets."
+            "description": "Mengambil ringkasan pendapatan, sesi hari ini/minggu ini/bulan ini, grafik tren, dan popular presets. Mendukung ETag/304 via If-None-Match. Untuk admin scoped, kiosk_id dipaksa server-side; kiosk_id asing ditolak 403."
           },
           "response": [
             {
@@ -159,6 +169,27 @@
               "code": 200,
               "_postman_previewlanguage": "json",
               "body": "{\n  \"status\": \"success\",\n  \"message\": \"Data dashboard berhasil dimuat\",\n  \"data\": {\n    \"summary\": {\n      \"today\": { \"revenue\": 245000, \"revenue_formatted\": \"Rp 245.000\", \"sessions\": 6, \"prints\": 10, \"downloads\": 20, \"comparison_yesterday_pct\": 14.5 },\n      \"this_week\": { \"revenue\": 1475000, \"revenue_formatted\": \"Rp 1.475.000\", \"sessions\": 42, \"prints\": 68, \"downloads\": 112, \"comparison_last_week_pct\": 8.2 },\n      \"this_month\": { \"revenue\": 5890000, \"revenue_formatted\": \"Rp 5.890.000\", \"sessions\": 168, \"prints\": 284, \"downloads\": 490, \"comparison_last_month_pct\": 21.0 }\n    },\n    \"chart\": {\n      \"range\": \"Harian\",\n      \"labels\": [\"10:00\", \"12:00\", \"14:00\", \"16:00\", \"18:00\", \"20:00\", \"22:00\"],\n      \"series\": [\n        { \"label\": \"10:00\", \"sessions\": 12, \"revenue\": 420000 },\n        { \"label\": \"12:00\", \"sessions\": 28, \"revenue\": 1120000 },\n        { \"label\": \"14:00\", \"sessions\": 24, \"revenue\": 960000 },\n        { \"label\": \"16:00\", \"sessions\": 36, \"revenue\": 1440000 },\n        { \"label\": \"18:00\", \"sessions\": 52, \"revenue\": 2180000 },\n        { \"label\": \"20:00\", \"sessions\": 68, \"revenue\": 2860000 },\n        { \"label\": \"22:00\", \"sessions\": 41, \"revenue\": 1640000 }\n      ]\n    },\n    \"top_presets\": [\n      { \"id\": \"6701a5a0f8234a1b8c912001\", \"name\": \"Twin Classic Strips (2x3)\", \"category\": \"Photostrip\", \"count\": 48, \"percentage\": 46.2, \"revenue\": 1680000, \"revenue_formatted\": \"Rp 1.680.000\", \"color\": \"#8E8AE0\" },\n      { \"id\": \"6701a5a0f8234a1b8c912002\", \"name\": \"Quad Grid 4-Cut\", \"category\": \"Grid Photo\", \"count\": 32, \"percentage\": 30.8, \"revenue\": 1440000, \"revenue_formatted\": \"Rp 1.440.000\", \"color\": \"#ABA7FF\" }\n    ],\n    \"kiosk_telemetry\": {\n      \"booth_id\": \"BOOTH-ATRIUM-01\",\n      \"is_online\": true,\n      \"hardware\": {\n        \"camera\": { \"status\": \"Optimal\", \"name\": \"Canon EOS M50 Mark II\", \"fps\": 60, \"resolution\": \"4K UHD\" },\n        \"printer\": { \"status\": \"Siap Cetak\", \"name\": \"DNP DS-RX1HS\", \"paper_remaining\": 412, \"total_capacity\": 700 },\n        \"payment\": { \"status\": \"Aktif Terhubung\", \"gateway\": \"QRIS Midtrans (Sandbox)\", \"ping_ms\": 18 }\n      }\n    }\n  }\n}"
+            },
+            {
+              "name": "304 Not Modified - Data Belum Berubah",
+              "status": "Not Modified",
+              "code": 304,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "ETag",
+                  "value": "\"<hash-konten-sebelumnya>\"",
+                  "description": "Header ETag tetap dikirim, tetapi response body kosong"
+                }
+              ],
+              "body": ""
+            },
+            {
+              "name": "403 Forbidden - Kiosk Lain Ditolak (KioskScope)",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
             }
           ]
         },
@@ -226,6 +257,87 @@
               "code": 200,
               "_postman_previewlanguage": "json",
               "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"booth_id\": \"BOOTH-ATRIUM-01\",\n    \"name\": \"AngkasaBooth Grand Atrium\",\n    \"location\": \"Grand Atrium, Lantai GF - Mall Living World\",\n    \"is_online\": true,\n    \"screen_timeout_seconds\": 120,\n    \"hardware_telemetry\": {\n      \"camera\": { \"status\": \"Optimal\", \"name\": \"Canon EOS M50 Mark II\", \"fps\": 60, \"resolution\": \"4K UHD\" },\n      \"printer\": { \"status\": \"Siap Cetak\", \"name\": \"DNP DS-RX1HS\", \"paper_remaining\": 412, \"total_capacity\": 700 },\n      \"payment_gateway\": { \"status\": \"Aktif Terhubung\", \"gateway\": \"QRIS Midtrans (Sandbox)\", \"ping_ms\": 18 }\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Booth Heartbeat (Kiosk Online)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "description": "Token Sanctum dengan ability booth"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiRoot}}/booth/heartbeat",
+              "host": ["{{apiRoot}}"],
+              "path": ["booth", "heartbeat"]
+            },
+            "description": "Dipanggil saat kiosk dipasang (mount) dan setiap 30 detik. Menandai kiosk status ONLINE, memperbarui last_ping_at, lalu mengembalikan telemetri seperti GET /api/v1/booths/me. Tidak ada request body."
+          },
+          "response": [
+            {
+              "name": "200 OK - Telemetri Terkini",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"booth_id\": \"6701a001f8234a1b8c911001\",\n    \"booth_name\": \"AngkasaBooth Grand Atrium\",\n    \"location\": \"Grand Atrium, Lantai GF - Mall Living World\",\n    \"is_online\": true,\n    \"last_ping_at\": \"2026-11-28T09:15:00+07:00\",\n    \"hardware\": {\n      \"camera\": { \"status\": \"Optimal\", \"name\": \"Canon EOS M50 Mark II\", \"fps\": 60, \"resolution\": \"4K UHD\", \"temperature_celsius\": 38.5 },\n      \"printer\": { \"status\": \"Siap Cetak\", \"name\": \"DNP DS-RX1HS\", \"paper_remaining\": 412, \"total_capacity\": 700, \"paper_percentage\": 58.8, \"ribbon_status\": \"OK\" },\n      \"payment\": { \"status\": \"Aktif Terhubung\", \"gateway\": \"QRIS Midtrans (Sandbox)\", \"ping_ms\": 18, \"qris_active\": true }\n    },\n    \"screen_timeout_seconds\": 120\n  }\n}"
+            },
+            {
+              "name": "404 Not Found - KIOSK_NOT_FOUND",
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"KIOSK_NOT_FOUND\",\n    \"message\": \"Kiosk belum terdaftar.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PUT Update Konfigurasi Booth",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AngkasaBooth Grand Atrium\",\n  \"location\": \"Grand Atrium, Lantai GF - Mall Living World\",\n  \"screen_timeout_seconds\": 120\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/booths/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["booths", "me"]
+            },
+            "description": "Memperbarui nama, lokasi, dan screen timeout kiosk milik admin; hardware_info bersifat read-only milik perangkat. Respons 200 sama dengan GET /api/v1/booths/me."
+          },
+          "response": [
+            {
+              "name": "200 OK - Konfigurasi Tersimpan & Telemetri Terkini",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"booth_id\": \"6701a001f8234a1b8c911001\",\n    \"booth_name\": \"AngkasaBooth Grand Atrium\",\n    \"location\": \"Grand Atrium, Lantai GF - Mall Living World\",\n    \"is_online\": true,\n    \"last_ping_at\": \"2026-11-28T09:15:00+07:00\",\n    \"hardware\": {\n      \"camera\": { \"status\": \"Optimal\", \"name\": \"Canon EOS M50 Mark II\", \"fps\": 60, \"resolution\": \"4K UHD\", \"temperature_celsius\": 38.5 },\n      \"printer\": { \"status\": \"Siap Cetak\", \"name\": \"DNP DS-RX1HS\", \"paper_remaining\": 412, \"total_capacity\": 700, \"paper_percentage\": 58.8, \"ribbon_status\": \"OK\" },\n      \"payment\": { \"status\": \"Aktif Terhubung\", \"gateway\": \"QRIS Midtrans (Sandbox)\", \"ping_ms\": 18, \"qris_active\": true }\n    },\n    \"screen_timeout_seconds\": 120\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Validasi Gagal",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"message\": \"The given data was invalid.\",\n  \"errors\": {\n    \"screen_timeout_seconds\": [\n      \"The screen timeout seconds field must be between 30 and 600.\"\n    ]\n  }\n}"
             }
           ]
         }
@@ -364,6 +476,240 @@
               "code": 200,
               "_postman_previewlanguage": "json",
               "body": "{\n  \"status\": \"success\",\n  \"message\": \"Status sesi berhasil diubah menjadi PAID\",\n  \"data\": {\n    \"id\": \"SES-20261025-089\",\n    \"status\": \"PAID\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Charge Payment (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"6701a91cf8234a1b8c913089\",\n  \"method\": \"QRIS\"\n}"
+            },
+            "url": {
+              "raw": "{{apiRoot}}/admin/payments/charge",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "payments", "charge"]
+            },
+            "description": "403 di sini berasal dari pemeriksaan canAccessKiosk di PaymentController, bukan dari middleware kiosk.scope."
+          },
+          "response": [
+            {
+              "name": "403 Forbidden - Sesi Milik Kiosk Lain",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Tagihan Masih Aktif",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"PAYMENT_ALREADY_EXISTS\",\n    \"message\": \"Sudah ada tagihan pembayaran yang masih aktif untuk sesi ini.\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Sesi Sudah Dibayar",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"ALREADY_PAID\",\n    \"message\": \"Sesi ini sudah dibayar.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Sesi Sudah Berakhir",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"SESSION_ENDED\",\n    \"message\": \"Sesi sudah berakhir, tidak bisa membuat tagihan baru.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Nominal Tidak Valid",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_AMOUNT\",\n    \"message\": \"Nominal sesi tidak valid (harus > 0).\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Cancel Payment (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiRoot}}/admin/payments/6701a91cf8234a1b8c913089/cancel",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "payments", "6701a91cf8234a1b8c913089", "cancel"]
+            },
+            "description": "422 CANNOT_CANCEL dipakai bila status pembayaran bukan PENDING; pesan memakai kata 'Pembayaran', berbeda dengan varian invoice."
+          },
+          "response": [
+            {
+              "name": "422 Unprocessable Entity - Status Bukan PENDING",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_CANCEL\",\n    \"message\": \"Pembayaran dengan status 'PAID' tidak bisa dibatalkan.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Cancel Invoice (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Dibatalkan oleh admin\"\n}"
+            },
+            "url": {
+              "raw": "{{apiRoot}}/admin/invoices/6701a91cf8234a1b8c913089/cancel",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "invoices", "6701a91cf8234a1b8c913089", "cancel"]
+            },
+            "description": "409 CANNOT_CANCEL terjadi saat status berubah menjadi PAID sebelum penulisan dibatalkan dijaga; 403 berasal dari canAccessKiosk di resolvePayment (bukan middleware kiosk.scope)."
+          },
+          "response": [
+            {
+              "name": "409 Conflict - Status Berubah Menjadi PAID",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_CANCEL\",\n    \"message\": \"Invoice tidak bisa dibatalkan karena statusnya sudah berubah menjadi 'PAID'.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Status Bukan PENDING",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_CANCEL\",\n    \"message\": \"Invoice dengan status 'PAID' tidak bisa dibatalkan.\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden - Invoice Milik Kiosk Lain",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Mark Invoice Paid (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiRoot}}/admin/invoices/6701a91cf8234a1b8c913089/mark-paid",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "invoices", "6701a91cf8234a1b8c913089", "mark-paid"]
+            },
+            "description": "409 CANNOT_UPDATE terjadi saat status berubah menjadi PAID sebelum transisi mark-paid dijaga; 403 berasal dari canAccessKiosk di resolvePayment (bukan middleware kiosk.scope)."
+          },
+          "response": [
+            {
+              "name": "409 Conflict - Status Berubah Menjadi PAID",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_UPDATE\",\n    \"message\": \"Invoice tidak bisa ditandai sebagai PAID karena statusnya sudah berubah menjadi 'PAID'.\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Invoice Sudah PAID",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"ALREADY_PAID\",\n    \"message\": \"Invoice sudah berstatus PAID.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Status Bukan PENDING",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_UPDATE\",\n    \"message\": \"Invoice dengan status 'FAILED' tidak bisa ditandai sebagai PAID.\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden - Invoice Milik Kiosk Lain",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST Refund Invoice (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiRoot}}/admin/invoices/6701a91cf8234a1b8c913089/refund",
+              "host": ["{{apiRoot}}"],
+              "path": ["admin", "invoices", "6701a91cf8234a1b8c913089", "refund"]
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict - Invoice Sudah Di-refund",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"ALREADY_REFUNDED\",\n    \"message\": \"Invoice sudah di-refund.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Invoice Belum PAID",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_REFUND\",\n    \"message\": \"Invoice dengan status 'PENDING' tidak bisa di-refund.\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Refund Gagal Diproses",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"CANNOT_REFUND\",\n    \"message\": \"Refund gagal diproses.\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden - Kiosk Lain Ditolak (KioskScope)",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses ke kiosk lain tidak diizinkan.\"\n  }\n}"
             }
           ]
         }

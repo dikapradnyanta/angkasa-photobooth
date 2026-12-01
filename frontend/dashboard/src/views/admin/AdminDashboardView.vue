@@ -2,19 +2,14 @@
   <AdminLayout title="Ringkasan Operasional" subtitle="Pantau performa sesi, pendapatan, dan kesehatan perangkat photobooth">
 
     <!-- Top Action Bar -->
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-surface-container-high/60">
-      <!-- Auto-refresh badge -->
-      <div class="flex items-center gap-2 text-[11px] text-on-surface-variant">
-        <span v-if="isRefreshing" class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
-        <span v-else class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
-        <span>{{ isRefreshing ? 'Menyinkronkan data…' : 'Auto-refresh setiap 60 detik' }}</span>
-        <span v-if="loadedAtLabel" class="text-[10px] opacity-60">· Terakhir: {{ loadedAtLabel }}</span>
-      </div>
-
+    <div class="flex items-center justify-between gap-3 mb-6 pb-2">
+      <span class="text-xs text-on-surface-variant tabular-nums">
+        {{ isRefreshing ? 'Menyinkronkan data...' : loadedAtLabel ? `Diperbarui ${loadedAtLabel}` : '' }}
+      </span>
       <!-- Export Report Button -->
       <button
         @click="showExportModal = true"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-primary text-xs font-bold transition-all shadow-soft-sm hover:scale-[1.01]"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-primary text-xs font-bold transition-colors shadow-soft-sm hover:scale-[1.01] whitespace-nowrap"
       >
         <span class="material-symbols-outlined text-[18px]">download</span>
         <span>Unduh Laporan Sesi</span>
@@ -56,7 +51,7 @@
       <div class="flex items-center justify-center gap-3">
         <button
           @click="reload"
-          class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm flex items-center gap-1.5"
+          class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm flex items-center gap-1.5 whitespace-nowrap"
         >
           <span class="material-symbols-outlined text-[16px]">refresh</span>
           <span>Coba Muat Ulang</span>
@@ -76,7 +71,7 @@
       <button
         type="button"
         @click="openBooth({ newTab: true })"
-        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm"
+        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm whitespace-nowrap"
       >
         <span class="material-symbols-outlined text-[16px]">open_in_new</span>
         <span>Mulai Sesi Pertama di Kiosk</span>
@@ -90,68 +85,68 @@
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
         <!-- Card 1: Pendapatan Hari Ini -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Pendapatan Hari Ini</span>
+            <span class="text-xs font-bold text-on-surface-variant">Pendapatan Hari Ini</span>
             <div class="w-9 h-9 rounded-xl bg-secondary-fixed/50 text-secondary flex items-center justify-center">
               <span class="material-symbols-outlined text-[20px]">payments</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ todayRevenueFmt }}</div>
+          <div class="text-2xl font-bold text-primary tabular-nums">{{ todayRevenueFmt }}</div>
           <div class="mt-2 flex items-center gap-1.5 text-[11px] font-semibold"
-            :class="yesterdayDeltaPct >= 0 ? 'text-emerald-600' : 'text-rose-600'">
+            :class="yesterdayDeltaPct >= 0 ? 'text-success' : 'text-error'">
             <span class="material-symbols-outlined text-[16px]">{{ yesterdayDeltaPct >= 0 ? 'trending_up' : 'trending_down' }}</span>
-            <span>{{ yesterdayDeltaPct >= 0 ? '+' : '' }}{{ yesterdayDeltaPct }}% dibanding kemarin</span>
+            <span class="tabular-nums">{{ yesterdayDeltaPct >= 0 ? '+' : '' }}{{ yesterdayDeltaPct }}% dibanding kemarin</span>
           </div>
         </div>
 
         <!-- Card 2: Total Sesi Foto -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Total Sesi Foto</span>
+            <span class="text-xs font-bold text-on-surface-variant">Total Sesi Foto</span>
             <div class="w-9 h-9 rounded-xl bg-primary-fixed/50 text-primary flex items-center justify-center">
               <span class="material-symbols-outlined text-[20px]">photo_camera</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ todaySessions }} Sesi</div>
-          <div class="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-600 font-semibold">
+          <div class="text-2xl font-bold text-primary tabular-nums">{{ todaySessions }} Sesi</div>
+          <div class="mt-2 flex items-center gap-1.5 text-[11px] text-success font-semibold">
             <span class="material-symbols-outlined text-[16px]">check_circle</span>
-            <span>{{ completionRate }}% sesi selesai</span>
+            <span class="tabular-nums">{{ completionRate }}% sesi selesai</span>
           </div>
         </div>
 
         <!-- Card 3: Jam Puncak Sesi -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Jam Puncak Hari Ini</span>
+            <span class="text-xs font-bold text-on-surface-variant">{{ peakRangeLabel }}</span>
             <div class="w-9 h-9 rounded-xl bg-secondary-container/40 text-on-secondary-container flex items-center justify-center">
               <span class="material-symbols-outlined text-[20px]">timer</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">{{ peakHour }} WIB</div>
-          <div class="mt-2 flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+          <div class="text-2xl font-bold text-primary tabular-nums">{{ peakHour }} WIB</div>
+          <div class="mt-2 flex items-center gap-1.5 text-xs text-on-surface-variant">
             <span class="material-symbols-outlined text-[16px]">speed</span>
-            <span>{{ summary?.today?.sessions ?? 0 }} sesi hari ini</span>
+            <span class="tabular-nums">{{ peakSessions }} sesi pada jam puncak</span>
           </div>
         </div>
 
         <!-- Card 4: Kapasitas Kertas DNP -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Kapasitas Kertas DNP</span>
-            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+            <span class="text-xs font-bold text-on-surface-variant">Kapasitas Kertas DNP</span>
+            <div class="w-9 h-9 rounded-xl bg-warning-container text-on-warning-container flex items-center justify-center">
               <span class="material-symbols-outlined text-[20px]">print</span>
             </div>
           </div>
-          <div class="text-2xl font-bold text-primary">
+          <div class="text-2xl font-bold text-primary tabular-nums">
             <template v-if="boothState === 'normal' && kioskStatus">
               {{ kioskStatus.printer.paperRemaining }} / {{ kioskStatus.printer.totalCapacity }}
             </template>
-            <template v-else>{{ boothState === 'error' ? '—' : '...' }}</template>
+            <template v-else>{{ boothState === 'error' ? '-' : '...' }}</template>
           </div>
-          <div class="mt-2 flex items-center gap-1.5 text-[11px] text-amber-700 font-semibold">
-            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-            <span v-if="boothState === 'normal' && kioskStatus">{{ kioskStatus.printer.paperPercentage }}% kapasitas tersisa</span>
+          <div class="mt-2 flex items-center gap-1.5 text-[11px] text-on-warning-container font-semibold">
+            <span class="w-2 h-2 rounded-full bg-warning"></span>
+            <span v-if="boothState === 'normal' && kioskStatus" class="tabular-nums">{{ kioskStatus.printer.paperPercentage }}% kapasitas tersisa</span>
             <span v-else>{{ boothState === 'error' ? boothError : 'Memuat status printer...' }}</span>
           </div>
         </div>
@@ -161,11 +156,11 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
         <!-- Widget Trend Chart -->
-        <div class="lg:col-span-2 p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
+        <div class="lg:col-span-2 p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
           <div class="flex items-center justify-between mb-6">
             <div>
-              <h3 class="text-base font-bold text-primary">Aktivitas Sesi &amp; Tren Pendapatan</h3>
-              <p class="text-xs text-on-surface-variant">Jumlah pengunjung dan foto yang dicetak</p>
+              <h3 class="text-base font-bold text-primary">Aktivitas Sesi</h3>
+              <p class="text-xs text-on-surface-variant">Jumlah sesi foto per periode</p>
             </div>
 
             <!-- Time Range Selector -->
@@ -174,7 +169,7 @@
                 v-for="range in ['Harian', 'Mingguan', 'Bulanan']"
                 :key="range"
                 @click="selectedRange = range"
-                class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all"
+                class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors"
                 :class="selectedRange === range ? 'bg-primary-container text-on-primary shadow-soft-sm' : 'text-on-surface-variant hover:text-primary'"
               >
                 {{ range }}
@@ -182,93 +177,132 @@
             </div>
           </div>
 
-          <!-- Bar Chart dari data API -->
-          <div class="h-56 flex items-end justify-between gap-3 pt-6 px-2 border-b border-surface-container-high/50">
-            <div
-              v-for="(bar, idx) in chartData"
-              :key="idx"
-              class="flex-1 flex flex-col items-center gap-2 group cursor-pointer"
-            >
-              <div class="relative w-full flex justify-center">
-                <span class="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-primary-container text-on-primary text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs pointer-events-none whitespace-nowrap">
-                  {{ bar.value }} sesi
-                </span>
-                <div
-                  class="w-full max-w-[36px] rounded-t-xl transition-all duration-500 group-hover:brightness-95"
-                  :style="{ height: `${(bar.value / maxChartValue) * 160}px` }"
-                  :class="idx === chartData.length - 1 ? 'bg-secondary' : 'bg-secondary-fixed'"
-                ></div>
+          <!-- Bar Chart dari data API (With Horizontal Scroll to Prevent Offside) -->
+          <div class="w-full overflow-x-auto pb-2 -mx-2 px-2">
+            <div class="h-56 min-w-[560px] flex items-end justify-between gap-2.5 pt-6 px-2 border-b border-surface-container-high/50">
+              <div
+                v-for="(bar, idx) in visibleChartData"
+                :key="bar.label"
+                class="flex-1 flex flex-col items-center gap-2 group cursor-pointer"
+              >
+                <div class="relative w-full flex justify-center">
+                  <span class="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-primary-container text-on-primary text-[11px] font-bold px-2 py-0.5 rounded-md shadow-xs pointer-events-none whitespace-nowrap tabular-nums z-10">
+                    {{ bar.value }} sesi
+                  </span>
+                  <div
+                    class="w-full max-w-[28px] rounded-t-xl transition-colors duration-500 group-hover:brightness-95"
+                    :style="{ height: `${(bar.value / maxChartValue) * 160}px` }"
+                    :class="idx === visibleChartData.length - 1 ? 'bg-secondary' : 'bg-secondary-fixed'"
+                  ></div>
+                </div>
+                <span class="text-[11px] font-semibold text-on-surface-variant whitespace-nowrap tabular-nums">{{ bar.label }}</span>
               </div>
-              <span class="text-[11px] font-semibold text-on-surface-variant">{{ bar.label }}</span>
             </div>
           </div>
 
           <div class="mt-4 flex items-center justify-between text-xs text-on-surface-variant">
-            <span>Puncak kepadatan: {{ peakHour }} WIB</span>
+            <span class="tabular-nums">Puncak kepadatan: {{ peakHour }} WIB</span>
             <span class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-full bg-secondary inline-block"></span> Periode Berjalan
-              <span class="w-3 h-3 rounded-full bg-secondary-fixed inline-block ml-2"></span> Sebelumnya
+              <span class="w-3 h-3 rounded-full bg-secondary inline-block"></span> Periode berjalan
             </span>
           </div>
         </div>
 
         <!-- Hardware & Terminal Health -->
-        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
+        <div class="p-6 rounded-[20px] bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-base font-bold text-primary">Kesehatan Perangkat</h3>
               <span
                 v-if="boothState === 'normal' && kioskStatus"
-                class="px-2.5 py-1 rounded-full text-[10px] font-bold"
-                :class="kioskStatus.isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                class="px-2.5 py-1 rounded-full text-[11px] font-bold"
+                :class="kioskStatus.isOnline ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
               >
                 {{ kioskStatus.isOnline ? 'Online' : 'Offline' }}
               </span>
             </div>
-            <p class="text-xs text-on-surface-variant mb-6">Status koneksi kamera dan printer foto.</p>
+            <p class="text-xs text-on-surface-variant mb-5">Status koneksi kamera dan printer foto.</p>
 
             <div v-if="boothState === 'loading'" class="space-y-4">
-              <div v-for="i in 2" :key="i" class="h-16 rounded-2xl bg-surface-container-low animate-pulse"></div>
+              <div v-for="i in 2" :key="i" class="h-16 rounded-2xl bg-surface-container-low"></div>
             </div>
 
             <div v-else-if="boothState === 'error'" class="p-4 rounded-2xl bg-error-container/40 text-center">
               <p class="text-xs text-on-surface-variant mb-3">{{ boothError }}</p>
               <button
                 @click="loadBoothStatus"
-                class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold"
+                class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold whitespace-nowrap"
               >
                 Coba Muat Ulang
               </button>
             </div>
 
-            <div v-else-if="kioskStatus" class="space-y-4">
-              <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
+            <div v-else-if="kioskStatus" class="space-y-3.5">
+              <!-- Kamera Hardware Card -->
+              <div 
+                class="p-4 rounded-2xl border transition-colors flex items-center justify-between"
+                :class="isCameraOnline ? 'bg-success-container/40 border-success-container' : 'bg-error-container/30 border-error-container'"
+              >
                 <div class="flex items-center gap-3">
-                  <span class="material-symbols-outlined text-secondary text-[20px]">photo_camera</span>
+                  <div 
+                    class="w-10 h-10 rounded-xl flex items-center justify-center relative shrink-0 shadow-xs"
+                    :class="isCameraOnline ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
+                  >
+                    <span class="material-symbols-outlined text-[22px]">photo_camera</span>
+                    <span 
+                      class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ring-2 ring-white"
+                      :class="isCameraOnline ? 'bg-success ' : 'bg-error'"
+                    ></span>
+                  </div>
                   <div>
                     <h4 class="text-xs font-bold text-primary">{{ kioskStatus.camera.name }}</h4>
-                    <p class="text-[10px] text-on-surface-variant">{{ kioskStatus.camera.resolution }} • {{ kioskStatus.camera.fps }} FPS</p>
+                    <p class="text-[11px] text-on-surface-variant tabular-nums">{{ kioskStatus.camera.resolution }} • {{ kioskStatus.camera.fps }} FPS</p>
                   </div>
                 </div>
-                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.camera.status }}</span>
+                <span 
+                  class="px-2 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1"
+                  :class="isCameraOnline ? 'bg-success-container text-on-success-container border-success' : 'bg-error-container text-on-error-container border-error'"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full" :class="isCameraOnline ? 'bg-success ' : 'bg-error'"></span>
+                  <span>{{ isCameraOnline ? 'ON' : 'OFF' }}</span>
+                </span>
               </div>
 
-              <div class="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high/60 flex items-center justify-between">
+              <!-- Printer Hardware Card -->
+              <div 
+                class="p-4 rounded-2xl border transition-colors flex items-center justify-between"
+                :class="isPrinterOnline ? 'bg-success-container/40 border-success-container' : 'bg-error-container/30 border-error-container'"
+              >
                 <div class="flex items-center gap-3">
-                  <span class="material-symbols-outlined text-primary text-[20px]">print</span>
+                  <div 
+                    class="w-10 h-10 rounded-xl flex items-center justify-center relative shrink-0 shadow-xs"
+                    :class="isPrinterOnline ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
+                  >
+                    <span class="material-symbols-outlined text-[22px]">print</span>
+                    <span 
+                      class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ring-2 ring-white"
+                      :class="isPrinterOnline ? 'bg-success ' : 'bg-error'"
+                    ></span>
+                  </div>
                   <div>
                     <h4 class="text-xs font-bold text-primary">{{ kioskStatus.printer.name }}</h4>
-                    <p class="text-[10px] text-on-surface-variant">Sisa Kertas: {{ kioskStatus.printer.paperRemaining }} lembar</p>
+                    <p class="text-[11px] text-on-surface-variant tabular-nums">Sisa Kertas: {{ kioskStatus.printer.paperRemaining }} lembar</p>
                   </div>
                 </div>
-                <span class="text-[11px] font-semibold text-emerald-600">{{ kioskStatus.printer.status }}</span>
+                <span 
+                  class="px-2 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1"
+                  :class="isPrinterOnline ? 'bg-success-container text-on-success-container border-success' : 'bg-error-container text-on-error-container border-error'"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full" :class="isPrinterOnline ? 'bg-success ' : 'bg-error'"></span>
+                  <span>{{ isPrinterOnline ? 'ON' : 'OFF' }}</span>
+                </span>
               </div>
             </div>
           </div>
 
           <router-link
             to="/admin/pengaturan"
-            class="w-full mt-6 py-2.5 rounded-2xl bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold text-center border border-surface-container-high/60 transition-colors"
+            class="w-full mt-6 py-2.5 rounded-xl bg-surface-container hover:bg-secondary-fixed text-primary text-xs font-semibold text-center border border-surface-container-high/60 transition-colors shadow-xs block whitespace-nowrap"
           >
             Konfigurasi Perangkat
           </router-link>
@@ -297,25 +331,25 @@
               >
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center gap-2">
-                    <span class="w-5 h-5 rounded-full flex items-center justify-center font-bold text-[10px]"
-                      :class="idx === 0 ? 'bg-amber-400 text-amber-950' : 'bg-surface-container text-on-surface-variant'"
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center font-bold text-[11px] tabular-nums"
+                      :class="idx === 0 ? 'bg-warning text-on-primary' : 'bg-surface-container text-on-surface-variant'"
                     >
                       #{{ idx + 1 }}
                     </span>
                     <span class="text-xs font-bold text-primary">{{ item.name }}</span>
                   </div>
-                  <span class="text-xs font-bold text-secondary">{{ item.percentage }}%</span>
+                  <span class="text-xs font-bold text-secondary tabular-nums">{{ item.percentage }}%</span>
                 </div>
                 <!-- Progress bar -->
                 <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
                   <div
-                    class="h-full rounded-full transition-all duration-500"
-                    :style="{ width: item.percentage + '%', backgroundColor: item.color }"
+                    class="h-full rounded-full bg-secondary"
+                    :style="{ width: item.percentage + '%' }"
                   ></div>
                 </div>
-                <div class="flex justify-between items-center mt-2 text-[10px] text-on-surface-variant">
-                  <span>{{ item.count }} kali dicetak</span>
-                  <span class="font-bold text-primary">{{ formatRupiah(item.revenue) }}</span>
+                <div class="flex justify-between items-center mt-2 text-[11px] text-on-surface-variant">
+                  <span class="tabular-nums">{{ item.count }} kali dicetak</span>
+                  <span class="font-bold text-primary tabular-nums">{{ formatRupiah(item.revenue) }}</span>
                 </div>
               </div>
             </div>
@@ -348,7 +382,7 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead>
-                <tr class="border-b border-surface-container-high/60 text-on-surface-variant uppercase text-[10px] font-bold tracking-wider">
+                <tr class="border-b border-surface-container-high/60 text-on-surface-variant text-[11px] font-bold">
                   <th class="pb-3 px-3">ID Sesi</th>
                   <th class="pb-3 px-3">Pelanggan</th>
                   <th class="pb-3 px-3">Paket</th>
@@ -358,45 +392,44 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-surface-container-high/40">
-                <tr v-for="item in sessions.slice(0, 5)" :key="item.id" class="hover:bg-surface-container-low/50 transition-colors">
-                  <td class="py-3 px-3 font-mono font-bold text-primary">{{ item.id }}</td>
+                <tr v-for="item in sessions.slice(0, 5)" :key="item.id" class="group hover:bg-surface-container-low/50 transition-colors">
+                  <td class="py-3 px-3 font-bold text-primary tabular-nums">{{ item.id }}</td>
                   <td class="py-3 px-3 font-semibold text-primary">{{ item.customer }}</td>
                   <td class="py-3 px-3 text-on-surface-variant">{{ item.preset }}</td>
-                  <td class="py-3 px-3 font-bold text-primary">
-                    <span :class="item.originalPrice ? 'text-emerald-700' : ''">{{ formatRupiah(item.amount) }}</span>
-                    <span v-if="item.originalPrice" class="block text-[9px] text-on-surface-variant line-through font-normal">
+                  <td class="py-3 px-3 font-bold text-primary tabular-nums">
+                    <span :class="item.originalPrice ? 'text-success' : ''">{{ formatRupiah(item.amount) }}</span>
+                    <span v-if="item.originalPrice" class="block text-[11px] text-on-surface-variant line-through font-normal">
                       {{ formatRupiah(item.originalPrice) }}
                     </span>
                   </td>
                   <td class="py-3 px-3">
                     <span
-                      class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                      :class="item.status === 'Lunas' || item.status === 'COMPLETED' || item.status === 'PAID'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-rose-100 text-rose-800'"
+                      class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                      :class="item.status === 'Lunas' || item.status === 'COMPLETED' || item.status === 'PAID' ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
                     >
                       {{ item.status === 'COMPLETED' || item.status === 'PAID' ? 'Lunas' : item.status }}
                     </span>
                   </td>
                   <td class="py-3 px-3 text-right">
-                    <!-- Price Override Button -->
-                    <button
-                      @click="openPriceOverride(item)"
-                      class="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-secondary-fixed text-primary text-[11px] font-semibold border border-surface-container-high transition-colors"
-                      title="Override Harga Sesi"
-                    >
-                      <span class="material-symbols-outlined text-[14px] align-middle mr-1">tune</span>
-                      <span>Ubah Harga</span>
-                    </button>
-                    <button
-                      @click="unlockDecoration(item)"
-                      :disabled="isUnlockingDecoration"
-                      class="ml-2 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-semibold border border-amber-200 transition-colors disabled:opacity-50"
-                      title="Buka Kunci Dekorasi"
-                    >
-                      <span class="material-symbols-outlined text-[14px] align-middle mr-1">lock_open</span>
-                      <span>Buka Kunci Dekorasi</span>
-                    </button>
+                    <div class="flex justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-md:opacity-100">
+                      <button
+                        @click="openPriceOverride(item)"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-container text-primary transition-colors hover:bg-secondary-fixed"
+                        title="Ubah Harga Sesi"
+                        aria-label="Ubah Harga Sesi"
+                      >
+                        <span class="material-symbols-outlined text-[16px]">tune</span>
+                      </button>
+                      <button
+                        @click="unlockDecoration(item)"
+                        :disabled="isUnlockingDecoration"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-warning-container text-on-warning-container transition-colors hover:bg-warning disabled:opacity-50"
+                        title="Buka Kunci Dekorasi"
+                        aria-label="Buka Kunci Dekorasi"
+                      >
+                        <span class="material-symbols-outlined text-[16px]">lock_open</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
                 <!-- Empty sessions -->
@@ -415,7 +448,7 @@
 
     <!-- ==================== MODAL: EXPORT REPORT ==================== -->
     <div v-if="showExportModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade">
-      <div class="w-full max-w-md bg-surface-container-lowest rounded-3xl border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
+      <div class="w-full max-w-md bg-surface-container-lowest rounded-[20px] border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
         <div class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container-high/60">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-2xl bg-secondary-fixed text-primary flex items-center justify-center">
@@ -432,39 +465,26 @@
         </div>
 
         <div class="space-y-4 text-xs">
-          <div>
-            <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Format Dokumen</label>
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                v-for="fmt in ['CSV (.csv)']"
-                :key="fmt"
-                @click="exportForm.format = fmt"
-                class="py-2 px-2.5 rounded-xl border text-center font-semibold transition-all text-[11px]"
-                :class="exportForm.format === fmt ? 'bg-primary-container text-on-primary border-primary-container' : 'border-surface-container-high bg-surface-container-low text-primary'"
-              >
-                {{ fmt }}
-              </button>
-            </div>
-          </div>
+          <p class="text-xs text-on-surface-variant">Format: CSV (.csv)</p>
 
           <div>
-            <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Rentang Waktu</label>
+            <label class="block font-bold text-primary mb-1.5 text-[11px]">Rentang Waktu</label>
             <select v-model="exportForm.range" class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none">
               <option value="today">Hari Ini</option>
               <option value="7days">7 Hari Terakhir</option>
               <option value="30days">Bulan Ini</option>
-              <option value="all">Seluruh Riwayat Sesi</option>
+              <option value="all">100 Sesi Terakhir</option>
             </select>
           </div>
 
           <div v-if="isExporting" class="pt-2">
             <div class="flex justify-between text-[11px] font-semibold text-primary mb-1">
               <span>Menyusun file laporan...</span>
-              <span>{{ exportProgress }}%</span>
+              <span class="tabular-nums">{{ exportProgress }}%</span>
             </div>
             <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
               <div
-                class="h-full bg-secondary rounded-full transition-all duration-300"
+                class="h-full bg-secondary rounded-full transition-colors duration-300"
                 :style="{ width: exportProgress + '%' }"
               ></div>
             </div>
@@ -494,15 +514,15 @@
 
     <!-- ==================== MODAL: PRICE OVERRIDE ==================== -->
     <div v-if="showPriceOverrideModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade">
-      <div class="w-full max-w-md bg-surface-container-lowest rounded-3xl border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
+      <div class="w-full max-w-md bg-surface-container-lowest rounded-[20px] border border-surface-container-high/80 shadow-soft-xl p-6 sm:p-8">
         <div class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container-high/60">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
+            <div class="w-9 h-9 rounded-2xl bg-warning-container text-on-warning-container flex items-center justify-center">
               <span class="material-symbols-outlined text-[20px]">price_change</span>
             </div>
             <div>
               <h3 class="text-sm font-bold text-primary">Override Harga Sesi</h3>
-              <p class="text-[11px] text-on-surface-variant">Sesi #{{ selectedSessionForOverride?.id }}</p>
+              <p class="text-[11px] text-on-surface-variant tabular-nums">Sesi #{{ selectedSessionForOverride?.id }}</p>
             </div>
           </div>
           <button @click="showPriceOverrideModal = false" class="text-on-surface-variant hover:text-primary">
@@ -517,19 +537,19 @@
               <p class="text-[11px] text-on-surface-variant">{{ selectedSessionForOverride?.customer }}</p>
             </div>
             <div class="text-right">
-              <span class="text-[10px] text-on-surface-variant block uppercase font-bold">Harga Saat Ini</span>
-              <span class="text-sm font-bold text-primary">{{ formatRupiah(selectedSessionForOverride?.amount || 0) }}</span>
+              <span class="text-[11px] text-on-surface-variant block font-bold">Harga Saat Ini</span>
+              <span class="text-sm font-bold text-primary tabular-nums">{{ formatRupiah(selectedSessionForOverride?.amount || 0) }}</span>
             </div>
           </div>
 
           <div>
-            <label class="block font-bold text-primary mb-1.5 uppercase text-[10px] tracking-wider">Harga Baru (Rp)</label>
+            <label class="block font-bold text-primary mb-1.5 text-[11px]">Harga Baru (Rp)</label>
             <input
               v-model.number="newPriceInput"
               type="number"
               min="0"
               step="5000"
-              class="w-full p-3 rounded-2xl bg-surface border border-surface-container-high text-sm font-bold text-primary outline-none focus:border-secondary"
+              class="w-full p-3 rounded-2xl bg-surface border border-surface-container-high text-sm font-bold text-primary outline-none focus:border-secondary tabular-nums"
             />
           </div>
 
@@ -560,7 +580,7 @@
           <button
             @click="confirmPriceOverride"
             :disabled="isSavingPrice"
-            class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95 disabled:opacity-50"
+            class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95 disabled:opacity-50 whitespace-nowrap"
           >
             {{ isSavingPrice ? 'Menyimpan...' : 'Terapkan Perubahan' }}
           </button>
@@ -613,14 +633,37 @@ const loadedAtLabel = computed(() => {
   return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} WIB`
 })
 
+const peakRangeLabel = computed(() => ({
+  Harian: 'Jam Puncak Hari Ini',
+  Mingguan: 'Jam Puncak 7 Hari',
+  Bulanan: 'Jam Puncak 30 Hari'
+}[selectedRange.value] || 'Jam Puncak'))
+
+const peakSessions = computed(() => Math.max(0, ...chartData.value.map(d => d.value)))
+
+const visibleChartData = computed(() => {
+  if (selectedRange.value !== 'Harian') return chartData.value
+  const hour = Number(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta', hour: '2-digit', hour12: false
+  }).format(new Date()))
+  return chartData.value.filter(d => Number(d.label.slice(0, 2)) <= hour)
+})
+
+const isCameraOnline = computed(() => {
+  const s = kioskStatus.value?.camera?.status?.toLowerCase() || ''
+  return s.includes('optimal') || s.includes('standby') || s.includes('ready') || s.includes('online') || s.includes('siap')
+})
+
+const isPrinterOnline = computed(() => {
+  const s = kioskStatus.value?.printer?.status?.toLowerCase() || ''
+  return !s.includes('offline') && !s.includes('error') && !s.includes('mati') && (s.includes('ready') || s.includes('siap') || s.includes('online'))
+})
+
 // ── Export Report Modal ───────────────────────────────────────────────────────
 const showExportModal = ref(false)
 const isExporting = ref(false)
 const exportProgress = ref(0)
-const exportForm = ref({
-  format: 'CSV (.csv)',
-  range: 'today'
-})
+const exportForm = ref({ range: 'today' })
 
 function jakartaDate(daysAgo) {
   const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000)
@@ -642,8 +685,35 @@ async function buildSessionCsv() {
   const daysAgo = { today: 0, '7days': 6, '30days': 29 }[exportForm.value.range]
   if (daysAgo !== undefined) params.from = jakartaDate(daysAgo)
 
-  const res = await dashboardApi.getSessions(params)
-  const rows = (res.data || []).map((item) => [
+  const sessions = []
+  let page = 1
+  let isTruncated = false
+  while (true) {
+    const res = await dashboardApi.getSessions({ ...params, page })
+    const data = res?.data || []
+    sessions.push(...data)
+
+    const meta = res?.meta || {}
+    const currentPage = Number(meta.current_page ?? page)
+    const totalPages = Number(meta.total_pages)
+    const hasTotalPages = meta.total_pages !== undefined && Number.isFinite(totalPages)
+    const nextPage = currentPage + 1
+    const hasNext = typeof meta.has_next_page === 'boolean'
+      ? meta.has_next_page
+      : hasTotalPages && nextPage <= totalPages
+    if (!hasNext) {
+      isTruncated = data.length === 100 && typeof meta.has_next_page !== 'boolean' && !hasTotalPages
+      break
+    }
+    // Stop instead of looping forever if the server ignores `page` or reports stale metadata.
+    if (!Number.isFinite(nextPage) || currentPage !== page || data.length === 0 || (hasTotalPages && nextPage > totalPages)) {
+      isTruncated = true
+      break
+    }
+    page = nextPage
+  }
+
+  const rows = sessions.map((item) => [
     item.id,
     item.customer_name,
     item.preset?.name || '-',
@@ -655,6 +725,7 @@ async function buildSessionCsv() {
   return {
     csv: ['ID Sesi,Pelanggan,Paket,Waktu,Nominal,Status', ...rows].join('\n'),
     count: rows.length,
+    isTruncated,
   }
 }
 
@@ -663,7 +734,7 @@ async function processExportReport() {
   exportProgress.value = 15
 
   try {
-    const { csv, count } = await buildSessionCsv()
+    const { csv, count, isTruncated } = await buildSessionCsv()
     exportProgress.value = 100
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
@@ -673,7 +744,8 @@ async function processExportReport() {
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 0)
 
-    showToast(`Laporan ${count} sesi berhasil diunduh!`)
+    const message = `Laporan ${count} sesi berhasil diunduh!`
+    showToast(isTruncated ? `${message} Hanya 100 sesi pertama yang tersedia.` : message, isTruncated ? 'warning' : 'success')
   } catch (err) {
     showToast(err.message || 'Gagal mengunduh laporan sesi.', 'error')
   } finally {

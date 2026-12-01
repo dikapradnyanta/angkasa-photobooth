@@ -7,8 +7,10 @@ use App\Models\Payment;
 use App\Models\Session;
 use App\Services\AuditLogger;
 use App\Services\PaymentStateService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use MongoDB\BSON\UTCDateTime;
 
 /**
  * Controller untuk manajemen invoice & status pembayaran — AB-14.
@@ -36,9 +38,15 @@ class InvoiceController extends Controller
             ->whereNotNull('invoice_number')
             ->orderBy('created_at', 'desc');
 
+        if ($forbidden = $this->applyKioskScope($query, $request)) {
+            return $forbidden;
+        }
+
         // Filter: status
         if ($request->filled('status')) {
             $query->where('status', strtoupper($request->status));
+        } else {
+            $query->whereNull('cancelled_at');
         }
 
         // Filter: method
@@ -46,12 +54,14 @@ class InvoiceController extends Controller
             $query->where('method', strtoupper($request->method));
         }
 
-        // Filter: tanggal (range)
+        // Filter: tanggal (range) — WIB dikonversi ke UTC sebelum query BSON date
         if ($request->filled('date_from')) {
-            $query->where('created_at', '>=', $request->date_from);
+            $from = Carbon::parse((string) $request->input('date_from'), 'Asia/Jakarta')->startOfDay()->utc();
+            $query->where('created_at', '>=', new UTCDateTime($from->getTimestampMs()));
         }
         if ($request->filled('date_to')) {
-            $query->where('created_at', '<=', $request->date_to.' 23:59:59');
+            $to = Carbon::parse((string) $request->input('date_to'), 'Asia/Jakarta')->endOfDay()->utc();
+            $query->where('created_at', '<=', new UTCDateTime($to->getTimestampMs()));
         }
 
         // Search: invoice_ref atau midtrans_order_id
@@ -84,17 +94,12 @@ class InvoiceController extends Controller
      * GET /api/admin/invoices/{id}
      * Detail invoice lengkap beserta data sesi terkait.
      */
-    public function show(string $id): JsonResponse
+    public function show(string $id, Request $request): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVOICE_NOT_FOUND',
-                    'message' => 'Invoice tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         // Ambil data sesi terkait
@@ -119,7 +124,7 @@ class InvoiceController extends Controller
      * GET /api/admin/invoices/by-session/{sessionId}
      * Ambil semua invoice (payment) untuk sesi tertentu.
      */
-    public function bySession(string $sessionId): JsonResponse
+    public function bySession(string $sessionId, Request $request): JsonResponse
     {
         $session = Session::find($sessionId);
 
@@ -130,6 +135,10 @@ class InvoiceController extends Controller
                     'message' => 'Sesi tidak ditemukan.',
                 ],
             ], 404);
+        }
+
+        if (! $request->user()->canAccessKiosk($session->kiosk_id ? (string) $session->kiosk_id : null)) {
+            return $this->forbidden();
         }
 
         $payments = Payment::forSession($sessionId)
@@ -157,15 +166,10 @@ class InvoiceController extends Controller
      */
     public function markPaid(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVOICE_NOT_FOUND',
-                    'message' => 'Invoice tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         if ($payment->isPaid()) {
@@ -186,9 +190,18 @@ class InvoiceController extends Controller
             ], 422);
         }
 
-        $payments->markPaid($payment, [
+        if (! $payments->markPaid($payment, [
             'method' => $payment->method === 'PENDING' ? 'CASH' : $payment->method,
-        ]);
+        ])) {
+            $payment->refresh();
+
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_UPDATE',
+                    'message' => "Invoice tidak bisa ditandai sebagai PAID karena statusnya sudah berubah menjadi '{$payment->status}'.",
+                ],
+            ], 409);
+        }
 
         return response()->json([
             'data' => $this->formatInvoice($payment),
@@ -202,15 +215,10 @@ class InvoiceController extends Controller
      */
     public function refund(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
-        $payment = Payment::find($id);
+        $payment = $this->resolvePayment($request, $id);
 
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVOICE_NOT_FOUND',
-                    'message' => 'Invoice tidak ditemukan.',
-                ],
-            ], 404);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
         }
 
         if ($payment->status === 'REFUNDED') {
@@ -259,7 +267,61 @@ class InvoiceController extends Controller
      * POST /api/admin/invoices/{id}/cancel
      * Batalkan invoice yang masih PENDING.
      */
-    public function cancel(string $id, Request $request): JsonResponse
+    public function cancel(string $id, Request $request, PaymentStateService $payments): JsonResponse
+    {
+        $payment = $this->resolvePayment($request, $id);
+
+        if ($payment instanceof JsonResponse) {
+            return $payment;
+        }
+
+        if (! $payment->isCancellable()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_CANCEL',
+                    'message' => "Invoice dengan status '{$payment->status}' tidak bisa dibatalkan.",
+                ],
+            ], 422);
+        }
+
+        if (! $payments->markUnsettled($payment, 'FAILED', [
+            'cancelled_at' => now(),
+            'cancel_reason' => $request->input('reason', 'Dibatalkan oleh admin'),
+        ])) {
+            $payment->refresh();
+
+            return response()->json([
+                'error' => [
+                    'code' => 'CANNOT_CANCEL',
+                    'message' => "Invoice tidak bisa dibatalkan karena statusnya sudah berubah menjadi '{$payment->status}'.",
+                ],
+            ], 409);
+        }
+
+        return response()->json([
+            'data' => $this->formatInvoice($payment),
+            'message' => 'Invoice berhasil dibatalkan.',
+        ]);
+    }
+
+    // =========================================================================
+    // PRIVATE HELPERS
+    // =========================================================================
+
+    private function applyKioskScope($query, Request $request): ?JsonResponse
+    {
+        $kioskId = $request->user()->scopedKioskId();
+
+        if ($kioskId === null) {
+            return null;
+        }
+
+        $query->where('kiosk_id', $kioskId);
+
+        return null;
+    }
+
+    private function resolvePayment(Request $request, string $id): Payment|JsonResponse
     {
         $payment = Payment::find($id);
 
@@ -272,29 +334,22 @@ class InvoiceController extends Controller
             ], 404);
         }
 
-        if (! $payment->isCancellable()) {
-            return response()->json([
-                'error' => [
-                    'code' => 'CANNOT_CANCEL',
-                    'message' => "Invoice dengan status '{$payment->status}' tidak bisa dibatalkan.",
-                ],
-            ], 422);
+        if (! $request->user()->canAccessKiosk($payment->kiosk_id ? (string) $payment->kiosk_id : null)) {
+            return $this->forbidden();
         }
 
-        $payment->status = 'FAILED';
-        $payment->cancelled_at = now();
-        $payment->cancel_reason = $request->input('reason', 'Dibatalkan oleh admin');
-        $payment->save();
-
-        return response()->json([
-            'data' => $this->formatInvoice($payment),
-            'message' => 'Invoice berhasil dibatalkan.',
-        ]);
+        return $payment;
     }
 
-    // =========================================================================
-    // PRIVATE HELPERS
-    // =========================================================================
+    private function forbidden(): JsonResponse
+    {
+        return response()->json([
+            'error' => [
+                'code' => 'FORBIDDEN',
+                'message' => 'Akses ke kiosk lain tidak diizinkan.',
+            ],
+        ], 403);
+    }
 
     /**
      * Format Payment menjadi response invoice yang lengkap.

@@ -26,6 +26,7 @@ use MongoDB\Laravel\Auth\User as Authenticatable;
  * @property string|null $google_id Google OAuth sub-ID
  * @property string|null $avatar URL foto profil Google
  * @property string $role 'admin' | 'superadmin'
+ * @property string|null $kiosk_id Referensi ke kiosks._id (null = akses global)
  * @property bool $is_active
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -53,6 +54,7 @@ class AdminUser extends Authenticatable
         'avatar',
         'role',
         'is_active',
+        'kiosk_id',
     ];
 
     /**
@@ -105,6 +107,28 @@ class AdminUser extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->role === 'superadmin';
+    }
+
+    /**
+     * Batas kiosk untuk data admin; null berarti akses global.
+     */
+    public function scopedKioskId(): ?string
+    {
+        if ($this->isSuperAdmin() || empty($this->kiosk_id)) {
+            return null;
+        }
+
+        return (string) $this->kiosk_id;
+    }
+
+    /**
+     * Cek apakah admin boleh mengakses data kiosk tertentu.
+     */
+    public function canAccessKiosk(?string $kioskId): bool
+    {
+        $scoped = $this->scopedKioskId();
+
+        return $scoped === null || ($kioskId !== null && $scoped === $kioskId);
     }
 
     /**

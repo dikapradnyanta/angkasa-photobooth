@@ -34,7 +34,7 @@ class ClientHandoffController extends Controller
             ->where('_id', $session->getKey())
             ->where('handoff_token', $token)
             ->whereNull('handoff_used_at')
-            ->update(['handoff_used_at' => now()]);
+            ->update(['handoff_used_at' => now(), 'booth_released_at' => now()]);
 
         if ($updated === 0) {
             return response()->json([

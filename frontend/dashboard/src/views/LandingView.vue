@@ -10,107 +10,77 @@
         <section
           v-if="activeLandingTab === 'beranda'"
           key="beranda"
-          class="w-full px-6 lg:px-12 py-8 flex flex-col items-center justify-center min-h-[calc(100vh-80px)] relative overflow-hidden"
+          class="w-full border-b border-rule/70"
         >
-          <!-- Ambient Glowing Aura -->
-          <div class="absolute top-1/3 left-1/2 -translate-x-1/2 w-[750px] h-[380px] bg-gradient-to-r from-secondary-fixed/50 via-primary-fixed/40 to-secondary-container/30 blur-[130px] pointer-events-none rounded-full -z-0"></div>
+          <div class="max-w-6xl mx-auto px-6 lg:px-12 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-12 lg:gap-16 items-center">
+            <div>
+              <h1 class="text-4xl lg:text-5xl xl:text-6xl font-semibold text-ink tracking-tight leading-[1.06]">
+                Abadikan momen,
+                <span class="block text-secondary">dekorasi sesukamu.</span>
+              </h1>
 
-          <div class="w-full max-w-6xl mx-auto rounded-3xl bg-gradient-to-b from-[#F7F4FF] via-[#F1EBFF] to-[#EBF0FF] border border-surface-container-high/60 shadow-soft-sm pt-12 pb-24 px-6 lg:px-16 text-center flex flex-col items-center relative z-10">
-            <!-- Top Pill Badge -->
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-lowest/90 backdrop-blur-md shadow-soft-sm mb-5 border border-secondary-fixed">
-              <span class="material-symbols-outlined text-secondary text-[18px]">auto_awesome</span>
-              <span class="text-xs font-semibold text-primary tracking-wide">Pengalaman Photobooth Generasi Baru</span>
-            </div>
+              <p class="mt-5 text-base lg:text-lg text-muted max-w-md leading-relaxed">
+                Foto studio dari booth, dihias dari ponsel, siap cetak 4R dalam satu sesi.
+              </p>
 
-            <!-- Main Heading -->
-            <h1 class="text-4xl lg:text-5xl xl:text-6xl font-light text-primary tracking-tight max-w-4xl leading-tight mb-4">
-              Abadikan Momenmu, <span class="text-secondary font-medium">Dekorasi Sepuasnya.</span>
-            </h1>
+              <div class="mt-8 flex flex-wrap items-center gap-3">
+                <a
+                  :href="boothUrl"
+                  class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary-container text-on-primary text-sm font-semibold transition-colors hover:bg-ink"
+                >
+                  <span>Mulai sesi di booth</span>
+                  <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </a>
 
-            <!-- Subtitle -->
-            <p class="text-sm lg:text-base text-on-surface-variant max-w-2xl mb-8 leading-relaxed font-normal">
-              Photobooth modern dengan sinkronisasi instan: foto di booth berkualitas studio, hias bebas dari ponselmu, bayar digital tanpa antre, dan simpan hasilnya seketika.
-            </p>
-
-            <!-- Action Buttons -->
-            <div class="flex flex-wrap items-center justify-center gap-4 mb-12">
-              <a
-                :href="boothUrl"
-                class="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary-container text-on-primary font-semibold text-xs shadow-soft-md hover:shadow-soft-xl hover:scale-[1.02] transition-all"
-              >
-                <span>Mulai Sesi di Booth</span>
-                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </a>
-
-              <button
-                @click="switchTab('cara-kerja')"
-                class="inline-flex items-center px-7 py-3.5 rounded-full bg-surface-container-lowest text-primary font-semibold text-xs shadow-soft-sm hover:bg-surface-container-low transition-colors border border-surface-container-high/70 cursor-pointer"
-              >
-                Lihat Cara Kerja
-              </button>
-            </div>
-
-            <!-- Overlapping Floating Photo Strips Visual -->
-            <div class="relative w-full max-w-3xl flex items-center justify-center -mb-20">
-              <!-- Left Strip (-6 deg) -->
-              <div class="w-44 sm:w-52 bg-surface-container-lowest p-3 pb-5 rounded-2xl shadow-soft-xl transform -rotate-6 hover:-rotate-2 transition-transform duration-300 relative shrink-0 border border-surface-container-high/60">
-                <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-secondary-fixed/80 rounded-xs rotate-2 shadow-xs"></div>
-                <div class="flex flex-col gap-2">
-                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/40 via-surface-container-high to-secondary-fixed/40 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-primary/40 text-2xl">photo_camera</span>
-                  </div>
-                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-secondary-fixed/40 via-surface-container-high to-primary-fixed/40 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-secondary/40 text-2xl">photo_camera</span>
-                  </div>
-                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/30 via-surface-container-high to-secondary-fixed/50 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-primary/40 text-2xl">auto_awesome</span>
-                  </div>
-                </div>
-                <div class="mt-2.5 flex items-center justify-between px-1">
-                  <span class="text-[9px] text-outline tracking-wider font-semibold">ANGKASA • 2026</span>
-                  <span class="material-symbols-outlined text-secondary text-[14px]">favorite</span>
-                </div>
+                <button
+                  @click="switchTab('cara-kerja')"
+                  class="inline-flex items-center px-6 py-3 rounded-full bg-surface-container-lowest text-ink text-sm font-semibold border border-rule hover:bg-surface-container-low transition-colors cursor-pointer"
+                >
+                  Lihat cara kerja
+                </button>
               </div>
 
-              <!-- Center Strip (2 deg, elevated) -->
-              <div class="w-48 sm:w-56 bg-surface-container-lowest p-3 pb-5 rounded-2xl shadow-soft-xl transform rotate-2 -translate-y-5 hover:rotate-0 transition-transform duration-300 relative z-20 shrink-0 -mx-5 border border-secondary/30">
-                <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-primary-fixed/80 rounded-xs -rotate-1 shadow-xs"></div>
-                <div class="flex flex-col gap-2">
-                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-secondary-fixed/40 via-surface-container-high to-primary-fixed/40 flex items-center justify-center relative">
-                    <span class="material-symbols-outlined text-secondary/40 text-2xl">photo_camera</span>
-                    <span class="absolute top-1.5 right-1.5 bg-surface-container-lowest/90 px-2 py-0.5 rounded-full text-[9px] text-secondary font-bold shadow-xs">besties ♡</span>
-                  </div>
-                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/40 via-surface-container-high to-secondary-fixed/30 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-primary/40 text-2xl">photo_camera</span>
-                  </div>
-                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-secondary-fixed/30 via-surface-container-high to-primary-fixed/50 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-secondary/40 text-2xl">auto_awesome</span>
-                  </div>
-                </div>
-                <div class="mt-2.5 flex items-center justify-between px-1">
-                  <span class="text-[9px] text-secondary tracking-wider font-bold">ANGKASA PHOTOBOOTH</span>
-                  <span class="material-symbols-outlined text-secondary text-[14px]">auto_awesome</span>
-                </div>
+              <ul class="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-muted">
+                <li class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-secondary">print</span>
+                  <span>Cetak DNP 4R</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-secondary">palette</span>
+                  <span>Dekorasi stiker</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-secondary">download</span>
+                  <span>Unduh resolusi tinggi</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Session ticket: what one session actually contains -->
+            <div class="rounded-3xl border border-rule bg-surface-container-lowest shadow-card p-6 sm:p-8">
+              <div class="flex items-baseline justify-between gap-4 border-b border-rule pb-4">
+                <span class="text-sm font-semibold text-ink">Satu sesi</span>
+                <span class="text-xs text-muted">sekitar 5 menit</span>
               </div>
 
-              <!-- Right Strip (8 deg) -->
-              <div class="w-44 sm:w-52 bg-surface-container-lowest p-3 pb-5 rounded-2xl shadow-soft-xl transform rotate-8 hover:rotate-3 transition-transform duration-300 relative shrink-0 border border-surface-container-high/60 hidden sm:block">
-                <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-14 h-5 bg-secondary-fixed/80 rounded-xs rotate-2 shadow-xs"></div>
-                <div class="flex flex-col gap-2">
-                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/30 via-surface-container-high to-secondary-fixed/50 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-primary/40 text-2xl">photo_camera</span>
+              <ol class="mt-5 space-y-4">
+                <li v-for="(step, idx) in steps" :key="step.title" class="flex gap-4">
+                  <span class="mt-0.5 w-6 h-6 rounded-full border border-rule text-[11px] font-semibold text-muted flex items-center justify-center shrink-0">
+                    {{ idx + 1 }}
+                  </span>
+                  <div>
+                    <p class="text-sm font-semibold text-ink">{{ step.title }}</p>
+                    <p class="text-xs text-muted mt-0.5 leading-relaxed">{{ step.highlight }}</p>
                   </div>
-                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-secondary-fixed/40 via-surface-container-high to-primary-fixed/40 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-secondary/40 text-2xl">photo_camera</span>
-                  </div>
-                  <div class="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-primary-fixed/40 via-surface-container-high to-secondary-fixed/40 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-primary/40 text-2xl">auto_awesome</span>
-                  </div>
-                </div>
-                <div class="mt-2.5 flex items-center justify-between px-1">
-                  <span class="text-[9px] text-outline tracking-wider font-semibold">SWEET MEMORY</span>
-                  <span class="material-symbols-outlined text-secondary text-[14px]">stars</span>
-                </div>
+                </li>
+              </ol>
+
+              <div class="mt-6 pt-4 border-t border-rule flex items-center gap-4 text-xs text-muted">
+                <span>3 pose</span>
+                <span class="w-px h-3 bg-rule"></span>
+                <span>2 strip</span>
+                <span class="w-px h-3 bg-rule"></span>
+                <span>cetak 4R</span>
               </div>
             </div>
           </div>
@@ -121,12 +91,11 @@
         <section
           v-else-if="activeLandingTab === 'cara-kerja'"
           key="cara-kerja"
-          class="w-full px-6 lg:px-12 py-12 flex flex-col justify-center min-h-[calc(100vh-80px)]"
+          class="w-full px-6 lg:px-12 py-12 flex flex-col justify-center min-h-[calc(100dvh-80px)]"
         >
           <div class="max-w-6xl mx-auto w-full">
             <div class="text-center max-w-2xl mx-auto mb-12">
-              <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-2">Alur Pengalaman</span>
-              <h2 class="text-3xl lg:text-4xl font-light text-primary">Mudah, Menyenangkan, dan Instan</h2>
+              <h2 class="text-3xl lg:text-4xl font-light text-primary">Mudah, menyenangkan, dan instan</h2>
               <p class="text-xs lg:text-sm text-on-surface-variant mt-2 leading-relaxed">
                 Nikmati 4 langkah sederhana dari mengambil pose terbaik sampai memegang hasil cetak fisik berkualitas studio.
               </p>
@@ -137,13 +106,13 @@
               <div
                 v-for="(step, idx) in steps"
                 :key="idx"
-                class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm hover:shadow-soft-lg hover:border-secondary transition-all group flex flex-col justify-between"
+                class="p-6 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm hover:shadow-soft-lg hover:border-secondary transition-colors group flex flex-col justify-between"
               >
                 <div>
-                  <div class="w-12 h-12 rounded-2xl bg-secondary-fixed/50 text-secondary flex items-center justify-center font-bold text-lg mb-5 group-hover:scale-110 transition-transform">
+                  <div class="w-12 h-12 rounded-2xl bg-secondary-fixed/50 text-secondary flex items-center justify-center font-bold text-lg mb-5 transition-transform">
                     <span class="material-symbols-outlined text-[24px]">{{ step.icon }}</span>
                   </div>
-                  <span class="text-[10px] font-bold text-secondary uppercase tracking-wider block mb-1">Langkah 0{{ idx + 1 }}</span>
+                  <span class="text-[11px] font-bold text-secondary block mb-1">Langkah 0{{ idx + 1 }}</span>
                   <h3 class="text-base font-bold text-primary mb-2">{{ step.title }}</h3>
                   <p class="text-xs text-on-surface-variant leading-relaxed">{{ step.desc }}</p>
                 </div>
@@ -159,7 +128,7 @@
             <div class="flex items-center justify-between pt-6 border-t border-surface-container-high/60">
               <button
                 @click="switchTab('beranda')"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                 <span>Kembali ke Beranda</span>
@@ -167,7 +136,7 @@
 
               <button
                 @click="switchTab('paket')"
-                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md hover:scale-102 transition-all cursor-pointer"
+                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Lihat Paket Foto & Harga</span>
                 <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
@@ -181,19 +150,18 @@
         <section
           v-else-if="activeLandingTab === 'paket'"
           key="paket"
-          class="w-full px-6 lg:px-12 py-12 flex flex-col justify-center min-h-[calc(100vh-80px)]"
+          class="w-full px-6 lg:px-12 py-12 flex flex-col justify-center min-h-[calc(100dvh-80px)]"
         >
           <div class="max-w-6xl mx-auto w-full">
             <div class="text-center max-w-2xl mx-auto mb-10">
-              <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-2">Pilihan Sesi</span>
-              <h2 class="text-3xl lg:text-4xl font-light text-primary">Pilih Paket Foto Favoritmu</h2>
+              <h2 class="text-3xl lg:text-4xl font-light text-primary">Pilih paket foto favoritmu</h2>
               <p class="text-xs lg:text-sm text-on-surface-variant mt-2 leading-relaxed">
                 Semua paket sudah termasuk cetak fisik kertas foto DNP anti-luntur dan tautan unduh resolusi tinggi.
               </p>
             </div>
 
             <div v-if="presetState === 'loading'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-              <div v-for="i in 4" :key="i" class="h-80 rounded-3xl bg-surface-container-low animate-pulse"></div>
+              <div v-for="i in 4" :key="i" class="h-80 rounded-3xl bg-surface-container-low"></div>
             </div>
 
             <div v-else-if="presetState === 'error'" class="p-10 rounded-3xl bg-surface-container-lowest border border-error/30 text-center mb-12">
@@ -218,12 +186,12 @@
               <div
                 v-for="item in visiblePresets"
                 :key="item.id"
-                class="rounded-3xl bg-surface-container-lowest border p-5 flex flex-col justify-between shadow-soft-sm hover:shadow-soft-lg transition-all"
+                class="rounded-3xl bg-surface-container-lowest border p-5 flex flex-col justify-between shadow-soft-sm hover:shadow-soft-lg transition-colors"
                 :class="item.badge === 'Paling Populer' ? 'border-secondary/60 ring-2 ring-secondary/20 relative' : 'border-surface-container-high/70'"
               >
                 <div>
                   <div class="flex items-center justify-between mb-3">
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-secondary-fixed text-on-secondary-fixed">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-secondary-fixed text-on-secondary-fixed">
                       {{ item.badge }}
                     </span>
                     <span class="text-[11px] text-on-surface-variant font-medium">{{ item.poses }} Pose</span>
@@ -252,7 +220,7 @@
 
                 <a
                   :href="boothUrl"
-                  class="w-full py-2.5 rounded-full text-center text-xs font-semibold transition-all"
+                  class="w-full py-2.5 rounded-full text-center text-xs font-semibold transition-colors"
                   :class="item.badge === 'Paling Populer' ? 'bg-primary-container text-on-primary hover:shadow-soft-md' : 'bg-surface-container-low hover:bg-surface-container text-primary border border-surface-container-high/60'"
                 >
                   Pilih di Kiosk
@@ -264,7 +232,7 @@
             <div class="flex items-center justify-between pt-6 border-t border-surface-container-high/60">
               <button
                 @click="switchTab('cara-kerja')"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                 <span>Kembali ke Cara Kerja</span>
@@ -272,7 +240,7 @@
 
               <button
                 @click="switchTab('galeri')"
-                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md hover:scale-102 transition-all cursor-pointer"
+                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Lihat Galeri Kualitas Studio</span>
                 <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
@@ -286,14 +254,13 @@
         <section
           v-else-if="activeLandingTab === 'galeri'"
           key="galeri"
-          class="w-full px-6 lg:px-12 py-12 flex flex-col justify-center min-h-[calc(100vh-80px)]"
+          class="w-full px-6 lg:px-12 py-12 flex flex-col justify-center min-h-[calc(100dvh-80px)]"
         >
           <div class="max-w-6xl mx-auto w-full">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-10">
               <div>
-                <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-2">Kualitas Studio</span>
                 <h2 class="text-3xl lg:text-4xl font-light text-primary mb-6 leading-tight">
-                  Teknologi Photobooth Canggih Berstandar Profesional
+                  Teknologi photobooth berstandar profesional
                 </h2>
                 <div class="space-y-4">
                   <div class="flex items-start gap-4 p-4 rounded-2xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm">
@@ -328,32 +295,32 @@
                 </div>
               </div>
 
-              <!-- Visual Showcase Grid -->
-              <div class="grid grid-cols-2 gap-4">
-                <div class="space-y-4">
-                  <div class="rounded-3xl h-56 flex items-center justify-center bg-gradient-to-br from-primary-fixed/30 via-surface-container-high to-secondary-fixed/50 shadow-soft-md border border-surface-container-high/60">
-                    <span class="material-symbols-outlined text-primary/40 text-4xl">photo_camera</span>
-                  </div>
-                  <div class="rounded-3xl h-40 flex items-center justify-center bg-gradient-to-br from-secondary-fixed/40 via-surface-container-high to-primary-fixed/30 shadow-soft-md border border-surface-container-high/60">
-                    <span class="material-symbols-outlined text-secondary/40 text-4xl">auto_awesome</span>
-                  </div>
+              <!-- Spec sheet instead of stand-in photography -->
+              <dl class="rounded-3xl border border-rule bg-surface-container-lowest shadow-card p-6 sm:p-8 text-sm">
+                <div class="flex items-baseline justify-between gap-6 py-3 border-b border-rule">
+                  <dt class="text-muted">Kamera</dt>
+                  <dd class="text-ink font-medium text-right">Canon 4K · ring light</dd>
                 </div>
-                <div class="space-y-4 pt-6">
-                  <div class="rounded-3xl h-40 flex items-center justify-center bg-gradient-to-br from-primary-fixed/40 via-surface-container-high to-secondary-fixed/40 shadow-soft-md border border-surface-container-high/60">
-                    <span class="material-symbols-outlined text-primary/40 text-4xl">photo_camera</span>
-                  </div>
-                  <div class="rounded-3xl h-56 flex items-center justify-center bg-gradient-to-br from-secondary-fixed/30 via-surface-container-high to-primary-fixed/50 shadow-soft-md border border-surface-container-high/60">
-                    <span class="material-symbols-outlined text-secondary/40 text-4xl">auto_awesome</span>
-                  </div>
+                <div class="flex items-baseline justify-between gap-6 py-3 border-b border-rule">
+                  <dt class="text-muted">Printer</dt>
+                  <dd class="text-ink font-medium text-right">DNP dye-sublimation · 12 detik</dd>
                 </div>
-              </div>
+                <div class="flex items-baseline justify-between gap-6 py-3 border-b border-rule">
+                  <dt class="text-muted">Hasil cetak</dt>
+                  <dd class="text-ink font-medium text-right">4R · tahan air, anti-luntur</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-6 py-3">
+                  <dt class="text-muted">Unduhan</dt>
+                  <dd class="text-ink font-medium text-right">Resolusi tinggi via QR</dd>
+                </div>
+              </dl>
             </div>
 
             <!-- Navigation Controls -->
             <div class="flex items-center justify-between pt-6 border-t border-surface-container-high/60">
               <button
                 @click="switchTab('paket')"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                 <span>Kembali ke Paket Foto</span>
@@ -361,7 +328,7 @@
 
               <button
                 @click="switchTab('faq')"
-                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md hover:scale-102 transition-all cursor-pointer"
+                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:shadow-soft-md transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Lihat Tanya Jawab (FAQ)</span>
                 <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
@@ -375,19 +342,18 @@
         <section
           v-else-if="activeLandingTab === 'faq'"
           key="faq"
-          class="w-full px-6 lg:px-12 py-12 flex flex-col justify-center min-h-[calc(100vh-80px)]"
+          class="w-full px-6 lg:px-12 py-12 flex flex-col justify-center min-h-[calc(100dvh-80px)]"
         >
           <div class="max-w-4xl mx-auto w-full">
             <div class="text-center mb-10">
-              <span class="text-xs uppercase font-bold tracking-widest text-secondary block mb-2">Bantuan</span>
-              <h2 class="text-3xl lg:text-4xl font-light text-primary">Pertanyaan yang Sering Diajukan</h2>
+              <h2 class="text-3xl lg:text-4xl font-light text-primary">Pertanyaan yang sering diajukan</h2>
             </div>
 
             <div class="space-y-3.5 mb-10">
               <div
                 v-for="(faq, i) in faqs"
                 :key="i"
-                class="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm cursor-pointer transition-all hover:border-secondary/60"
+                class="p-5 rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm cursor-pointer transition-colors hover:border-secondary/60"
                 @click="toggleFaq(i)"
               >
                 <div class="flex items-center justify-between">
@@ -403,25 +369,25 @@
             </div>
 
             <!-- Final CTA Card -->
-            <div class="rounded-3xl bg-gradient-to-r from-primary-container via-primary to-primary-container text-on-primary p-8 text-center shadow-soft-xl relative overflow-hidden mb-8">
-              <h3 class="text-xl lg:text-2xl font-light tracking-tight mb-2 text-white">
-                Siap Abadikan Momen Spesialmu?
+            <div class="rounded-3xl bg-ink text-on-primary p-8 text-center shadow-card mb-8">
+              <h3 class="text-xl lg:text-2xl font-semibold tracking-tight mb-2 text-on-primary">
+                Siap abadikan momen spesialmu?
               </h3>
-              <p class="text-xs text-on-primary-container max-w-lg mx-auto mb-6">
-                Kunjungi booth Angkasa di Grand Atrium atau rasakan simulasi layar photobooth di browser sekarang.
+              <p class="text-sm text-on-primary/70 max-w-lg mx-auto mb-6 leading-relaxed">
+                Kunjungi booth Angkasa di Grand Atrium atau coba layar photobooth langsung di browser.
               </p>
-              <div class="flex items-center justify-center gap-3">
+              <div class="flex flex-wrap items-center justify-center gap-3">
                 <a
                   :href="boothUrl"
-                  class="px-6 py-2.5 rounded-full bg-secondary text-on-secondary font-bold text-xs shadow-soft-md hover:bg-secondary/90 transition-all"
+                  class="px-6 py-2.5 rounded-full bg-secondary text-on-secondary font-semibold text-xs hover:bg-secondary/90 transition-colors"
                 >
-                  Buka Layar Kiosk Booth
+                  Buka layar kiosk
                 </a>
                 <router-link
                   to="/admin/ringkasan"
-                  class="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all"
+                  class="px-6 py-2.5 rounded-full bg-on-primary/10 hover:bg-on-primary/20 text-on-primary font-semibold text-xs border border-on-primary/20 transition-colors"
                 >
-                  Dashboard Admin
+                  Dashboard admin
                 </router-link>
               </div>
             </div>
@@ -430,7 +396,7 @@
             <div class="flex items-center justify-between pt-6 border-t border-surface-container-high/60">
               <button
                 @click="switchTab('galeri')"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-primary transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                 <span>Kembali ke Galeri</span>

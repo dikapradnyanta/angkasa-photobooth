@@ -99,6 +99,7 @@ class PurgeExpiredPhotos extends Command
         $photos = $session->photos ?? [];
         $deleted = 0;
         $errors = 0;
+        $deletedIds = [];
         $sessionId = (string) $session->_id;
 
         foreach ($photos as $photo) {
@@ -121,6 +122,7 @@ class PurgeExpiredPhotos extends Command
 
                 if ($ok) {
                     $deleted++;
+                    $deletedIds[] = $cloudinaryId;
                 } else {
                     $errors++;
                     Log::warning('[photos:purge-expired] Cloudinary delete gagal (result != ok)', [
@@ -138,12 +140,15 @@ class PurgeExpiredPhotos extends Command
             }
         }
 
-        // Bersihkan photos[] dan final_image_url dari session setelah proses
-        // (dilakukan meski ada sebagian error — idempoten pada run berikutnya)
+        // Hapus dari photos hanya yang berhasil dihapus; sisanya dipertahankan untuk retry.
+        // final_image_url dinolkan hanya jika tidak ada kegagalan.
         if (! $dryRun && $deleted > 0) {
             $session->update([
-                'photos' => [],
-                'final_image_url' => null,
+                'photos' => array_values(array_filter(
+                    $photos,
+                    fn (array $photo): bool => ! in_array($photo['cloudinary_id'] ?? null, $deletedIds, true),
+                )),
+                ...($errors === 0 ? ['final_image_url' => null] : []),
             ]);
         }
 

@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
 use App\Services\AuditLogger;
+use App\Services\PaymentStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -31,6 +32,7 @@ use Illuminate\Support\Str;
  *   GET    /api/admin/sessions/{id}               — detail sesi
  *   PATCH  /api/admin/sessions/{id}/status        — ubah status (validasi state machine)
  *   PATCH  /api/admin/sessions/{id}/price         — override harga sesi
+ *   POST   /api/admin/sessions/{id}/force-release — lepas bilik paksa (pemulihan deadlock)
  *   DELETE /api/admin/sessions/{id}               — cancel sesi (PENDING/ACTIVE only)
  */
 class SessionController extends Controller
@@ -49,6 +51,10 @@ class SessionController extends Controller
             'kiosk_id' => ['required', 'string'],
             'preset_id' => ['required', 'string'],
         ]);
+
+        if (! $request->user()->canAccessKiosk($validated['kiosk_id'])) {
+            return $this->forbidden();
+        }
 
         // Validasi: kiosk harus ada
         $kiosk = Kiosk::find($validated['kiosk_id']);
@@ -144,6 +150,10 @@ class SessionController extends Controller
 
         // ── Bangun query dengan filter ───────────────────────────────────────
         $query = Session::query();
+
+        if ($forbidden = $this->applyKioskScope($query, $request)) {
+            return $forbidden;
+        }
 
         if ($request->filled('status')) {
             $query->where('status', strtoupper($request->input('status')));
@@ -242,6 +252,10 @@ class SessionController extends Controller
     {
         $query = Session::query()->orderBy('created_at', 'desc');
 
+        if ($forbidden = $this->applyKioskScope($query, $request)) {
+            return $forbidden;
+        }
+
         // Filter: status
         if ($request->filled('status')) {
             $query->where('status', strtoupper($request->status));
@@ -289,17 +303,12 @@ class SessionController extends Controller
      * GET /api/admin/sessions/{id}
      * Detail sesi lengkap beserta data preset dan kiosk terkait.
      */
-    public function show(string $id): JsonResponse
+    public function show(string $id, Request $request): JsonResponse
     {
-        $session = Session::find($id);
+        $session = $this->resolveSession($request, $id);
 
-        if (! $session) {
-            return response()->json([
-                'error' => [
-                    'code' => 'SESSION_NOT_FOUND',
-                    'message' => 'Sesi tidak ditemukan.',
-                ],
-            ], 404);
+        if ($session instanceof JsonResponse) {
+            return $session;
         }
 
         $preset = Preset::find($session->preset_id);
@@ -327,15 +336,10 @@ class SessionController extends Controller
         ]);
 
         $newStatus = strtoupper($validated['status']);
-        $session = Session::find($id);
+        $session = $this->resolveSession($request, $id);
 
-        if (! $session) {
-            return response()->json([
-                'error' => [
-                    'code' => 'SESSION_NOT_FOUND',
-                    'message' => 'Sesi tidak ditemukan.',
-                ],
-            ], 404);
+        if ($session instanceof JsonResponse) {
+            return $session;
         }
 
         // Tolak jika sudah di status yang sama
@@ -386,15 +390,10 @@ class SessionController extends Controller
      */
     public function printRetry(string $id, Request $request): JsonResponse
     {
-        $session = Session::find($id);
+        $session = $this->resolveSession($request, $id);
 
-        if (! $session) {
-            return response()->json([
-                'error' => [
-                    'code' => 'SESSION_NOT_FOUND',
-                    'message' => 'Sesi tidak ditemukan.',
-                ],
-            ], 404);
+        if ($session instanceof JsonResponse) {
+            return $session;
         }
 
         if ($session->status !== 'DONE') {
@@ -426,6 +425,76 @@ class SessionController extends Controller
     }
 
     // =========================================================================
+    // FORCE RELEASE (PEMULIHAN DEADLOCK KIOSK)
+    // =========================================================================
+
+    /**
+     * POST /api/admin/sessions/{id}/force-release
+     * Lepaskan bilik secara paksa saat sesi DONE tetapi belum di-release kasir.
+     */
+    public function forceRelease(string $id, Request $request): JsonResponse
+    {
+        $session = $this->resolveSession($request, $id);
+
+        if ($session instanceof JsonResponse) {
+            return $session;
+        }
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        if ($session->booth_released_at) {
+            return response()->json([
+                'data' => $this->formatSession($session),
+                'message' => 'Bilik sudah dilepas untuk sesi ini.',
+            ]);
+        }
+
+        if (! $session->booth_release_pending_at) {
+            return response()->json([
+                'error' => [
+                    'code' => 'RELEASE_NOT_PENDING',
+                    'message' => 'Sesi tidak menunggu pelepasan bilik.',
+                ],
+            ], 422);
+        }
+
+        $paymentPaid = Payment::forSession((string) $session->_id)
+            ->where('status', 'PAID')
+            ->exists();
+
+        if (! $paymentPaid) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PAYMENT_NOT_PAID',
+                    'message' => 'Pembayaran untuk sesi ini belum lunas.',
+                ],
+            ], 422);
+        }
+
+        $session->booth_released_at = now();
+        $session->save();
+
+        AuditLogger::record(
+            $request,
+            'session.force_release',
+            'Session',
+            (string) $session->_id,
+            before: ['booth_released_at' => null],
+            after: [
+                'booth_released_at' => $session->booth_released_at?->toIso8601String(),
+                'force_release_reason' => $validated['reason'],
+            ],
+        );
+
+        return response()->json([
+            'data' => $this->formatSession($session),
+            'message' => 'Bilik berhasil dilepas secara paksa.',
+        ]);
+    }
+
+    // =========================================================================
     // OVERRIDE HARGA
     // =========================================================================
 
@@ -441,15 +510,10 @@ class SessionController extends Controller
             'amount_idr' => ['required', 'integer', 'min:0', 'max:99999999'],
         ]);
 
-        $session = Session::find($id);
+        $session = $this->resolveSession($request, $id);
 
-        if (! $session) {
-            return response()->json([
-                'error' => [
-                    'code' => 'SESSION_NOT_FOUND',
-                    'message' => 'Sesi tidak ditemukan.',
-                ],
-            ], 404);
+        if ($session instanceof JsonResponse) {
+            return $session;
         }
 
         if ($session->isTerminal()) {
@@ -509,15 +573,10 @@ class SessionController extends Controller
             'locked' => ['required', 'boolean'],
         ]);
 
-        $session = Session::find($id);
+        $session = $this->resolveSession($request, $id);
 
-        if (! $session) {
-            return response()->json([
-                'error' => [
-                    'code' => 'SESSION_NOT_FOUND',
-                    'message' => 'Sesi tidak ditemukan.',
-                ],
-            ], 404);
+        if ($session instanceof JsonResponse) {
+            return $session;
         }
 
         $before = ['decoration_locked' => (bool) $session->decoration_locked];
@@ -550,17 +609,12 @@ class SessionController extends Controller
      * Batalkan sesi — hanya bisa dari status non-terminal.
      * Ini adalah soft-cancel: status berubah ke CANCELLED.
      */
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
-        $session = Session::find($id);
+        $session = $this->resolveSession($request, $id);
 
-        if (! $session) {
-            return response()->json([
-                'error' => [
-                    'code' => 'SESSION_NOT_FOUND',
-                    'message' => 'Sesi tidak ditemukan.',
-                ],
-            ], 404);
+        if ($session instanceof JsonResponse) {
+            return $session;
         }
 
         if ($session->isTerminal()) {
@@ -576,6 +630,13 @@ class SessionController extends Controller
         $session->transitionTo('CANCELLED');
         $session->save();
 
+        foreach (Payment::forSession((string) $session->_id)->where('status', 'PENDING')->get() as $payment) {
+            $payments->markUnsettled($payment, 'FAILED', [
+                'cancelled_at' => now(),
+                'cancel_reason' => 'Sesi dibatalkan',
+            ]);
+        }
+
         // Dispatch event → UpdateDailyStatOnStatusChange (AB-16)
         SessionStatusChanged::dispatch($session, $oldStatus, 'CANCELLED');
 
@@ -588,6 +649,53 @@ class SessionController extends Controller
     // =========================================================================
     // PRIVATE HELPERS
     // =========================================================================
+
+    private function applyKioskScope($query, Request $request): ?JsonResponse
+    {
+        $kioskId = $request->user()->scopedKioskId();
+
+        if ($kioskId === null) {
+            return null;
+        }
+
+        if ($request->filled('kiosk_id') && (string) $request->input('kiosk_id') !== $kioskId) {
+            return $this->forbidden();
+        }
+
+        $query->where('kiosk_id', $kioskId);
+
+        return null;
+    }
+
+    private function resolveSession(Request $request, string $id): Session|JsonResponse
+    {
+        $session = Session::find($id);
+
+        if (! $session) {
+            return response()->json([
+                'error' => [
+                    'code' => 'SESSION_NOT_FOUND',
+                    'message' => 'Sesi tidak ditemukan.',
+                ],
+            ], 404);
+        }
+
+        if (! $request->user()->canAccessKiosk($session->kiosk_id ? (string) $session->kiosk_id : null)) {
+            return $this->forbidden();
+        }
+
+        return $session;
+    }
+
+    private function forbidden(): JsonResponse
+    {
+        return response()->json([
+            'error' => [
+                'code' => 'FORBIDDEN',
+                'message' => 'Akses ke kiosk lain tidak diizinkan.',
+            ],
+        ], 403);
+    }
 
     /**
      * Format Session menjadi response lengkap.

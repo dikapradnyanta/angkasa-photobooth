@@ -1,6 +1,6 @@
 <template>
   <div
-    class="bg-surface-container-lowest rounded-3xl border border-surface-container-high/70 shadow-soft-sm transition-all"
+    class="bg-surface-container-lowest rounded-3xl border border-surface-container-high/70 shadow-soft-sm transition-colors"
     :class="[paddingClasses, hoverable ? 'hover:shadow-soft-md hover:border-secondary-container/50' : '']"
   >
     <div v-if="$slots.header || title" class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container-high/60">

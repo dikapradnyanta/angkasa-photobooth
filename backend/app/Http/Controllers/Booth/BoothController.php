@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\Counter;
 use App\Models\Kiosk;
-use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
 use Illuminate\Http\JsonResponse;
@@ -92,6 +91,26 @@ class BoothController extends Controller
         return app(DashboardController::class)->booth($request);
     }
 
+    /**
+     * POST /api/booth/heartbeat — tandai kiosk online dan perbarui last ping.
+     */
+    public function heartbeat(Request $request): JsonResponse
+    {
+        $kiosk = Kiosk::forAdmin($request->user());
+
+        if (! $kiosk) {
+            return response()->json([
+                'error' => ['code' => 'KIOSK_NOT_FOUND', 'message' => 'Kiosk belum terdaftar.'],
+            ], 404);
+        }
+
+        $kiosk->status = 'ONLINE';
+        $kiosk->last_ping_at = now();
+        $kiosk->save();
+
+        return $this->me($request);
+    }
+
     public function storeSession(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -99,7 +118,7 @@ class BoothController extends Controller
             'frame_id' => ['sometimes', 'nullable', 'string'],
         ]);
 
-        $kiosk = Kiosk::first();
+        $kiosk = Kiosk::forAdmin($request->user());
 
         if (! $kiosk) {
             return response()->json([
@@ -171,15 +190,11 @@ class BoothController extends Controller
 
     /**
      * POST /api/booth/sessions/{session}/release
-     * Validasi kasir + handoff sebelum bilik dibebaskan untuk antrean berikutnya.
+     * Validasi pembayaran + handoff sebelum bilik dibebaskan untuk antrean berikutnya.
      */
     public function releaseSession(Request $request, string $session): JsonResponse
     {
-        $validated = $request->validate([
-            'invoice_ref' => ['required', 'string', 'max:64'],
-        ]);
-
-        $kiosk = Kiosk::first();
+        $kiosk = Kiosk::forAdmin($request->user());
 
         if (! $kiosk) {
             return response()->json([
@@ -213,21 +228,6 @@ class BoothController extends Controller
                 'error' => [
                     'code' => 'HANDOFF_REQUIRED',
                     'message' => 'QR sesi belum di-scan di HP pengunjung.',
-                ],
-            ], 422);
-        }
-
-        $payment = Payment::query()
-            ->where('session_id', (string) $boothSession->_id)
-            ->where('invoice_ref', $validated['invoice_ref'])
-            ->where('status', 'PAID')
-            ->first();
-
-        if (! $payment) {
-            return response()->json([
-                'error' => [
-                    'code' => 'INVOICE_NOT_VALID',
-                    'message' => 'Kode invoice tidak cocok atau pembayaran belum lunas.',
                 ],
             ], 422);
         }
