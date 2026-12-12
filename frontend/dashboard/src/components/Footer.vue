@@ -1,78 +1,67 @@
 <template>
-  <footer class="w-full bg-surface-container-low border-t border-surface-container-high/60 pt-16 pb-12 mt-auto">
-    <div class="max-w-7xl mx-auto px-6 lg:px-10">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
-        <!-- Brand Info -->
-        <div class="md:col-span-1 space-y-4">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
-              <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
-            </div>
-            <div>
-              <span class="text-lg font-bold text-primary tracking-tight block">Angkasa</span>
-              <span class="text-[11px] font-semibold text-secondary block -mt-1">Photobooth</span>
-            </div>
-          </div>
-          <p class="text-xs text-on-surface-variant leading-relaxed">
-            Pengalaman photobooth generasi baru. Foto di terminal kiosk, hias bebas di ponsel, bayar instan, dan simpan kenangan abadi berkualitas studio.
-          </p>
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-surface-container-high/60 text-xs text-on-surface-variant">
-            <span class="w-2 h-2 rounded-full bg-success"></span>
-            <span>Booth #01 • Grand Atrium Online</span>
+  <footer class="w-full bg-surface-container-lowest border-t border-rule mt-10">
+    <div class="max-w-[1440px] mx-auto px-6 lg:px-16 py-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+      <!-- Brand Info -->
+      <div class="flex flex-col gap-4">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center">
+            <img :src="logoWhite" alt="Angkasa Photobooth" class="w-5 h-5" />
+          </span>
+          <div class="flex flex-col leading-tight">
+            <span class="text-sm font-semibold text-on-surface">Angkasa</span>
+            <span class="text-xs text-secondary">Photobooth</span>
           </div>
         </div>
-
-        <!-- Quick Links (Tabs) -->
-        <div class="space-y-3">
-          <h4 class="text-xs font-bold text-primary">Navigasi Halaman</h4>
-          <ul class="space-y-2 text-xs text-on-surface-variant">
-            <li><button @click="setTab('beranda')" class="hover:text-primary transition-colors cursor-pointer">Beranda</button></li>
-            <li><button @click="setTab('cara-kerja')" class="hover:text-primary transition-colors cursor-pointer">Cara Kerja Sesi</button></li>
-            <li><button @click="setTab('paket')" class="hover:text-primary transition-colors cursor-pointer">Katalog Paket Foto</button></li>
-            <li><button @click="setTab('galeri')" class="hover:text-primary transition-colors cursor-pointer">Galeri Inspirasi</button></li>
-            <li><button @click="setTab('faq')" class="hover:text-primary transition-colors cursor-pointer">Tanya Jawab (FAQ)</button></li>
-          </ul>
-        </div>
-
-        <!-- System & Kiosk -->
-        <div class="space-y-3">
-          <h4 class="text-xs font-bold text-primary">Aplikasi & Portal</h4>
-          <ul class="space-y-2 text-xs text-on-surface-variant">
-            <li><a :href="boothUrl" class="hover:text-primary flex items-center gap-1.5 font-medium text-secondary">
-              <span class="material-symbols-outlined text-[16px]">touch_app</span>
-              <span>Layar Siaga Kiosk</span>
-            </a></li>
-            <li><router-link to="/admin/ringkasan" class="hover:text-primary flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px]">dashboard</span>
-              <span>Ringkasan Admin</span>
-            </router-link></li>
-            <li><router-link to="/admin/preset" class="hover:text-primary">Katalog Preset</router-link></li>
-            <li><router-link to="/admin/riwayat" class="hover:text-primary">Riwayat Sesi</router-link></li>
-            <li><router-link to="/admin/pengaturan" class="hover:text-primary">Pengaturan Kiosk</router-link></li>
-          </ul>
-        </div>
-
-        <!-- Legal & Contacts -->
-        <div class="space-y-3">
-          <h4 class="text-xs font-bold text-primary">Kebijakan & Dukungan</h4>
-          <ul class="space-y-2 text-xs text-on-surface-variant">
-            <li><router-link to="/kebijakan-privasi" class="hover:text-primary transition-colors">Kebijakan Privasi</router-link></li>
-            <li><router-link to="/syarat-ketentuan" class="hover:text-primary transition-colors">Syarat & Ketentuan</router-link></li>
-            <li class="pt-2 text-xs text-on-surface-variant">
-              <span class="block font-semibold text-primary">Hubungi Kami</span>
-              <span>halo@angkasabooth.com</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Bottom Bar -->
-      <div class="pt-8 border-t border-surface-container-high/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
-        <p>© 2026 Angkasa Photobooth. Seluruh hak cipta dilindungi.</p>
-        <p class="flex items-center gap-1">
-          Dibuat dengan <span class="material-symbols-outlined text-secondary text-[14px]">favorite</span> untuk momen terbaikmu.
+        <p class="text-xs text-on-surface-variant text-pretty">
+          Pengalaman photobooth generasi baru. Foto di terminal kiosk, hias bebas di ponsel, bayar instan, dan simpan kenangan abadi berkualitas studio.
         </p>
       </div>
+
+      <!-- Halaman -->
+      <div class="flex flex-col gap-2">
+        <h3 class="text-xs font-semibold text-on-surface mb-1">Navigasi Halaman</h3>
+        <button
+          v-for="tab in navTabs"
+          :key="tab.id"
+          @click="setTab(tab.id)"
+          class="text-left text-xs text-on-surface-variant hover:text-on-surface transition-colors duration-micro"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+
+      <!-- Aplikasi & Portal -->
+      <div class="flex flex-col gap-2">
+        <h3 class="text-xs font-semibold text-on-surface mb-1">Aplikasi &amp; Portal</h3>
+        <a :href="boothUrl" class="text-xs text-secondary hover:underline inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">touch_app</span>
+          Layar Siaga Kiosk
+        </a>
+        <router-link to="/admin/ringkasan" class="text-xs text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">dashboard</span>
+          Ringkasan Admin
+        </router-link>
+        <router-link to="/admin/preset" class="text-xs text-on-surface-variant hover:text-on-surface">Katalog Preset</router-link>
+        <router-link to="/admin/riwayat" class="text-xs text-on-surface-variant hover:text-on-surface">Riwayat Sesi</router-link>
+        <router-link to="/admin/pengaturan" class="text-xs text-on-surface-variant hover:text-on-surface">Pengaturan Kiosk</router-link>
+      </div>
+
+      <!-- Kebijakan & Kontak -->
+      <div class="flex flex-col gap-2">
+        <h3 class="text-xs font-semibold text-on-surface mb-1">Kebijakan &amp; Dukungan</h3>
+        <router-link to="/kebijakan-privasi" class="text-xs text-on-surface-variant hover:text-on-surface">Kebijakan Privasi</router-link>
+        <router-link to="/syarat-ketentuan" class="text-xs text-on-surface-variant hover:text-on-surface">Syarat &amp; Ketentuan</router-link>
+        <h4 class="text-xs font-semibold text-on-surface mt-2">Hubungi Kami</h4>
+        <span class="text-xs text-on-surface-variant">halo@angkasa.digital</span>
+      </div>
+    </div>
+
+    <!-- Bottom Bar -->
+    <div class="max-w-[1440px] mx-auto px-6 lg:px-16 pb-8 pt-4 border-t border-rule flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
+      <p>© 2026 Angkasa Photobooth. Seluruh hak cipta dilindungi.</p>
+      <p class="flex items-center gap-1">
+        Dibuat dengan <span class="material-symbols-outlined text-secondary text-[14px]" aria-hidden="true">favorite</span> untuk momen terbaikmu.
+      </p>
     </div>
   </footer>
 </template>
@@ -81,10 +70,19 @@
 import { useRouter, useRoute } from 'vue-router'
 import { activeLandingTab } from '@/composables/usePhotobooth'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
+import logoWhite from '@/assets/landing/logo-white.svg'
 
 const router = useRouter()
 const route = useRoute()
 const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
+
+const navTabs = [
+  { id: 'beranda', label: 'Beranda' },
+  { id: 'cara-kerja', label: 'Cara Kerja Sesi' },
+  { id: 'paket', label: 'Paket & Harga' },
+  { id: 'galeri', label: 'Galeri Inspirasi' },
+  { id: 'faq', label: 'Tanya Jawab (FAQ)' }
+]
 
 function setTab(tabId) {
   activeLandingTab.value = tabId
