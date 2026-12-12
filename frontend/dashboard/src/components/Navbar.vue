@@ -1,5 +1,5 @@
 <template>
-  <header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface-container-lowest/85 backdrop-blur-md border-b border-rule/70 shadow-soft-sm">
+  <header class="relative z-50 w-full bg-surface">
     <div class="max-w-[1440px] mx-auto px-6 lg:px-16 py-4 flex items-center justify-between gap-4">
       <!-- Logo -->
       <button @click="setTab('beranda')" class="flex items-center gap-3 group cursor-pointer text-left">
@@ -18,7 +18,7 @@
           v-for="item in navTabs"
           :key="item.id"
           @click="setTab(item.id)"
-          class="px-4 py-2 rounded-full text-sm transition-colors duration-micro cursor-pointer whitespace-nowrap"
+          class="px-4 py-2 rounded-full text-sm font-medium transition-colors duration-micro cursor-pointer whitespace-nowrap"
           :class="isActive(item.id) ? 'bg-primary-container text-on-primary' : 'text-on-surface-variant hover:text-on-surface hover:bg-paper-2'"
         >
           {{ item.label }}
@@ -60,7 +60,7 @@
       </div>
     </div>
 
-    <div v-if="mobileMenuOpen" class="fixed inset-0 top-20 z-40 lg:hidden" @click="mobileMenuOpen = false"></div>
+    <div v-if="mobileMenuOpen" class="fixed inset-0 top-[72px] z-40 lg:hidden" @click="mobileMenuOpen = false"></div>
     <nav
       v-if="mobileMenuOpen"
       id="landing-mobile-nav"
@@ -70,7 +70,7 @@
         v-for="item in navTabs"
         :key="item.id"
         @click="setTab(item.id)"
-        class="px-4 py-2.5 rounded-full text-sm text-left transition-colors duration-micro cursor-pointer whitespace-nowrap"
+        class="px-4 py-2.5 rounded-full text-sm font-medium text-left transition-colors duration-micro cursor-pointer whitespace-nowrap"
         :class="isActive(item.id) ? 'bg-primary-container text-on-primary' : 'text-on-surface-variant hover:text-on-surface hover:bg-paper-2'"
       >
         {{ item.label }}
