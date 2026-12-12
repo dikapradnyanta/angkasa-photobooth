@@ -60,7 +60,7 @@
       </div>
     </div>
 
-    <div v-if="mobileMenuOpen" class="fixed inset-0 top-[72px] z-40 lg:hidden" @click="mobileMenuOpen = false"></div>
+    <div v-if="mobileMenuOpen" class="fixed inset-0 top-[76px] z-40 lg:hidden" @click="mobileMenuOpen = false"></div>
     <nav
       v-if="mobileMenuOpen"
       id="landing-mobile-nav"
