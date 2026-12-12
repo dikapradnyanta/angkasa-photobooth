@@ -2,7 +2,7 @@
   <div class="min-h-screen flex flex-col justify-between bg-surface">
     <Navbar />
 
-    <main class="flex-1 pt-20">
+    <main class="flex-1">
       <Transition name="fade" mode="out-in">
 
         <!-- ================= 1. BERANDA (HERO) ================= -->
@@ -68,7 +68,7 @@
           class="w-full max-w-[1440px] mx-auto px-6 lg:px-16 py-10 flex flex-col gap-16"
         >
           <div class="max-w-2xl mx-auto text-center flex flex-col items-center gap-3">
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-lowest border border-rule text-on-surface-variant text-xs">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-lowest border border-rule text-on-surface-variant text-xs font-medium">
               Cara Kerja
             </span>
             <h1 class="text-display-mobile lg:text-display text-on-surface text-balance">
@@ -98,7 +98,7 @@
           class="w-full max-w-[1440px] mx-auto px-6 lg:px-16 py-10 flex flex-col gap-16"
         >
           <div class="max-w-2xl mx-auto text-center flex flex-col items-center gap-3">
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-lowest border border-rule text-on-surface-variant text-xs">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-lowest border border-rule text-on-surface-variant text-xs font-medium">
               Paket &amp; Harga
             </span>
             <h1 class="text-display-mobile lg:text-display text-on-surface text-balance">
@@ -106,19 +106,19 @@
             </h1>
           </div>
 
-          <section class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end py-4">
+          <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <article
               v-for="tier in pricingTiers"
               :key="tier.name"
               class="rounded-card p-10 flex flex-col gap-6 border border-rule"
               :class="tier.featured
-                ? 'bg-surface-container-lowest shadow-[0_20px_50px_rgba(21,16,47,0.09)]'
+                ? 'bg-surface-container-lowest md:py-16 shadow-[0_20px_50px_rgba(21,16,47,0.09)]'
                 : 'bg-surface-container-lowest/80 shadow-[0_8px_24px_rgba(21,16,47,0.04)]'"
             >
               <div class="flex flex-col gap-3">
                 <h2 class="text-title text-on-surface">{{ tier.name }}</h2>
                 <div class="flex items-baseline gap-1">
-                  <span class="text-2xl font-bold text-on-surface tabular-nums">{{ tier.price }}</span>
+                  <span class="text-[28px] font-bold leading-none tracking-[-0.02em] text-on-surface tabular-nums">{{ tier.price }}</span>
                   <span class="text-sm text-on-surface-variant">{{ tier.period }}</span>
                 </div>
                 <p class="text-sm text-on-surface-variant text-pretty">{{ tier.desc }}</p>
