@@ -61,7 +61,8 @@ const publicRouteNames = new Set([
 ])
 
 router.beforeEach(async (to, from, next) => {
-  if (to.name === 'landing') {
+  // Tab landing (cara-kerja, paket, galeri, faq) tetap publik: jangan lempar ke dashboard.
+  if (to.name === 'landing' && !to.query.tab) {
     if (localStorage.getItem(LANDING_SEEN_KEY)) {
       return next({ name: 'admin-dashboard' })
     }

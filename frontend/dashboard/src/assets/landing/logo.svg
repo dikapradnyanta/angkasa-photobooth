@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <!-- Angkasa Digital — Logo Final (Hitam / Monokrom, Ruang Negatif Transparan) -->
+  <defs>
+    <mask id="angkasadigital-mask-black">
+      <rect width="120" height="120" fill="white"/>
+      <path d="M8 74C32 54 62 72 112 46" stroke="black" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="34" cy="40" r="5.5" fill="black"/>
+      <circle cx="84" cy="36" r="4.5" fill="black"/>
+    </mask>
+  </defs>
+  <g mask="url(#angkasadigital-mask-black)">
+    <rect x="17" y="24" width="38" height="72" rx="7" transform="rotate(-7 36 60)" fill="#111111"/>
+    <rect x="65" y="20" width="38" height="72" rx="7" transform="rotate(6 84 56)" fill="#111111"/>
+  </g>
+</svg>
