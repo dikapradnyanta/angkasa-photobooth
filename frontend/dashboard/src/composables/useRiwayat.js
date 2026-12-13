@@ -38,6 +38,7 @@ export function useRiwayat() {
         rawId: item._id,
         customer: item.customer_name || '-',
         preset: item.preset?.name || '-',
+        frame: item.preset?.category || '',
         timestamp: item.created_at_formatted || '-',
         paymentMethod: item.payment?.method || '-',
         invoiceId: item.payment?.id || null,
