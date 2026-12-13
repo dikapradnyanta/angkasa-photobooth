@@ -1,133 +1,196 @@
 <template>
   <AdminLayout title="Aset Booth" subtitle="Kelola frame dan stiker yang dipakai saat sesi foto.">
-    <div class="p-4 md:p-8 max-w-7xl mx-auto">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+    <div class="flex flex-col gap-lg">
+      <!-- Page Heading + Primary Action -->
+      <div class="flex flex-wrap items-center justify-between gap-md">
         <div>
-          <h2 class="text-xl font-bold text-primary">Pustaka Aset</h2>
-          <p class="text-xs text-on-surface-variant mt-1">Berkas tersimpan di storage dan langsung dipakai booth.</p>
+          <h2 class="text-2xl text-on-surface">Pustaka Aset</h2>
+          <p class="text-sm text-on-surface-variant">Berkas tersimpan di storage dan langsung dipakai booth.</p>
         </div>
         <button
+          type="button"
           @click="openUpload"
-          class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold hover:opacity-95 transition-colors flex items-center gap-2 shadow-soft-sm"
+          class="shrink-0 inline-flex items-center gap-xs min-h-[44px] px-lg py-sm rounded-full bg-primary-container text-on-primary shadow-soft-sm hover:bg-primary transition-colors duration-micro"
         >
-          <span class="material-symbols-outlined text-[16px]">upload</span> Unggah Aset
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+          <span class="text-sm">Unggah Aset</span>
         </button>
       </div>
 
-      <div class="flex gap-2 mb-6">
+      <!-- Category Tabs -->
+      <div role="tablist" aria-label="Kategori aset" class="inline-flex items-center gap-xs w-fit">
         <button
           v-for="tab in tabs"
           :key="tab.key"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === tab.key"
           @click="activeTab = tab.key"
-          class="px-5 py-2 rounded-full text-xs font-bold transition-colors tabular-nums"
-          :class="activeTab === tab.key ? 'bg-primary-container text-on-primary' : 'bg-surface-container text-on-surface-variant hover:bg-secondary-fixed'"
+          class="min-h-10 px-md py-xs rounded-full text-sm tabular-nums transition-colors duration-micro"
+          :class="activeTab === tab.key
+            ? 'bg-primary-container text-on-primary'
+            : 'bg-surface-container-low text-on-surface-variant hover:bg-paper-2'"
         >
           {{ tab.label }} ({{ tab.count }})
         </button>
       </div>
 
-      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        <div
+      <!-- Asset Grid -->
+      <section
+        v-if="assetList.length"
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md"
+      >
+        <article
           v-for="item in assetList"
           :key="item.id"
-          class="bg-surface-container-lowest rounded-2xl overflow-hidden border border-surface-container-high/60 shadow-soft-sm group"
+          class="bg-surface-container-lowest border border-rule rounded-md p-sm shadow-soft-sm flex flex-col gap-sm"
         >
-          <div class="aspect-square bg-surface-container-low overflow-hidden relative">
-            <img :src="item.thumbnail" :alt="item.name" width="4" height="3" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+          <div class="relative aspect-[3/4] rounded-sm bg-surface-container-low overflow-hidden flex items-center justify-center p-xs">
+            <img
+              v-if="item.thumbnail"
+              :src="item.thumbnail"
+              :alt="item.name"
+              width="4"
+              height="3"
+              loading="lazy"
+              decoding="async"
+              class="w-full h-full object-contain rounded-2xs"
+            />
             <span
-              class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold"
-              :class="item.active ? 'bg-success-container text-on-success-container' : 'bg-surface-container-high text-muted'"
+              class="absolute top-2 left-2 px-sm py-2xs rounded-full text-xs font-medium"
+              :class="item.active ? 'bg-success-container text-on-success-container' : 'bg-surface-container text-on-surface-variant'"
             >
               {{ item.active ? 'Aktif' : 'Nonaktif' }}
             </span>
           </div>
-          <div class="p-3.5">
-            <h4 class="text-xs font-bold text-primary truncate">{{ item.name }}</h4>
-            <p class="text-[11px] text-on-surface-variant truncate mt-0.5 tabular-nums">{{ assetMeta(item) }}</p>
-            <div class="flex gap-2 mt-3">
-              <button
-                @click="toggleAsset(item)"
-                :disabled="isSaving"
-                class="flex-1 py-1.5 rounded-lg bg-surface-container text-primary text-[11px] font-bold hover:bg-secondary-fixed transition-colors disabled:opacity-50"
-              >
-                {{ item.active ? 'Nonaktifkan' : 'Aktifkan' }}
-              </button>
-              <button
-                @click="confirmDelete(item)"
-                :disabled="isSaving"
-                class="w-8 h-8 rounded-lg bg-error-container/30 flex items-center justify-center text-error hover:bg-error-container/60 transition-colors disabled:opacity-50"
-                title="Hapus"
-              >
-                <span class="material-symbols-outlined text-[15px]">delete</span>
-              </button>
-            </div>
+
+          <div class="px-2xs">
+            <h3 class="text-sm text-on-surface font-semibold leading-snug truncate">{{ item.name }}</h3>
+            <p class="text-xs text-on-surface-variant truncate mt-2xs tabular-nums">{{ assetMeta(item) }}</p>
           </div>
-        </div>
 
-        <div
-          v-if="assetList.length === 0"
-          class="col-span-full py-16 rounded-3xl border border-dashed border-surface-container-high text-center"
+          <div class="flex items-center gap-xs pt-xs border-t border-rule">
+            <button
+              type="button"
+              @click="toggleAsset(item)"
+              :disabled="isSaving"
+              class="flex-1 min-h-10 px-md py-xs rounded-full text-xs font-medium transition-colors duration-micro disabled:opacity-50"
+              :class="item.active
+                ? 'bg-surface-container-low hover:bg-paper-2 text-on-surface'
+                : 'bg-secondary-fixed hover:bg-secondary-fixed/80 text-secondary'"
+            >
+              {{ item.active ? 'Nonaktifkan' : 'Aktifkan' }}
+            </button>
+            <button
+              type="button"
+              @click="confirmDelete(item)"
+              :disabled="isSaving"
+              :aria-label="`Hapus ${item.name}`"
+              class="w-10 h-10 rounded-full bg-error-container/50 text-on-error-container hover:bg-error-container flex items-center justify-center shrink-0 transition-colors duration-micro disabled:opacity-50"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Upload Dropzone (Frame) -->
+        <button
+          v-if="activeTab === 'frame'"
+          type="button"
+          @click="openUpload"
+          class="bg-surface-container-lowest border border-dashed border-rule hover:border-secondary rounded-md p-lg flex flex-col items-center justify-center text-center gap-sm min-h-[280px] transition-colors duration-micro"
         >
-          <span class="material-symbols-outlined text-4xl text-outline">image_frame</span>
-          <p class="text-sm font-bold text-primary mt-3">Belum ada aset</p>
-          <p class="text-xs text-on-surface-variant">Unggah frame atau stiker pertama Anda.</p>
-        </div>
-      </div>
+          <span class="w-12 h-12 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">add_photo_alternate</span>
+          </span>
+          <span>
+            <span class="block text-sm text-on-surface font-semibold">Tambah Frame Baru</span>
+            <span class="block text-xs text-on-surface-variant mt-2xs">PNG transparan · Rasio 4R (1200×1800 px)</span>
+          </span>
+        </button>
+      </section>
 
+      <!-- Empty State -->
+      <section
+        v-else
+        class="bg-surface-container-lowest border border-dashed border-rule rounded-md p-2xl flex flex-col items-center justify-center text-center gap-md min-h-[300px]"
+      >
+        <div class="w-14 h-14 rounded-md bg-secondary-fixed text-secondary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">{{ activeTab === 'stiker' ? 'mood' : 'image_frame' }}</span>
+        </div>
+        <div class="flex flex-col gap-2xs">
+          <h3 class="text-title text-on-surface">{{ activeTab === 'stiker' ? 'Belum ada stiker' : 'Belum ada aset' }}</h3>
+          <p class="text-sm text-on-surface-variant">
+            {{ activeTab === 'stiker'
+              ? 'Unggah stiker PNG atau WebP transparan (maks. 2 MB) untuk dekorasi foto tamu.'
+              : 'Unggah frame atau stiker pertama Anda.' }}
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="openUpload"
+          class="inline-flex items-center gap-xs min-h-11 px-lg py-sm rounded-full bg-secondary-fixed text-secondary hover:bg-secondary-fixed/80 text-sm font-medium transition-colors duration-micro"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+          <span>{{ activeTab === 'stiker' ? 'Unggah Stiker' : 'Unggah Frame' }}</span>
+        </button>
+      </section>
+
+      <!-- Upload Modal -->
       <div
         v-if="showUploadModal"
-        class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+        class="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 backdrop-blur-sm p-md"
         @click.self="closeUpload"
       >
-        <div class="bg-surface-container-lowest w-full max-w-md rounded-[20px] p-6 shadow-2xl border border-surface-container-high/60">
-          <h3 class="text-xl font-bold text-primary mb-1">Unggah Aset</h3>
-          <p class="text-xs text-on-surface-variant mb-5">Berkas tersimpan di storage dan langsung dipakai booth.</p>
+        <div class="bg-surface-container-lowest w-full max-w-md rounded-md p-lg shadow-soft-xl border border-rule">
+          <h3 class="text-title text-on-surface">Unggah Aset</h3>
+          <p class="text-sm text-on-surface-variant mt-2xs">Berkas tersimpan di storage dan langsung dipakai booth.</p>
 
-          <div class="space-y-3">
+          <div class="flex flex-col gap-md mt-lg">
             <div>
-              <label class="block font-bold text-primary mb-1.5 text-[11px]">Nama Aset</label>
+              <label class="block text-xs text-on-surface font-semibold mb-2xs">Nama Aset</label>
               <input
                 v-model="uploadForm.name"
                 type="text"
-                class="w-full p-3 rounded-2xl bg-surface border border-surface-container-high text-sm font-bold text-primary outline-none focus:border-secondary"
+                class="w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
               />
             </div>
             <div>
-              <label class="block font-bold text-primary mb-1.5 text-[11px]">Jenis</label>
+              <label class="block text-xs text-on-surface font-semibold mb-2xs">Jenis</label>
               <select
                 v-model="uploadForm.type"
-                class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                class="w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
               >
                 <option value="FRAME">Frame</option>
                 <option value="STICKER">Stiker</option>
               </select>
             </div>
             <div v-if="uploadForm.type === 'FRAME'">
-              <label class="block font-bold text-primary mb-1.5 text-[11px]">Jenis Cetak</label>
+              <label class="block text-xs text-on-surface font-semibold mb-2xs">Jenis Cetak</label>
               <select
                 v-model="uploadForm.layout"
-                class="w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                class="w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
                 @change="onLayoutChange"
               >
                 <option value="single">Strip 2x6in, 2 strip di 1 lembar 4R</option>
                 <option value="sheet">Lembar penuh 4R, 2 kolom foto</option>
               </select>
             </div>
-            <div v-if="uploadForm.type === 'FRAME'" class="grid grid-cols-2 gap-2">
-              <label class="block font-bold text-primary mb-1.5 text-[11px]">
+            <div v-if="uploadForm.type === 'FRAME'" class="grid grid-cols-2 gap-sm">
+              <label class="block text-xs text-on-surface font-semibold">
                 Jumlah Foto
                 <select
                   v-model.number="uploadForm.photoCount"
-                  class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                  class="mt-2xs w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
                 >
                   <option v-for="count in SESSION_PHOTO_OPTIONS" :key="count" :value="count">{{ count }} foto</option>
                 </select>
               </label>
-              <label class="block font-bold text-primary mb-1.5 text-[11px]">
+              <label class="block text-xs text-on-surface font-semibold">
                 Posisi Frame
                 <select
                   v-model="uploadForm.frameLayer"
-                  class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                  class="mt-2xs w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
                 >
                   <option value="background">Background (di bawah foto)</option>
                   <option value="foreground">Foreground (di atas foto)</option>
@@ -138,81 +201,91 @@
               <button
                 type="button"
                 @click="showTemplateOptions = !showTemplateOptions"
-                class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-surface-container text-[11px] font-bold text-on-surface-variant whitespace-nowrap"
+                class="w-full flex items-center justify-between px-md py-sm rounded-sm bg-surface-container-low text-xs font-semibold text-on-surface-variant whitespace-nowrap"
               >
                 <span>Ukuran Template (opsional)</span>
-                <span class="material-symbols-outlined text-[16px]">{{ showTemplateOptions ? 'expand_less' : 'expand_more' }}</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ showTemplateOptions ? 'expand_less' : 'expand_more' }}</span>
               </button>
-              <div v-if="showTemplateOptions" class="grid grid-cols-2 gap-2 mt-2">
-                <label class="block font-bold text-primary mb-1.5 text-[11px]">
+              <div v-if="showTemplateOptions" class="grid grid-cols-2 gap-sm mt-sm">
+                <label class="block text-xs text-on-surface font-semibold">
                   Lebar Template (px)
                   <input
                     v-model.number="templateWidth"
                     type="number"
                     min="1"
-                    class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                    class="mt-2xs w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
                     @input="onTemplateWidthInput"
                   />
                 </label>
-                <label class="block font-bold text-primary mb-1.5 text-[11px]">
+                <label class="block text-xs text-on-surface font-semibold">
                   Tinggi Template (px)
                   <input
                     v-model.number="templateHeight"
                     type="number"
                     min="1"
-                    class="mt-1 w-full p-2.5 rounded-xl bg-surface border border-surface-container-high text-xs text-primary outline-none"
+                    class="mt-2xs w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
                     @input="onTemplateHeightInput"
                   />
                 </label>
-                <p class="col-span-2 flex items-center gap-1 text-[11px] text-on-surface-variant">
-                  <span class="material-symbols-outlined text-[13px]">lock</span>
+                <p class="col-span-2 flex items-center gap-2xs text-xs text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
                   Rasio terkunci {{ canvasLayout === 'strip_2x6' ? '1:3' : '2:3' }}, mengubah satu sisi otomatis menyesuaikan sisi lainnya.
                 </p>
                 <button
                   type="button"
                   @click="downloadTemplate"
-                  class="col-span-2 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-secondary/40 text-xs font-bold text-secondary hover:bg-surface-container"
+                  class="col-span-2 inline-flex items-center justify-center gap-xs min-h-11 px-md py-sm rounded-full border border-secondary/40 text-sm font-medium text-secondary hover:bg-surface-container-low transition-colors duration-micro"
                 >
-                  <span class="material-symbols-outlined text-[16px]">download</span>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
                   Unduh Template
                 </button>
               </div>
             </div>
             <div>
-              <label class="block font-bold text-primary mb-1.5 text-[11px]">Berkas Gambar</label>
+              <label class="block text-xs text-on-surface font-semibold mb-2xs">Berkas Gambar</label>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                class="w-full text-xs text-on-surface-variant file:mr-3 file:px-3 file:py-2 file:rounded-xl file:border-0 file:bg-surface-container file:text-primary file:font-bold"
+                class="w-full text-xs text-on-surface-variant file:mr-sm file:px-md file:py-sm file:rounded-sm file:border-0 file:bg-surface-container-low file:text-on-surface file:font-semibold"
                 @change="onFileChange"
               />
-              <p v-if="uploadWarning" class="mt-2 text-[11px] font-semibold text-on-warning-container">{{ uploadWarning }}</p>
-              <div v-if="uploadPreview" class="mt-3 rounded-2xl border border-surface-container-high bg-surface p-3">
-                  <FramePreview
-                    v-if="uploadForm.type === 'FRAME'"
-                    :image-url="uploadPreview"
-                    :geometry="frameGeometry"
-                  />
-                <img v-else :src="uploadPreview" :width="uploadImageSize?.width || 4" :height="uploadImageSize?.height || 3" alt="Pratinjau berkas terpilih" class="mx-auto h-40 rounded-xl object-contain" loading="lazy" decoding="async" />
-                <p class="mt-2 text-center text-[11px] text-on-surface-variant">
+              <p v-if="uploadWarning" class="mt-xs text-xs font-semibold text-on-warning-container">{{ uploadWarning }}</p>
+              <div v-if="uploadPreview" class="mt-md rounded-sm border border-rule bg-surface p-md">
+                <FramePreview
+                  v-if="uploadForm.type === 'FRAME'"
+                  :image-url="uploadPreview"
+                  :geometry="frameGeometry"
+                />
+                <img
+                  v-else
+                  :src="uploadPreview"
+                  :width="uploadImageSize?.width || 4"
+                  :height="uploadImageSize?.height || 3"
+                  alt="Pratinjau berkas terpilih"
+                  class="mx-auto h-40 rounded-sm object-contain"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <p class="mt-xs text-center text-xs text-on-surface-variant">
                   {{ uploadForm.type === 'FRAME' ? `Pratinjau ${canvasLabel(canvasLayout, imageOrientation)} • 2 kolom • ${uploadForm.photoCount} foto • frame ${uploadForm.frameLayer}` : 'Pratinjau berkas terpilih' }}
                 </p>
               </div>
             </div>
-
           </div>
 
-          <div class="mt-6 pt-4 border-t border-surface-container-high/60 flex items-center justify-end gap-3">
+          <div class="mt-lg pt-md border-t border-rule flex items-center justify-end gap-xs">
             <button
+              type="button"
               @click="closeUpload"
-              class="px-4 py-2 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary"
+              class="px-md py-sm rounded-full text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors duration-micro"
             >
               Batal
             </button>
             <button
+              type="button"
               @click="submitUpload"
               :disabled="isSaving"
-              class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-sm hover:opacity-95 disabled:opacity-50"
+              class="px-lg py-sm rounded-full bg-primary-container text-on-primary shadow-soft-sm hover:bg-primary transition-colors duration-micro disabled:opacity-50"
             >
               {{ isSaving ? 'Mengunggah...' : 'Unggah' }}
             </button>
