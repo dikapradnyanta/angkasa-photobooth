@@ -1,5 +1,5 @@
-<template>
-  <AdminLayout title="Riwayat Sesi Photobooth" subtitle="Log lengkap transaksi pelanggan, status pencetakan fisik, dan unduhan file digital">
+﻿<template>
+  <AdminLayout title="Riwayat Sesi Photobooth">
     <div class="flex flex-col gap-lg">
       <!-- Summary Strip -->
       <section class="grid grid-cols-1 sm:grid-cols-3 gap-md" aria-label="Ringkasan Sesi Hari Ini">
@@ -24,7 +24,7 @@
         <div class="adm-card p-md flex items-center justify-between gap-md">
           <div>
             <span class="block adm-meta">Total Cetak DNP</span>
-            <span class="block adm-title tabular-nums mt-2xs">{{ todaySummary.prints }} Sesi</span>
+            <span class="block adm-title tabular-nums mt-2xs">{{ todaySummary.prints }} Lembar</span>
           </div>
           <span class="w-10 h-10 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">print</span>
@@ -40,8 +40,8 @@
             <input
               v-model="searchQuery"
               type="search"
-              placeholder="Cari ID sesi atau nama..."
-              aria-label="Cari ID sesi atau nama"
+              placeholder="Cari ID sesi, paket, atau frame..."
+              aria-label="Cari ID sesi, paket, atau frame"
               class="min-h-11 w-full rounded-full border border-rule bg-surface-container-lowest pl-xl pr-md py-xs text-sm text-on-surface placeholder:text-on-surface-variant focus:border-focus focus:ring-2 focus:ring-focus/20 focus:outline-none"
               @input="handleSearch(searchQuery)"
             />
@@ -58,10 +58,10 @@
               @click="handleStatusChange(st.value)"
               class="min-h-10 px-md py-xs rounded-full text-xs transition-colors"
               :class="selectedStatus === st.value
-                ? 'bg-primary-container text-on-primary font-medium'
+                ? 'bg-primary-container text-on-primary-container font-medium'
                 : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
             >
-              {{ st.label }}
+              {{ st.value === 'Semua' ? `Semua (${pagination.totalRecords})` : st.label }}
             </button>
           </div>
 
@@ -113,9 +113,8 @@
               </td>
               <td class="px-md py-sm">
                 <span class="block text-sm text-on-surface">{{ item.preset }}</span>
-                <span class="flex items-center gap-2xs adm-meta">
-                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">person</span>
-                  <span class="truncate max-w-[180px]">{{ item.customer }}</span>
+                <span class="block adm-meta truncate max-w-[180px]">
+                  {{ item.customer !== '-' ? item.customer : (item.frame || '-') }}
                 </span>
               </td>
               <td class="px-md py-sm text-sm text-on-surface-variant">{{ item.paymentMethod }}</td>
@@ -144,7 +143,7 @@
             <tr v-else-if="!sessions.length">
               <td colspan="6" class="py-xl text-center text-sm text-on-surface-variant">
                 <span class="material-symbols-outlined text-[28px] block mb-xs opacity-40" aria-hidden="true">inbox</span>
-                Belum ada sesi yang cocok.
+                Belum ada sesi yang cocok dengan pencarian atau filter ini.
               </td>
             </tr>
           </tbody>
@@ -174,149 +173,156 @@
         </button>
       </div>
 
-      <!-- Right-Side Detail Drawer -->
+      <!-- Detail Modal -->
       <div
         v-if="selectedSession"
-        class="fixed inset-0 z-50 flex justify-end bg-ink/40 backdrop-blur-sm transition-opacity"
+        class="fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-md"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="detail-session-id"
         @click.self="selectedSession = null"
         @keydown.esc.window="selectedSession = null"
       >
-        <div class="w-full max-w-md h-full bg-surface-container-lowest border-l border-rule shadow-[0_24px_64px_rgba(21,16,47,0.12)] flex flex-col justify-between overflow-y-auto">
-          <!-- Drawer Header -->
-          <div class="p-xl border-b border-rule flex items-start justify-between gap-md">
+        <div class="w-full max-w-[480px] bg-surface-container-lowest border border-rule rounded-lg p-xl shadow-[0_20px_50px_rgba(21,16,47,0.18)] flex flex-col gap-lg">
+          <!-- Header -->
+          <div class="flex items-start justify-between gap-md">
             <div class="flex flex-col gap-2xs">
-              <span class="adm-meta">Rincian Sesi</span>
+              <span class="adm-meta">Detail Transaksi Sesi</span>
               <div class="flex items-center gap-sm">
-                <h3 class="adm-title tabular-nums">{{ selectedSession.id }}</h3>
+                <h2 id="detail-session-id" class="adm-title tabular-nums">{{ selectedSession.id }}</h2>
                 <Badge :variant="statusVariant(selectedSession.status)" size="sm">{{ selectedSession.status }}</Badge>
               </div>
             </div>
             <button
               type="button"
               @click="selectedSession = null"
-              aria-label="Tutup detail sesi"
+              aria-label="Tutup detail"
               class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-paper-2 text-on-surface flex items-center justify-center shrink-0 transition-colors"
             >
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
 
-          <!-- Drawer Content -->
-          <div class="p-xl flex flex-col gap-lg flex-1">
-            <!-- Photostrip Preview -->
-            <div class="p-md rounded-md bg-surface border border-rule flex flex-col items-center">
-              <span class="adm-meta mb-sm">Pratinjau Hasil Cetak Sesi</span>
-              <div class="w-36 rounded-sm overflow-hidden bg-surface-container-lowest p-xs border border-rule">
-                <img
-                  v-if="selectedSession.preview"
-                  :src="selectedSession.preview"
-                  :alt="selectedSession.id"
-                  width="400"
-                  height="300"
-                  loading="lazy"
-                  decoding="async"
-                  class="w-full aspect-[4/3] rounded-2xs object-cover"
-                />
-                <div v-else class="w-full aspect-[4/3] rounded-2xs flex items-center justify-center text-center adm-meta">
-                  Pratinjau tidak tersedia
-                </div>
-                <div class="text-[8px] text-center text-muted font-semibold mt-2xs">ANGKASA • PRATINJAU SESI</div>
-              </div>
-              <div class="mt-sm flex items-center gap-xs">
-                <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
-                <span class="adm-meta">{{ selectedSession.status === 'Lunas' ? 'Cetak fisik terverifikasi' : selectedSession.printStatus }}</span>
-              </div>
+          <!-- Total & Metode -->
+          <div class="rounded-md bg-surface border border-rule px-md py-sm flex items-center justify-between gap-md">
+            <div class="flex flex-col">
+              <span class="adm-meta">Total Pembayaran</span>
+              <span class="text-xl font-semibold text-on-surface tabular-nums">{{ formatRupiah(selectedSession.amount) }}</span>
+            </div>
+            <div class="text-right flex flex-col">
+              <span class="adm-meta">Metode</span>
+              <span class="text-sm font-semibold text-on-surface">{{ selectedSession.paymentMethod }}</span>
+            </div>
+          </div>
+
+          <!-- Metadata Sesi -->
+          <dl class="grid grid-cols-2 gap-md text-sm">
+            <div class="flex flex-col gap-2xs">
+              <dt class="adm-meta">Paket &amp; Frame</dt>
+              <dd class="text-sm font-semibold text-on-surface">{{ selectedSession.preset }}</dd>
+            </div>
+            <div class="flex flex-col gap-2xs">
+              <dt class="adm-meta">Cetak DNP</dt>
+              <dd class="text-sm font-semibold text-on-surface">{{ selectedSession.printStatus }}</dd>
+            </div>
+          </dl>
+
+          <!-- QR Session -->
+          <div class="border-t border-rule pt-md flex flex-col gap-sm">
+            <div class="inline-flex items-center gap-2xs p-2xs rounded-full bg-surface border border-rule self-start" role="tablist" aria-label="Pilih jenis QR">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="qrMode === 'bayar'"
+                @click="qrMode = 'bayar'"
+                class="min-h-9 px-md py-2xs rounded-full text-xs font-medium transition-colors"
+                :class="qrMode === 'bayar' ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:text-on-surface'"
+              >
+                QR Bayar
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="qrMode === 'sesi'"
+                @click="qrMode = 'sesi'"
+                class="min-h-9 px-md py-2xs rounded-full text-xs font-medium transition-colors"
+                :class="qrMode === 'sesi' ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:text-on-surface'"
+              >
+                QR Sesi
+              </button>
             </div>
 
-            <!-- Transaction Info Card -->
-            <div class="flex flex-col gap-sm">
-              <h4 class="text-sm font-semibold text-on-surface">Informasi Transaksi</h4>
-              <div class="p-md rounded-md bg-surface border border-rule flex flex-col gap-xs text-sm">
-                <div class="flex justify-between gap-md">
-                  <span class="text-on-surface-variant">Pelanggan:</span>
-                  <span class="font-semibold text-on-surface text-right">{{ selectedSession.customer }}</span>
-                </div>
-                <div class="flex justify-between gap-md">
-                  <span class="text-on-surface-variant">Paket Terpilih:</span>
-                  <span class="font-semibold text-on-surface text-right">{{ selectedSession.preset }}</span>
-                </div>
-                <div class="flex justify-between gap-md">
-                  <span class="text-on-surface-variant">Waktu:</span>
-                  <span class="text-on-surface-variant text-right">{{ selectedSession.timestamp }}</span>
-                </div>
-                <div class="flex justify-between gap-md">
-                  <span class="text-on-surface-variant">Metode Bayar:</span>
-                  <span class="font-semibold text-secondary text-right">{{ selectedSession.paymentMethod }}</span>
-                </div>
-                <div class="flex justify-between gap-md border-t border-rule pt-sm text-title">
-                  <span class="text-on-surface">Total Bayar:</span>
-                  <span class="text-on-surface tabular-nums">{{ formatRupiah(selectedSession.amount) }}</span>
-                </div>
+            <div class="rounded-md bg-surface border border-rule p-md flex items-center gap-md">
+              <div class="w-20 h-20 rounded-sm bg-surface-container-lowest border border-rule p-xs flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[40px] text-on-surface" aria-hidden="true">qr_code_2</span>
               </div>
-            </div>
-
-            <!-- Print & Cloud Logs -->
-            <div class="flex flex-col gap-sm">
-              <h4 class="text-sm font-semibold text-on-surface">Log Cetak &amp; Unduhan</h4>
-              <div class="p-md rounded-md bg-surface border border-rule flex flex-col gap-xs text-sm">
-                <div class="flex justify-between gap-md">
-                  <span class="text-on-surface-variant">Printer:</span>
-                  <span class="font-semibold text-success text-right">{{ selectedSession.printStatus }}</span>
+              <div class="min-w-0 flex-1 flex flex-col gap-xs">
+                <div>
+                  <span class="block text-sm font-semibold text-on-surface">
+                    {{ qrMode === 'bayar' ? 'QR Pembayaran QRIS' : 'QR Sesi Tamu' }}
+                  </span>
+                  <span class="block adm-meta">
+                    {{ qrMode === 'bayar' ? 'Invoice pembayaran untuk sesi ini' : 'Pindai untuk buka editor & unduh foto' }}
+                  </span>
                 </div>
-                <div class="flex justify-between gap-md">
-                  <span class="text-on-surface-variant">Unduhan Cloud:</span>
-                  <span class="font-medium text-on-surface text-right">{{ selectedSession.downloadCount }} kali diunduh</span>
-                </div>
-                <div class="flex justify-between gap-md">
-                  <span class="text-on-surface-variant">Retensi File:</span>
-                  <span class="text-on-surface-variant text-right">Sesuai kebijakan server</span>
+                <div class="flex items-center gap-xs">
+                  <span class="min-w-0 flex-1 truncate text-xs text-secondary font-medium tabular-nums">{{ qrValue }}</span>
+                  <button
+                    type="button"
+                    @click="copyQrValue"
+                    :disabled="!qrValue"
+                    class="inline-flex items-center gap-2xs h-8 px-sm rounded-full bg-surface-container-lowest border border-rule hover:bg-paper-2 text-xs font-medium text-on-surface shrink-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+                    <span>{{ copiedLabel }}</span>
+                  </button>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Drawer Footer Actions -->
-          <div class="p-xl border-t border-rule flex flex-col gap-xs bg-surface-container-lowest">
+          <!-- Aksi Operator -->
+          <div
+            v-if="!isTerminalStatus(selectedSession.statusCode) || (selectedSession.invoiceId && selectedSession.paymentStatus !== 'PAID')"
+            class="flex flex-wrap items-center gap-xs"
+          >
             <button
               v-if="!isTerminalStatus(selectedSession.statusCode)"
               type="button"
               @click="cancelSelectedSession"
               :disabled="isCancelling"
-              class="w-full min-h-10 px-md py-xs rounded-full bg-error-container hover:bg-error-container text-on-error-container text-xs font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-xs"
+              class="min-h-10 px-md py-xs rounded-full bg-error-container text-on-error-container text-xs font-medium transition-colors disabled:opacity-50"
             >
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">cancel</span>
-              <span>{{ isCancelling ? 'Membatalkan...' : 'Batalkan Sesi' }}</span>
+              {{ isCancelling ? 'Membatalkan...' : 'Batalkan Sesi' }}
             </button>
-
             <button
               v-if="selectedSession.invoiceId && selectedSession.paymentStatus !== 'PAID'"
               type="button"
               @click="markPaid(selectedSession)"
               :disabled="isMarkingPaid"
-              class="w-full min-h-10 px-md py-xs rounded-full bg-warning-container text-on-warning-container text-xs font-medium transition-colors disabled:opacity-50"
+              class="min-h-10 px-md py-xs rounded-full bg-warning-container text-on-warning-container text-xs font-medium transition-colors disabled:opacity-50"
             >
               {{ isMarkingPaid ? 'Menandai...' : 'Tandai Invoice Lunas' }}
             </button>
-
             <a
               v-if="shareLink"
               :href="shareLink"
               target="_blank"
               rel="noopener"
-              class="w-full min-h-10 px-md py-xs rounded-full bg-secondary-fixed hover:bg-secondary-fixed-dim text-xs font-medium text-on-surface transition-colors flex items-center justify-center gap-xs"
+              class="inline-flex items-center gap-2xs min-h-10 px-md py-xs rounded-full bg-secondary-fixed text-on-secondary-fixed hover:bg-secondary-fixed-dim text-xs font-medium transition-colors"
             >
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
-              <span>Buka Halaman Unduh Foto</span>
+              <span>Buka Halaman Unduh</span>
             </a>
+          </div>
 
+          <div class="flex justify-end">
             <button
               type="button"
-              @click="copyShareLink"
-              :disabled="!shareLink"
-              :title="!shareLink ? 'Tautan belum tersedia untuk sesi ini' : 'Salin tautan unduh foto'"
-              class="w-full min-h-10 px-md py-xs rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              @click="selectedSession = null"
+              class="min-h-10 px-lg py-xs rounded-full bg-surface-container-low border border-rule text-on-surface hover:bg-paper-2 text-xs font-medium transition-colors"
             >
-              Salin Tautan Unduh Foto
+              Tutup
             </button>
           </div>
         </div>
@@ -326,7 +332,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
 import Badge from '@/components/ui/Badge.vue'
 import { useRiwayat } from '@/composables/useRiwayat'
@@ -353,6 +359,14 @@ const {
 
 const selectedSession = ref(null)
 const shareLink = ref('')
+const qrMode = ref('bayar')
+const copiedLabel = ref('Salin')
+
+const qrValue = computed(() => {
+  if (!selectedSession.value) return ''
+  if (qrMode.value === 'sesi') return shareLink.value || 'Tautan belum tersedia'
+  return selectedSession.value.invoiceId || 'Invoice belum tersedia'
+})
 
 const statusFilters = [
   { value: 'Semua', label: 'Semua' },
@@ -416,6 +430,8 @@ async function markPaid(item) {
 async function openDetail(item) {
   selectedSession.value = item
   shareLink.value = ''
+  qrMode.value = 'bayar'
+  copiedLabel.value = 'Salin'
   try {
     const res = await dashboardApi.getSessionDetail(item.rawId || item.id)
     const token = res?.data?.tokens?.share_token
@@ -425,17 +441,20 @@ async function openDetail(item) {
   }
 }
 
-async function copyShareLink() {
-  if (!shareLink.value) {
-    showToast('Tautan unduh belum tersedia.', 'error')
+async function copyQrValue() {
+  const value = qrValue.value
+  if (!value || value.includes('belum tersedia')) {
+    showToast('Data QR belum tersedia.', 'error')
     return
   }
 
   try {
-    await navigator.clipboard.writeText(shareLink.value)
-    showToast('Tautan unduh disalin ke papan klip!')
+    await navigator.clipboard.writeText(value)
+    copiedLabel.value = 'Tersalin'
+    showToast('Tautan berhasil disalin ke papan klip!')
+    setTimeout(() => { copiedLabel.value = 'Salin' }, 1600)
   } catch {
-    showToast('Gagal menyalin tautan unduh.', 'error')
+    showToast('Gagal menyalin tautan.', 'error')
   }
 }
 
@@ -506,3 +525,4 @@ onMounted(() => {
   loadTodaySummary()
 })
 </script>
+

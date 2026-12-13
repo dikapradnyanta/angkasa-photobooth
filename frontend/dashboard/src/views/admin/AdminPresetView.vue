@@ -1,5 +1,5 @@
-<template>
-  <AdminLayout title="Manajemen Preset Photobooth" subtitle="Kelola paket foto, harga, dan jumlah cetak yang tersedia di booth.">
+﻿<template>
+  <AdminLayout title="Manajemen Preset Photobooth">
     <div class="flex flex-col gap-xl">
       <!-- Page Head -->
       <div class="flex flex-wrap items-center justify-between gap-md">
@@ -10,7 +10,7 @@
         <button
           type="button"
           @click="openCreate"
-          class="shrink-0 inline-flex items-center gap-xs min-h-[44px] px-lg py-sm rounded-full bg-primary-container text-on-primary shadow-soft-sm hover:bg-primary transition-colors duration-micro"
+          class="shrink-0 inline-flex items-center gap-xs min-h-[44px] px-lg py-sm rounded-full bg-primary-container text-on-primary-container shadow-soft-sm hover:bg-primary transition-colors duration-micro"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
           <span class="text-sm">Tambah Preset</span>
@@ -71,7 +71,7 @@
             </div>
           </div>
 
-          <div class="pt-md border-t border-rule flex flex-col gap-sm">
+          <div class="pt-md border-t border-rule flex items-center justify-between gap-md">
             <div class="flex flex-col">
               <span class="adm-title tabular-nums block leading-tight whitespace-nowrap">{{ formatRupiah(item.price) }}</span>
               <span class="adm-meta">per sesi</span>
@@ -80,7 +80,7 @@
               <button
                 type="button"
                 @click="openEdit(item)"
-                class="inline-flex items-center justify-center gap-2xs min-h-10 px-md py-xs rounded-md bg-primary-container text-on-primary hover:bg-primary text-xs font-medium transition-colors duration-micro flex-1"
+                class="inline-flex items-center justify-center gap-2xs min-h-10 px-md py-xs rounded-md bg-primary-container text-on-primary-container hover:bg-primary text-xs font-medium transition-colors duration-micro flex-1"
               >
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
                 Ubah Preset
@@ -263,7 +263,7 @@
               type="button"
               @click="submitPreset"
               :disabled="isSaving"
-              class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-primary-container text-on-primary shadow-soft-sm hover:bg-primary transition-colors duration-micro disabled:opacity-50"
+              class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-primary-container text-on-primary-container shadow-soft-sm hover:bg-primary transition-colors duration-micro disabled:opacity-50"
             >
               {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
             </button>
@@ -485,3 +485,4 @@ async function confirmDelete(item) {
   }
 }
 </script>
+

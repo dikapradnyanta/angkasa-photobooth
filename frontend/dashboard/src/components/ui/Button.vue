@@ -2,7 +2,7 @@
   <button
     :type="type"
     :disabled="disabled || loading"
-    class="inline-flex items-center justify-center font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary select-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+    class="inline-flex items-center justify-center font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary select-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
     :class="[variantClasses, sizeClasses, roundedClass, block ? 'w-full' : '']"
   >
     <span v-if="loading" class="material-symbols-outlined animate-spin text-[18px] mr-2">progress_activity</span>
@@ -30,35 +30,35 @@ const props = defineProps({
 const variantClasses = computed(() => {
   switch (props.variant) {
     case 'secondary':
-      return 'bg-secondary-fixed text-primary hover:bg-secondary-fixed-dim shadow-soft-sm'
+      return 'bg-secondary-fixed text-on-secondary-fixed hover:bg-secondary-fixed-dim'
     case 'outline':
-      return 'border border-surface-container-high bg-surface-container-lowest text-primary hover:bg-surface-container-low'
+      return 'bg-surface-container-lowest border border-rule text-on-surface hover:bg-paper-2'
     case 'ghost':
-      return 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'
+      return 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'
     case 'danger':
-      return 'bg-error text-on-error hover:bg-error/90 shadow-soft-sm'
+      return 'bg-error text-on-error hover:opacity-90'
     case 'primary':
     default:
-      return 'bg-primary-container text-on-primary hover:opacity-95 shadow-soft-sm'
+      return 'bg-primary-container text-on-primary-container hover:bg-primary'
   }
 })
 
 const sizeClasses = computed(() => {
   switch (props.size) {
     case 'sm':
-      return 'px-3 py-1.5 text-xs'
+      return 'min-h-9 px-md py-2xs text-xs'
     case 'lg':
-      return 'px-6 py-3.5 text-sm'
+      return 'min-h-12 px-xl py-md text-sm'
     case 'md':
     default:
-      return 'px-4 py-2.5 text-xs'
+      return 'min-h-11 px-lg py-sm text-sm'
   }
 })
 
 const roundedClass = computed(() => {
   switch (props.rounded) {
-    case 'md': return 'rounded-xl'
-    case 'lg': return 'rounded-2xl'
+    case 'md': return 'rounded-md'
+    case 'lg': return 'rounded-xl'
     case 'full':
     default: return 'rounded-full'
   }

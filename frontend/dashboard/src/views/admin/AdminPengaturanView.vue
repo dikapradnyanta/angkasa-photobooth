@@ -1,5 +1,5 @@
-<template>
-  <AdminLayout title="Pengaturan Kiosk & Sistem" subtitle="Identitas bilik booth dan status telemetri hardware kamera & printer">
+﻿<template>
+  <AdminLayout title="Pengaturan Kiosk & Sistem">
     <div class="flex flex-col gap-lg w-full max-w-[1040px]">
       <!-- Segmented Tabs -->
       <div role="tablist" aria-label="Tab Pengaturan" class="inline-flex items-center gap-2xs p-2xs rounded-full bg-surface-container-lowest border border-rule w-fit">
@@ -9,7 +9,7 @@
           :aria-selected="activeTab === 'booth'"
           @click="activeTab = 'booth'"
           class="inline-flex items-center gap-xs min-h-10 px-lg py-xs rounded-full text-sm transition-colors"
-          :class="activeTab === 'booth' ? 'bg-primary-container text-on-primary font-semibold' : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
+          :class="activeTab === 'booth' ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
           <span>Konfigurasi Booth</span>
@@ -20,7 +20,7 @@
           :aria-selected="activeTab === 'akun'"
           @click="activeTab = 'akun'"
           class="inline-flex items-center gap-xs min-h-10 px-lg py-xs rounded-full text-sm transition-colors"
-          :class="activeTab === 'akun' ? 'bg-primary-container text-on-primary font-semibold' : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
+          :class="activeTab === 'akun' ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_person</span>
           <span>Akun &amp; Keamanan</span>
@@ -41,7 +41,7 @@
         <button
           type="button"
           @click="loadBoothStatus"
-          class="inline-flex items-center gap-xs min-h-10 px-lg py-xs rounded-full bg-primary-container text-on-primary text-sm transition-colors"
+          class="inline-flex items-center gap-xs min-h-10 px-lg py-xs rounded-full bg-primary-container text-on-primary-container text-sm transition-colors"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
           <span>Coba Muat Ulang</span>
@@ -56,50 +56,23 @@
           <section class="adm-card p-xl shadow-soft-sm flex flex-col gap-lg">
             <div class="flex flex-wrap items-center justify-between gap-md">
               <div class="flex flex-col gap-3xs">
-                <div class="flex items-center gap-sm flex-wrap">
-                  <h2 class="adm-title">Identitas &amp; Lokasi Booth</h2>
-                  <span
-                    class="px-sm py-2xs rounded-full text-xs font-medium"
-                    :class="isEditingBooth ? 'bg-warning-container text-on-warning-container' : 'bg-surface-container text-on-surface-variant'"
-                  >
-                    {{ isEditingBooth ? 'Mode Edit' : 'Tersinkronisasi' }}
-                  </span>
-                </div>
+                <h2 class="adm-title">Identitas &amp; Lokasi Booth</h2>
                 <p class="text-sm text-on-surface-variant">Informasi unit bilik dan konfigurasi penempatan yang tampil di layar kiosk.</p>
               </div>
 
-              <div class="flex items-center gap-sm">
-                <button
-                  v-if="!isEditingBooth"
-                  type="button"
-                  @click="startEditBooth"
-                  class="adm-btn bg-surface border border-rule text-on-surface hover:bg-paper-2 text-sm"
-                >
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-                  <span>Ubah Informasi</span>
-                </button>
-                <template v-else>
-                  <button
-                    type="button"
-                    @click="cancelEditBooth"
-                    class="inline-flex items-center min-h-10 px-md py-xs rounded-full text-on-surface-variant hover:text-on-surface text-sm transition-colors"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="button"
-                    @click="saveEditBooth"
-                    class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary text-sm transition-colors"
-                  >
-                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
-                    <span>Simpan Perubahan</span>
-                  </button>
-                </template>
-              </div>
+              <button
+                type="button"
+                @click="isEditingBooth ? saveEditBooth() : startEditBooth()"
+                class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full text-sm transition-colors"
+                :class="isEditingBooth ? 'bg-primary-container text-on-primary-container hover:bg-primary' : 'bg-surface border border-rule text-on-surface hover:bg-paper-2'"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ isEditingBooth ? 'check' : 'edit' }}</span>
+                <span>{{ isEditingBooth ? 'Simpan Perubahan' : 'Ubah Informasi' }}</span>
+              </button>
             </div>
 
-            <!-- VIEW MODE: Informative Display Tiles -->
-            <div v-if="!isEditingBooth" class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <!-- Tiles: tampilan display, edit inline -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
               <!-- Tile 1: ID Booth Unit -->
               <div class="rounded-md bg-surface-container-low/70 border border-rule p-md flex items-start justify-between gap-md">
                 <div class="flex items-start gap-md min-w-0">
@@ -125,7 +98,15 @@
                 </span>
                 <div class="flex-1 min-w-0">
                   <span class="block adm-meta">Nama Booth</span>
-                  <span class="block text-sm font-semibold text-on-surface mt-3xs">{{ kioskStatus.boothName }}</span>
+                  <span v-if="!isEditingBooth" class="block text-sm font-semibold text-on-surface mt-3xs">{{ kioskStatus.boothName }}</span>
+                  <input
+                    v-else
+                    id="edit-booth-name"
+                    v-model="editForm.boothName"
+                    type="text"
+                    placeholder="Contoh: AngkasaBooth Grand Atrium"
+                    class="mt-2xs w-full min-h-10 rounded-sm border border-rule bg-surface-container-lowest px-sm py-2xs text-sm text-on-surface focus:border-focus focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
+                  />
                   <span class="block adm-meta mt-3xs">Label nama bilik yang tampil di layar kiosk</span>
                 </div>
               </div>
@@ -137,7 +118,15 @@
                 </span>
                 <div class="flex-1 min-w-0">
                   <span class="block adm-meta">Lokasi Penempatan</span>
-                  <span class="block text-sm font-semibold text-on-surface mt-3xs">{{ kioskStatus.location }}</span>
+                  <span v-if="!isEditingBooth" class="block text-sm font-semibold text-on-surface mt-3xs">{{ kioskStatus.location }}</span>
+                  <input
+                    v-else
+                    id="edit-booth-location"
+                    v-model="editForm.location"
+                    type="text"
+                    placeholder="Contoh: Grand Atrium, Lantai GF"
+                    class="mt-2xs w-full min-h-10 rounded-sm border border-rule bg-surface-container-lowest px-sm py-2xs text-sm text-on-surface focus:border-focus focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
+                  />
                   <span class="block adm-meta mt-3xs">Lokasi fisik instalasi unit photobooth</span>
                 </div>
               </div>
@@ -149,63 +138,20 @@
                 </span>
                 <div class="flex-1 min-w-0">
                   <span class="block adm-meta">Batas Waktu Idle Kiosk</span>
-                  <span class="block text-sm font-semibold text-on-surface tabular-nums mt-3xs">
-                    {{ kioskStatus.screenTimeout }} Detik ({{ Math.round(kioskStatus.screenTimeout / 60) }} menit)
+                  <span v-if="!isEditingBooth" class="block text-sm font-semibold text-on-surface tabular-nums mt-3xs">
+                    {{ idleLabel(idleMinutes(kioskStatus.screenTimeout)) }}
                   </span>
+                  <select
+                    v-else
+                    id="edit-booth-timeout"
+                    v-model.number="editForm.idleMinutes"
+                    aria-label="Batas Waktu Idle Kiosk"
+                    class="mt-2xs w-full min-h-10 rounded-full border border-rule bg-surface-container-low px-md py-xs text-xs font-medium text-on-surface focus:border-focus focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
+                  >
+                    <option v-for="opt in idleOptions" :key="opt" :value="opt">{{ idleLabel(opt) }}</option>
+                  </select>
                   <span class="block adm-meta mt-3xs">Kembali ke layar awal jika tidak ada interaksi</span>
                 </div>
-              </div>
-            </div>
-
-            <!-- EDIT MODE: Interactive Form Inputs -->
-            <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-md">
-              <div class="flex flex-col gap-xs">
-                <label for="edit-booth-id" class="block text-xs text-on-surface">
-                  ID Booth <span class="text-on-surface-variant">(Sistem)</span>
-                </label>
-                <div class="relative">
-                  <input
-                    id="edit-booth-id"
-                    :value="editForm.boothId"
-                    readonly
-                    aria-label="ID Booth"
-                    class="w-full min-h-10 rounded-sm border border-rule bg-surface-container px-sm py-2xs pr-md text-sm text-on-surface-variant cursor-not-allowed"
-                  />
-                  <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute right-sm top-1/2 -translate-y-1/2" aria-hidden="true">lock</span>
-                </div>
-              </div>
-
-              <div class="flex flex-col gap-xs">
-                <label for="edit-booth-name" class="block text-xs text-on-surface">Nama Booth</label>
-                <input
-                  id="edit-booth-name"
-                  v-model="editForm.boothName"
-                  placeholder="Contoh: AngkasaBooth Grand Atrium"
-                  class="w-full min-h-10 rounded-sm border border-rule bg-surface-container-lowest px-sm py-2xs text-sm text-on-surface focus:border-focus focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
-                />
-              </div>
-
-              <div class="flex flex-col gap-xs">
-                <label for="edit-booth-location" class="block text-xs text-on-surface">Lokasi Penempatan</label>
-                <input
-                  id="edit-booth-location"
-                  v-model="editForm.location"
-                  placeholder="Contoh: Grand Atrium, Lantai GF"
-                  class="w-full min-h-10 rounded-sm border border-rule bg-surface-container-lowest px-sm py-2xs text-sm text-on-surface focus:border-focus focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
-                />
-              </div>
-
-              <div class="flex flex-col gap-xs">
-                <label for="edit-booth-timeout" class="block text-xs text-on-surface">Batas Waktu Idle (Detik)</label>
-                <input
-                  id="edit-booth-timeout"
-                  v-model.number="editForm.screenTimeout"
-                  type="number"
-                  min="30"
-                  max="600"
-                  class="w-full min-h-10 rounded-sm border border-rule bg-surface-container-lowest px-sm py-2xs text-sm text-on-surface focus:border-focus focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
-                />
-                <span class="block adm-meta">Waktu hitung mundur kembali ke mode siaga (30 - 600 detik).</span>
               </div>
             </div>
           </section>
@@ -220,11 +166,11 @@
               <button
                 type="button"
                 @click="loadBoothStatus"
-                class="adm-btn bg-surface border border-rule text-on-surface hover:bg-paper-2 text-sm"
+                class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-surface border border-rule text-on-surface hover:bg-paper-2 text-sm transition-colors"
                 title="Perbarui telemetri"
               >
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
-                <span>Perbarui Status</span>
+                <span>Uji Koneksi</span>
               </button>
             </div>
 
@@ -251,23 +197,6 @@
                     <span class="w-2 h-2 rounded-full" :class="isCameraOnline ? 'bg-success' : 'bg-error'" aria-hidden="true"></span>
                     {{ isCameraOnline ? 'Terhubung' : 'Terputus' }}
                   </span>
-                  <button
-                    type="button"
-                    @click="testCamera"
-                    :disabled="!isCameraOnline"
-                    class="adm-btn bg-surface border border-rule text-on-surface hover:bg-paper-2 text-sm disabled:opacity-50"
-                  >
-                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shutter_speed</span>
-                    <span>Simulasi Shutter</span>
-                  </button>
-                  <button
-                    type="button"
-                    @click="toggleCameraSim"
-                    class="adm-btn bg-surface-container-low border border-rule text-on-surface-variant hover:bg-paper-2 text-xs"
-                    title="Uji coba toggle On/Off status kamera"
-                  >
-                    Simulasi
-                  </button>
                 </div>
               </div>
 
@@ -308,23 +237,6 @@
                     <span class="w-2 h-2 rounded-full" :class="isPrinterOnline ? 'bg-success' : 'bg-error'" aria-hidden="true"></span>
                     {{ isPrinterOnline ? 'Siap Cetak' : 'Terputus' }}
                   </span>
-                  <button
-                    type="button"
-                    @click="testPrinter"
-                    :disabled="!isPrinterOnline"
-                    class="adm-btn bg-surface border border-rule text-on-surface hover:bg-paper-2 text-sm disabled:opacity-50"
-                  >
-                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">receipt_long</span>
-                    <span>Simulasi Cetak</span>
-                  </button>
-                  <button
-                    type="button"
-                    @click="togglePrinterSim"
-                    class="adm-btn bg-surface-container-low border border-rule text-on-surface-variant hover:bg-paper-2 text-xs"
-                    title="Uji coba toggle On/Off status printer"
-                  >
-                    Simulasi
-                  </button>
                 </div>
               </div>
             </div>
@@ -336,38 +248,23 @@
           <section class="adm-card p-xl shadow-soft-sm flex flex-col gap-lg">
             <div class="flex flex-wrap items-center justify-between gap-md pb-md border-b border-rule">
               <div class="flex flex-col gap-3xs">
-                <h2 class="adm-title">Akun Operator &amp; Keamanan</h2>
-                <p class="text-sm text-on-surface-variant">Detail akun pengelola studio dan status keamanan di angkasa.digital.</p>
+                <h2 class="adm-title">Akun Operator &amp; Langganan</h2>
+                <p class="text-sm text-on-surface-variant">Detail akun pengelola studio dan status paket aktif di angkasa.digital.</p>
               </div>
               <span class="px-sm py-2xs rounded-full bg-success-container text-on-success-container text-xs font-medium">Aktif &amp; Terverifikasi</span>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
               <div class="rounded-md bg-surface-container-low/70 border border-rule p-md">
-                <span class="block adm-meta">Nama Akun</span>
-                <span class="block text-sm font-semibold text-on-surface mt-3xs">{{ adminAuth.user?.name || '-' }}</span>
-                <span class="block adm-meta mt-3xs">Pemilik operasional studio</span>
-              </div>
-
-              <div class="rounded-md bg-surface-container-low/70 border border-rule p-md">
-                <span class="block adm-meta">Email Operasional</span>
+                <span class="block adm-meta">Email Operator</span>
                 <span class="block text-sm font-semibold text-on-surface mt-3xs">{{ adminAuth.user?.email || '-' }}</span>
-                <span class="block adm-meta mt-3xs">Akun login untuk panel admin</span>
+                <span class="block adm-meta mt-3xs">Role: {{ adminAuth.user?.role || '-' }}</span>
               </div>
 
               <div class="rounded-md bg-surface-container-low/70 border border-rule p-md">
-                <span class="block adm-meta">Peran Akun</span>
-                <span class="block text-sm font-semibold text-secondary mt-3xs">{{ adminAuth.user?.role || 'Super Admin' }}</span>
-                <span class="block adm-meta mt-3xs">Hak akses modul operasional</span>
-              </div>
-
-              <div class="rounded-md bg-surface-container-low/70 border border-rule p-md">
-                <span class="block adm-meta">Status Keamanan</span>
-                <span class="inline-flex items-center gap-2xs px-sm py-2xs mt-3xs rounded-full bg-success-container text-on-success-container text-xs font-medium">
-                  <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
-                  <span>Aktif &amp; Terverifikasi</span>
-                </span>
-                <span class="block adm-meta mt-3xs">Sesi admin terlindungi</span>
+                <span class="block adm-meta">Paket Aktif</span>
+                <span class="block text-sm font-semibold text-on-surface mt-3xs">Belum tersedia</span>
+                <span class="block adm-meta mt-3xs">Status langganan belum dikirim oleh server</span>
               </div>
             </div>
           </section>
@@ -397,7 +294,7 @@ const editForm = ref({
   boothId: '',
   boothName: '',
   location: '',
-  screenTimeout: 120
+  idleMinutes: 2
 })
 
 function startEditBooth() {
@@ -406,14 +303,24 @@ function startEditBooth() {
     boothId: kioskStatus.value.boothId,
     boothName: kioskStatus.value.boothName,
     location: kioskStatus.value.location,
-    screenTimeout: kioskStatus.value.screenTimeout
+    idleMinutes: idleMinutes(kioskStatus.value.screenTimeout)
   }
   isEditingBooth.value = true
 }
 
-function cancelEditBooth() {
-  isEditingBooth.value = false
+function idleMinutes(seconds) {
+  return Math.round((Number(seconds) || 0) / 60)
 }
+
+function idleLabel(minutes) {
+  return `${minutes} Menit`
+}
+
+const idleOptions = computed(() => {
+  const base = [1, 2, 3, 5, 10]
+  const current = idleMinutes(kioskStatus.value?.screenTimeout ?? 0)
+  return base.includes(current) ? base : [...base, current].sort((a, b) => a - b)
+})
 
 async function saveEditBooth() {
   if (!editForm.value.boothName.trim()) {
@@ -424,12 +331,16 @@ async function saveEditBooth() {
     showToast('Lokasi booth tidak boleh kosong.', 'error')
     return
   }
+  if (Number(editForm.value.idleMinutes) < 1) {
+    showToast('Batas waktu idle minimal 1 menit.', 'error')
+    return
+  }
 
   try {
     const { data } = await dashboardApi.updateBooth({
       name: editForm.value.boothName.trim(),
       location: editForm.value.location.trim(),
-      screen_timeout_seconds: Number(editForm.value.screenTimeout)
+      screen_timeout_seconds: Number(editForm.value.idleMinutes) * 60
     })
     if (!data) {
       throw new Error('Data booth kosong dari server.')
@@ -456,36 +367,5 @@ const isPrinterOnline = computed(() => {
   const s = kioskStatus.value?.printer?.status?.toLowerCase() || ''
   return !s.includes('offline') && !s.includes('error') && !s.includes('mati') && (s.includes('ready') || s.includes('siap') || s.includes('online'))
 })
-
-function toggleCameraSim() {
-  if (!kioskStatus.value?.camera) return
-  if (isCameraOnline.value) {
-    kioskStatus.value.camera.status = 'Offline'
-    showToast('Simulasi: Kamera Offline')
-  } else {
-    kioskStatus.value.camera.status = 'Standby'
-    showToast('Simulasi: Kamera Online (Standby 1080p)')
-  }
-}
-
-function togglePrinterSim() {
-  if (!kioskStatus.value?.printer) return
-  if (isPrinterOnline.value) {
-    kioskStatus.value.printer.status = 'Offline'
-    kioskStatus.value.printer.paperRemaining = 0
-    showToast('Simulasi: Printer Offline')
-  } else {
-    kioskStatus.value.printer.status = 'Siap Cetak'
-    kioskStatus.value.printer.paperRemaining = 412
-    showToast('Simulasi: Printer Online (Siap Cetak - 412 Lembar)')
-  }
-}
-
-function testCamera() {
-  showToast(`Simulasi: shutter ${kioskStatus.value.camera.name} (${kioskStatus.value.camera.status})`)
-}
-
-function testPrinter() {
-  showToast(`Simulasi: cetak ${kioskStatus.value.printer.name} (${kioskStatus.value.printer.status})`)
-}
 </script>
+

@@ -1,6 +1,6 @@
 <template>
   <header class="relative z-50 w-full bg-surface">
-    <div class="max-w-[1440px] mx-auto px-6 lg:px-16 py-4 flex items-center justify-between gap-4">
+    <div class="max-w-[1440px] mx-auto px-lg lg:px-2xl py-md flex items-center justify-between gap-4">
       <!-- Logo -->
       <button @click="setTab('beranda')" class="flex items-center gap-3 group cursor-pointer text-left">
         <span class="w-10 h-10 rounded-full bg-surface-container-lowest border border-rule flex items-center justify-center shadow-soft-sm shrink-0">
@@ -19,7 +19,7 @@
           :key="item.id"
           @click="setTab(item.id)"
           class="px-4 py-2 rounded-full text-sm font-medium transition-colors duration-micro cursor-pointer whitespace-nowrap"
-          :class="isActive(item.id) ? 'bg-primary-container text-on-primary' : 'text-on-surface-variant hover:text-on-surface hover:bg-paper-2'"
+          :class="isActive(item.id) ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:text-on-surface hover:bg-paper-2'"
         >
           {{ item.label }}
         </button>
@@ -31,7 +31,7 @@
           type="button"
           @click="openBooth()"
           aria-label="Buka Layar Kiosk Booth"
-          class="shrink-0 inline-flex items-center justify-center gap-2 min-h-11 px-4 lg:px-6 py-2 rounded-full bg-primary-container text-on-primary shadow-soft-sm hover:bg-primary active:scale-[0.98] transition-all duration-micro"
+          class="shrink-0 inline-flex items-center justify-center gap-2 min-h-11 px-4 lg:px-6 py-2 rounded-full bg-primary-container text-on-primary-container shadow-soft-sm hover:bg-primary active:scale-[0.98] transition-all duration-micro"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
           <span class="hidden lg:inline whitespace-nowrap text-sm">Layar Kiosk Booth</span>
@@ -71,7 +71,7 @@
         :key="item.id"
         @click="setTab(item.id)"
         class="px-4 py-2.5 rounded-full text-sm font-medium text-left transition-colors duration-micro cursor-pointer whitespace-nowrap"
-        :class="isActive(item.id) ? 'bg-primary-container text-on-primary' : 'text-on-surface-variant hover:text-on-surface hover:bg-paper-2'"
+        :class="isActive(item.id) ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:text-on-surface hover:bg-paper-2'"
       >
         {{ item.label }}
       </button>

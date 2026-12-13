@@ -1,12 +1,12 @@
 <template>
   <AuthShell>
     <template #form>
-      <header class="flex flex-col items-center text-center gap-1">
+      <header class="flex flex-col items-center text-center gap-2xs">
         <h1 class="text-3xl text-on-surface">Selamat datang kembali!</h1>
         <p class="text-sm text-on-surface-variant">Masuk untuk mengelola bilik booth, preset, dan sesi.</p>
       </header>
 
-      <form class="flex flex-col gap-3" @submit.prevent="handleLogin" novalidate>
+      <form class="flex flex-col gap-sm" @submit.prevent="handleLogin" novalidate>
         <Input
           id="login-email"
           v-model="email"
@@ -41,8 +41,8 @@
           </template>
         </Input>
 
-        <div class="flex items-center justify-between pt-1 pb-2">
-          <label class="inline-flex items-center gap-2 cursor-pointer">
+        <div class="flex items-center justify-between pt-2xs pb-xs">
+          <label class="inline-flex items-center gap-xs cursor-pointer">
             <input
               type="checkbox"
               v-model="rememberMe"
@@ -56,7 +56,7 @@
         <button
           type="submit"
           :disabled="isLoading || isGoogleLoading"
-          class="w-full inline-flex items-center justify-center gap-2 min-h-12 px-6 py-2 rounded-full bg-primary-container text-on-primary shadow-soft-sm hover:bg-primary active:scale-[0.98] transition-all duration-micro disabled:opacity-60 disabled:cursor-not-allowed"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-12 px-lg py-sm rounded-full bg-primary-container text-on-primary-container shadow-soft-sm hover:bg-primary active:scale-[0.98] transition-all duration-micro disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <span v-if="isLoading" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
           <span class="text-sm">{{ isLoading ? 'Memverifikasi...' : 'Masuk' }}</span>
@@ -64,7 +64,7 @@
         </button>
       </form>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-sm">
         <span class="h-px flex-1 bg-rule"></span>
         <span class="text-xs text-on-surface-variant">atau</span>
         <span class="h-px flex-1 bg-rule"></span>
@@ -74,7 +74,7 @@
         type="button"
         @click="handleGoogleLogin"
         :disabled="isLoading || isGoogleLoading"
-        class="w-full inline-flex items-center justify-center gap-2 min-h-12 px-4 py-2 rounded-full bg-paper-2/60 border border-rule text-on-surface hover:bg-paper-2 active:scale-[0.98] transition-all duration-micro disabled:opacity-60 disabled:cursor-not-allowed"
+        class="w-full inline-flex items-center justify-center gap-xs min-h-12 px-md py-sm rounded-full bg-paper-2/60 border border-rule text-on-surface hover:bg-paper-2 active:scale-[0.98] transition-all duration-micro disabled:opacity-60 disabled:cursor-not-allowed"
       >
         <span v-if="isGoogleLoading" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
         <svg v-else class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">

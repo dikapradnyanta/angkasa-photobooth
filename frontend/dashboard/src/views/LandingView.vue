@@ -9,7 +9,7 @@
         <section
           v-if="activeLandingTab === 'beranda'"
           key="beranda"
-          class="w-full max-w-[1440px] mx-auto px-6 lg:px-16 py-16 flex items-center"
+          class="w-full max-w-[1440px] mx-auto px-lg lg:px-2xl py-2xl flex items-center"
         >
           <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <!-- Left: headline, subcopy, CTA -->
@@ -24,7 +24,7 @@
               <div class="flex items-center gap-3 pt-1">
                 <a
                   :href="boothUrl"
-                  class="inline-flex items-center justify-center gap-2 min-h-12 px-6 py-2 rounded-full bg-primary-container text-on-primary shadow-[0_8px_24px_rgba(21,16,47,0.14)] hover:bg-primary active:scale-[0.98] transition-all duration-micro"
+                  class="inline-flex items-center justify-center gap-2 min-h-12 px-6 py-2 rounded-full bg-primary-container text-on-primary-container shadow-[0_8px_24px_rgba(21,16,47,0.14)] hover:bg-primary active:scale-[0.98] transition-all duration-micro"
                 >
                   <span class="text-sm font-medium">Mulai sesi di booth</span>
                 </a>
@@ -65,7 +65,7 @@
         <section
           v-else-if="activeLandingTab === 'cara-kerja'"
           key="cara-kerja"
-          class="w-full max-w-[1440px] mx-auto px-6 lg:px-16 py-10 flex flex-col gap-16"
+          class="w-full max-w-[1440px] mx-auto px-lg lg:px-2xl py-xl flex flex-col gap-16"
         >
           <div class="max-w-2xl mx-auto text-center flex flex-col items-center gap-3">
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-lowest border border-rule text-on-surface-variant text-xs font-medium">
@@ -95,7 +95,7 @@
         <section
           v-else-if="activeLandingTab === 'paket'"
           key="paket"
-          class="w-full max-w-[1440px] mx-auto px-6 lg:px-16 py-10 flex flex-col gap-16"
+          class="w-full max-w-[1440px] mx-auto px-lg lg:px-2xl py-xl flex flex-col gap-16"
         >
           <div class="max-w-2xl mx-auto text-center flex flex-col items-center gap-3">
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-lowest border border-rule text-on-surface-variant text-xs font-medium">
@@ -128,7 +128,7 @@
                 to="/admin/daftar"
                 class="w-full inline-flex items-center justify-center min-h-12 px-6 py-2 rounded-full text-sm transition-colors duration-micro"
                 :class="tier.featured
-                  ? 'bg-primary-container text-on-primary shadow-[0_8px_24px_rgba(21,16,47,0.14)] hover:bg-primary'
+                  ? 'bg-primary-container text-on-primary-container shadow-[0_8px_24px_rgba(21,16,47,0.14)] hover:bg-primary'
                   : 'bg-surface-container-lowest border border-rule text-on-surface hover:bg-paper-2'"
               >
                 {{ tier.cta }}
@@ -152,7 +152,7 @@
         <section
           v-else-if="activeLandingTab === 'galeri'"
           key="galeri"
-          class="w-full max-w-[1440px] mx-auto px-6 lg:px-16 py-10 flex flex-col gap-10"
+          class="w-full max-w-[1440px] mx-auto px-lg lg:px-2xl py-xl flex flex-col gap-10"
         >
           <GaleriShowcase />
         </section>
@@ -162,7 +162,7 @@
         <section
           v-else-if="activeLandingTab === 'faq'"
           key="faq"
-          class="w-full max-w-[920px] mx-auto px-6 py-10 flex flex-col gap-10"
+          class="w-full max-w-[920px] mx-auto px-lg py-xl flex flex-col gap-xl"
         >
           <div class="flex flex-col gap-3">
             <h1 class="text-display-mobile lg:text-display text-on-surface text-balance">

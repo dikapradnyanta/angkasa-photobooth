@@ -14,7 +14,7 @@
           :aria-selected="filter === f.id"
           class="min-h-10 px-4 py-1 rounded-full text-xs transition-colors duration-micro"
           :class="filter === f.id
-            ? 'bg-primary-container text-on-primary'
+            ? 'bg-primary-container text-on-primary-container'
             : 'bg-surface-container-lowest border border-rule text-on-surface-variant hover:bg-paper-2'"
           @click="setFilter(f.id)"
         >

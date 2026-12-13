@@ -1,5 +1,5 @@
-<template>
-  <AdminLayout title="Aset Booth" subtitle="Kelola frame dan stiker yang dipakai saat sesi foto.">
+﻿<template>
+  <AdminLayout title="Aset Booth">
     <div class="flex flex-col gap-lg">
       <!-- Page Heading + Primary Action -->
       <div class="flex flex-wrap items-center justify-between gap-md">
@@ -10,7 +10,7 @@
         <button
           type="button"
           @click="openUpload"
-          class="shrink-0 inline-flex items-center gap-xs min-h-[44px] px-lg py-sm rounded-full bg-primary-container text-on-primary shadow-soft-sm hover:bg-primary transition-colors duration-micro"
+          class="shrink-0 inline-flex items-center gap-xs min-h-[44px] px-lg py-sm rounded-full bg-primary-container text-on-primary-container shadow-soft-sm hover:bg-primary transition-colors duration-micro"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
           <span class="text-sm">Unggah Aset</span>
@@ -28,7 +28,7 @@
           @click="activeTab = tab.key"
           class="min-h-10 px-md py-xs rounded-full text-sm tabular-nums transition-colors duration-micro"
           :class="activeTab === tab.key
-            ? 'bg-primary-container text-on-primary'
+            ? 'bg-primary-container text-on-primary-container'
             : 'bg-surface-container-low text-on-surface-variant hover:bg-paper-2'"
         >
           {{ tab.label }} ({{ tab.count }})
@@ -285,7 +285,7 @@
               type="button"
               @click="submitUpload"
               :disabled="isSaving"
-              class="px-lg py-sm rounded-full bg-primary-container text-on-primary shadow-soft-sm hover:bg-primary transition-colors duration-micro disabled:opacity-50"
+              class="px-lg py-sm rounded-full bg-primary-container text-on-primary-container shadow-soft-sm hover:bg-primary transition-colors duration-micro disabled:opacity-50"
             >
               {{ isSaving ? 'Mengunggah...' : 'Unggah' }}
             </button>
@@ -608,3 +608,4 @@ async function confirmDelete(item) {
   }
 }
 </script>
+
