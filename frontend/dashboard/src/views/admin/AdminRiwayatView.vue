@@ -3,28 +3,28 @@
     <div class="flex flex-col gap-lg">
       <!-- Summary Strip -->
       <section class="grid grid-cols-1 sm:grid-cols-3 gap-md" aria-label="Ringkasan Sesi Hari Ini">
-        <div class="bg-surface-container-lowest border border-rule rounded-md p-md flex items-center justify-between gap-md">
+        <div class="adm-card p-md flex items-center justify-between gap-md">
           <div>
-            <span class="block text-xs text-on-surface-variant">Sesi Hari Ini</span>
-            <span class="block text-title text-on-surface tabular-nums mt-2xs">{{ todaySummary.sessions }} Sesi</span>
+            <span class="block adm-meta">Sesi Hari Ini</span>
+            <span class="block adm-title tabular-nums mt-2xs">{{ todaySummary.sessions }} Sesi</span>
           </div>
           <span class="w-10 h-10 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
           </span>
         </div>
-        <div class="bg-surface-container-lowest border border-rule rounded-md p-md flex items-center justify-between gap-md">
+        <div class="adm-card p-md flex items-center justify-between gap-md">
           <div>
-            <span class="block text-xs text-on-surface-variant">Omzet Sesi Lunas</span>
-            <span class="block text-title text-on-surface tabular-nums mt-2xs">{{ todaySummary.revenue }}</span>
+            <span class="block adm-meta">Omzet Sesi Lunas</span>
+            <span class="block adm-title tabular-nums mt-2xs">{{ todaySummary.revenue }}</span>
           </div>
           <span class="w-10 h-10 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span>
           </span>
         </div>
-        <div class="bg-surface-container-lowest border border-rule rounded-md p-md flex items-center justify-between gap-md">
+        <div class="adm-card p-md flex items-center justify-between gap-md">
           <div>
-            <span class="block text-xs text-on-surface-variant">Total Cetak DNP</span>
-            <span class="block text-title text-on-surface tabular-nums mt-2xs">{{ todaySummary.prints }} Sesi</span>
+            <span class="block adm-meta">Total Cetak DNP</span>
+            <span class="block adm-title tabular-nums mt-2xs">{{ todaySummary.prints }} Sesi</span>
           </div>
           <span class="w-10 h-10 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">print</span>
@@ -86,16 +86,16 @@
       </div>
 
       <!-- Table Container -->
-      <div class="bg-surface-container-lowest border border-rule rounded-md shadow-[0_4px_16px_rgba(42,37,69,0.04)] overflow-x-auto">
+      <div class="adm-card shadow-soft-sm overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-surface-container-low border-b border-rule">
-              <th class="px-md py-sm text-xs text-on-surface-variant font-medium">ID &amp; Waktu</th>
-              <th class="px-md py-sm text-xs text-on-surface-variant font-medium">Paket &amp; Frame</th>
-              <th class="px-md py-sm text-xs text-on-surface-variant font-medium">Pembayaran</th>
-              <th class="px-md py-sm text-xs text-on-surface-variant font-medium">Total</th>
-              <th class="px-md py-sm text-xs text-on-surface-variant font-medium">Status &amp; Cetak</th>
-              <th class="px-md py-sm text-xs text-on-surface-variant font-medium text-right">Aksi</th>
+              <th class="px-md py-sm adm-meta font-medium">ID &amp; Waktu</th>
+              <th class="px-md py-sm adm-meta font-medium">Paket &amp; Frame</th>
+              <th class="px-md py-sm adm-meta font-medium">Pembayaran</th>
+              <th class="px-md py-sm adm-meta font-medium">Total</th>
+              <th class="px-md py-sm adm-meta font-medium">Status &amp; Cetak</th>
+              <th class="px-md py-sm adm-meta font-medium text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-rule">
@@ -109,11 +109,11 @@
             >
               <td class="px-md py-sm">
                 <span class="block text-sm font-semibold text-on-surface tabular-nums">{{ item.id }}</span>
-                <span class="block text-xs text-on-surface-variant tabular-nums">{{ item.timestamp }}</span>
+                <span class="block adm-meta tabular-nums">{{ item.timestamp }}</span>
               </td>
               <td class="px-md py-sm">
                 <span class="block text-sm text-on-surface">{{ item.preset }}</span>
-                <span class="flex items-center gap-2xs text-xs text-on-surface-variant">
+                <span class="flex items-center gap-2xs adm-meta">
                   <span class="material-symbols-outlined text-[14px]" aria-hidden="true">person</span>
                   <span class="truncate max-w-[180px]">{{ item.customer }}</span>
                 </span>
@@ -123,13 +123,13 @@
               <td class="px-md py-sm">
                 <div class="flex flex-wrap items-center gap-xs">
                   <Badge :variant="statusVariant(item.status)" size="sm">{{ item.status }}</Badge>
-                  <span class="text-xs text-on-surface-variant">{{ item.printStatus }}</span>
+                  <span class="adm-meta">{{ item.printStatus }}</span>
                 </div>
               </td>
               <td class="px-md py-sm text-right">
                 <button
                   type="button"
-                  class="min-h-10 px-md py-xs rounded-full bg-surface-container-low text-on-surface hover:bg-paper-2 text-xs font-medium transition-colors"
+                  class="adm-btn bg-surface-container-low text-on-surface hover:bg-paper-2 text-xs font-medium"
                 >
                   Detail
                 </button>
@@ -157,18 +157,18 @@
           type="button"
           @click="goToPage(pagination.currentPage - 1)"
           :disabled="!pagination.hasPrev"
-          class="min-h-10 px-md py-xs rounded-full bg-surface-container-lowest border border-rule text-on-surface hover:bg-paper-2 text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          class="adm-btn bg-surface-container-lowest border border-rule text-on-surface hover:bg-paper-2 text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Sebelumnya
         </button>
-        <span class="text-xs text-on-surface-variant">
+        <span class="adm-meta">
           Halaman {{ pagination.currentPage }} dari {{ pagination.totalPages }} · {{ pagination.totalRecords }} sesi
         </span>
         <button
           type="button"
           @click="goToPage(pagination.currentPage + 1)"
           :disabled="!pagination.hasNext"
-          class="min-h-10 px-md py-xs rounded-full bg-surface-container-lowest border border-rule text-on-surface hover:bg-paper-2 text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          class="adm-btn bg-surface-container-lowest border border-rule text-on-surface hover:bg-paper-2 text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Berikutnya
         </button>
@@ -185,9 +185,9 @@
           <!-- Drawer Header -->
           <div class="p-xl border-b border-rule flex items-start justify-between gap-md">
             <div class="flex flex-col gap-2xs">
-              <span class="text-xs text-on-surface-variant">Rincian Sesi</span>
+              <span class="adm-meta">Rincian Sesi</span>
               <div class="flex items-center gap-sm">
-                <h3 class="text-title text-on-surface tabular-nums">{{ selectedSession.id }}</h3>
+                <h3 class="adm-title tabular-nums">{{ selectedSession.id }}</h3>
                 <Badge :variant="statusVariant(selectedSession.status)" size="sm">{{ selectedSession.status }}</Badge>
               </div>
             </div>
@@ -205,7 +205,7 @@
           <div class="p-xl flex flex-col gap-lg flex-1">
             <!-- Photostrip Preview -->
             <div class="p-md rounded-md bg-surface border border-rule flex flex-col items-center">
-              <span class="text-xs text-on-surface-variant mb-sm">Pratinjau Hasil Cetak Sesi</span>
+              <span class="adm-meta mb-sm">Pratinjau Hasil Cetak Sesi</span>
               <div class="w-36 rounded-sm overflow-hidden bg-surface-container-lowest p-xs border border-rule">
                 <img
                   v-if="selectedSession.preview"
@@ -217,14 +217,14 @@
                   decoding="async"
                   class="w-full aspect-[4/3] rounded-2xs object-cover"
                 />
-                <div v-else class="w-full aspect-[4/3] rounded-2xs flex items-center justify-center text-center text-xs text-on-surface-variant">
+                <div v-else class="w-full aspect-[4/3] rounded-2xs flex items-center justify-center text-center adm-meta">
                   Pratinjau tidak tersedia
                 </div>
                 <div class="text-[8px] text-center text-muted font-semibold mt-2xs">ANGKASA • PRATINJAU SESI</div>
               </div>
               <div class="mt-sm flex items-center gap-xs">
                 <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
-                <span class="text-xs text-on-surface-variant">{{ selectedSession.status === 'Lunas' ? 'Cetak fisik terverifikasi' : selectedSession.printStatus }}</span>
+                <span class="adm-meta">{{ selectedSession.status === 'Lunas' ? 'Cetak fisik terverifikasi' : selectedSession.printStatus }}</span>
               </div>
             </div>
 
