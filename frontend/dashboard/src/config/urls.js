@@ -42,7 +42,8 @@ function environment() {
 export function apiUrl(path = '/api/v1') {
   const currentHost = hostname()
   if (isLocal(currentHost)) {
-    return LOCAL_URLS.api
+    // Dev lokal boleh diarahkan ke backend lain lewat VITE_API_URL.
+    return stripTrailingSlash(import.meta.env.VITE_API_URL || LOCAL_URLS.api)
   }
   return `${HOST_URLS[environment()].apiProxy}${path}`
 }

@@ -1,6 +1,6 @@
 import { apiUrl, stripTrailingSlash } from '@/config/urls'
 
-const API_BASE_URL = stripTrailingSlash(import.meta.env.VITE_API_URL || apiUrl())
+const API_BASE_URL = stripTrailingSlash(apiUrl())
 const API_ROOT_URL = API_BASE_URL.replace(/\/v1\/?$/, '')
 const TOKEN_KEY = 'angkasa_admin_token'
 
