@@ -1,5 +1,5 @@
-<template>
-  <AdminLayout title="Ringkasan Operasional" subtitle="Pantau performa sesi, pendapatan, dan kesehatan perangkat photobooth">
+﻿<template>
+  <AdminLayout title="Ringkasan Operasional">
 
     <div class="flex flex-col gap-lg">
       <!-- Top Action Row -->
@@ -772,3 +772,4 @@ async function confirmPriceOverride() {
   }
 }
 </script>
+

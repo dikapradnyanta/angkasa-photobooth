@@ -1,5 +1,5 @@
-<template>
-  <AdminLayout title="Manajemen Preset Photobooth" subtitle="Kelola paket foto, harga, dan jumlah cetak yang tersedia di booth.">
+﻿<template>
+  <AdminLayout title="Manajemen Preset Photobooth">
     <div class="flex flex-col gap-xl">
       <!-- Page Head -->
       <div class="flex flex-wrap items-center justify-between gap-md">
@@ -71,7 +71,7 @@
             </div>
           </div>
 
-          <div class="pt-md border-t border-rule flex flex-col gap-sm">
+          <div class="pt-md border-t border-rule flex items-center justify-between gap-md">
             <div class="flex flex-col">
               <span class="adm-title tabular-nums block leading-tight whitespace-nowrap">{{ formatRupiah(item.price) }}</span>
               <span class="adm-meta">per sesi</span>
@@ -485,3 +485,4 @@ async function confirmDelete(item) {
   }
 }
 </script>
+

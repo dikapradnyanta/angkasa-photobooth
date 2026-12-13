@@ -77,8 +77,8 @@
     <!-- Main Content Layout -->
     <div class="flex-1 flex flex-col min-w-0">
       <!-- Top Bar -->
-      <header class="px-xl py-md border-b border-rule bg-surface-container-lowest flex flex-wrap items-center justify-between gap-md">
-        <div class="flex items-center gap-sm">
+      <PageHeader :title="title">
+        <template #leading>
           <button
             type="button"
             @click="sidebarOpen = true"
@@ -89,23 +89,14 @@
           >
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
           </button>
-          <div class="flex flex-col gap-3xs">
-            <h1 class="text-xl text-on-surface">{{ title }}</h1>
-            <p class="adm-meta">{{ subtitle }}</p>
-          </div>
-        </div>
+        </template>
 
-        <div class="flex items-center gap-xs">
+        <template #actions>
           <!-- Kiosk Terminal Status Chip -->
-          <span class="inline-flex items-center gap-xs h-10 px-md rounded-full bg-surface border border-rule text-on-surface">
-            <span
-              class="w-2 h-2 rounded-full shrink-0"
-              :class="kioskStatus?.isOnline ? 'bg-success' : 'bg-error'"
-              aria-hidden="true"
-            ></span>
-            <span class="text-xs">{{ kioskStatus?.boothName || kioskStatus?.boothId || 'Booth #01' }}</span>
-            <span class="adm-meta">· {{ kioskStatus?.isOnline ? 'Online' : 'Offline' }}</span>
-          </span>
+          <StatusChip
+            :label="`${kioskStatus?.boothName || kioskStatus?.boothId || 'Booth #01'} · ${kioskStatus?.isOnline ? 'Online' : 'Offline'}`"
+            :online="Boolean(kioskStatus?.isOnline)"
+          />
 
           <!-- Manual Sync Button -->
           <button
@@ -180,8 +171,8 @@
               </p>
             </div>
           </div>
-        </div>
-      </header>
+        </template>
+      </PageHeader>
 
       <!-- Content Page Body -->
       <main class="flex-1 p-xl overflow-y-auto">
@@ -205,6 +196,8 @@ import {
 } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
 import { openBooth } from '@/api/authHandoff'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import StatusChip from '@/components/ui/StatusChip.vue'
 import logo from '@/assets/landing/logo.svg'
 
 const router = useRouter()
@@ -213,10 +206,6 @@ defineProps({
   title: {
     type: String,
     default: 'Panel Admin'
-  },
-  subtitle: {
-    type: String,
-    default: 'Kelola seluruh operasional photobooth Angkasa'
   }
 })
 

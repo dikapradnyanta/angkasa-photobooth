@@ -1,5 +1,5 @@
 ﻿<template>
-  <AdminLayout title="Riwayat Sesi Photobooth" subtitle="Log lengkap transaksi pelanggan, status pencetakan fisik, dan unduhan file digital">
+  <AdminLayout title="Riwayat Sesi Photobooth">
     <div class="flex flex-col gap-lg">
       <!-- Summary Strip -->
       <section class="grid grid-cols-1 sm:grid-cols-3 gap-md" aria-label="Ringkasan Sesi Hari Ini">
@@ -525,3 +525,4 @@ onMounted(() => {
   loadTodaySummary()
 })
 </script>
+

@@ -1,5 +1,5 @@
-<template>
-  <AdminLayout title="Aset Booth" subtitle="Kelola frame dan stiker yang dipakai saat sesi foto.">
+﻿<template>
+  <AdminLayout title="Aset Booth">
     <div class="flex flex-col gap-lg">
       <!-- Page Heading + Primary Action -->
       <div class="flex flex-wrap items-center justify-between gap-md">
@@ -608,3 +608,4 @@ async function confirmDelete(item) {
   }
 }
 </script>
+
