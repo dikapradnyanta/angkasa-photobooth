@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <AdminLayout title="Ringkasan Operasional" subtitle="Pantau performa sesi, pendapatan, dan kesehatan perangkat photobooth">
 
     <div class="flex flex-col gap-lg">
@@ -10,7 +10,7 @@
         <button
           type="button"
           @click="showExportModal = true"
-          class="shrink-0 adm-btn bg-secondary-fixed text-secondary hover:bg-secondary-fixed-dim"
+          class="shrink-0 adm-btn bg-secondary-fixed text-on-secondary-fixed hover:bg-secondary-fixed-dim"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
           <span class="text-sm">Unduh Laporan Sesi</span>
@@ -54,7 +54,7 @@
         <button
           type="button"
           @click="reload"
-          class="adm-btn bg-primary-container text-on-primary"
+          class="adm-btn bg-primary-container text-on-primary-container"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
           <span class="text-sm">Coba Muat Ulang</span>
@@ -76,7 +76,7 @@
         <button
           type="button"
           @click="openBooth({ newTab: true })"
-          class="adm-btn bg-primary-container text-on-primary"
+          class="adm-btn bg-primary-container text-on-primary-container"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
           <span class="text-sm">Mulai Sesi Pertama di Kiosk</span>
@@ -95,7 +95,7 @@
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
               </span>
             </div>
-            <span class="text-xl text-on-surface tabular-nums">{{ todayRevenueFmt }}</span>
+            <span class="text-2xl text-on-surface tabular-nums">{{ todayRevenueFmt }}</span>
             <span
               class="adm-meta flex items-center gap-2xs"
               :class="yesterdayDeltaPct >= 0 ? 'text-success' : 'text-error'"
@@ -113,7 +113,7 @@
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
               </span>
             </div>
-            <span class="text-xl text-on-surface tabular-nums">{{ todaySessions }} Sesi</span>
+            <span class="text-2xl text-on-surface tabular-nums">{{ todaySessions }} Sesi</span>
             <span class="adm-meta flex items-center gap-2xs">
               <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">check_circle</span>
               <span class="tabular-nums">{{ completionRate }}% sesi selesai</span>
@@ -128,7 +128,7 @@
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
               </span>
             </div>
-            <span class="text-xl text-on-surface tabular-nums">{{ peakHour }} WIB</span>
+            <span class="text-2xl text-on-surface tabular-nums">{{ peakHour }} WIB</span>
             <span class="adm-meta tabular-nums">{{ peakSessions }} sesi pada jam puncak</span>
           </article>
 
@@ -140,7 +140,7 @@
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
               </span>
             </div>
-            <span class="text-xl text-on-surface tabular-nums">
+            <span class="text-2xl text-on-surface tabular-nums">
               <template v-if="boothState === 'normal' && kioskStatus">
                 {{ kioskStatus.printer.paperRemaining }} / {{ kioskStatus.printer.totalCapacity }}
               </template>
@@ -170,7 +170,7 @@
                   role="tab"
                   :aria-selected="selectedRange === range"
                   class="px-md py-2xs rounded-full text-xs transition-colors duration-micro"
-                  :class="selectedRange === range ? 'bg-primary-container text-on-primary' : 'text-on-surface-variant hover:bg-paper-2'"
+                  :class="selectedRange === range ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-paper-2'"
                   @click="selectedRange = range"
                 >
                   {{ range }}
@@ -187,7 +187,7 @@
                     :key="bar.label"
                     class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer relative"
                   >
-                    <span class="absolute opacity-0 group-hover:opacity-100 transition-opacity bg-primary-container text-on-primary text-xs px-sm py-2xs rounded-sm pointer-events-none whitespace-nowrap tabular-nums z-10 -mt-lg">
+                    <span class="absolute opacity-0 group-hover:opacity-100 transition-opacity bg-primary-container text-on-primary-container text-xs px-sm py-2xs rounded-sm pointer-events-none whitespace-nowrap tabular-nums z-10 -mt-lg">
                       {{ bar.value }} sesi
                     </span>
                     <div
@@ -233,7 +233,7 @@
                 <button
                   type="button"
                   @click="loadBoothStatus"
-                  class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary text-sm"
+                  class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary-container text-sm"
                 >
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
                   <span>Coba Muat Ulang</span>
@@ -279,9 +279,8 @@
 
             <router-link
               to="/admin/pengaturan"
-              class="inline-flex items-center gap-xs text-xs text-secondary hover:underline"
+              class="w-full inline-flex items-center justify-center min-h-11 px-lg py-sm rounded-full bg-surface border border-rule text-on-surface hover:bg-paper-2 text-sm transition-colors duration-micro"
             >
-              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">tune</span>
               Konfigurasi Perangkat
             </router-link>
           </article>
@@ -458,7 +457,7 @@
               type="button"
               @click="processExportReport"
               :disabled="isExporting"
-              class="adm-btn bg-primary-container text-on-primary disabled:opacity-50"
+              class="adm-btn bg-primary-container text-on-primary-container disabled:opacity-50"
             >
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ isExporting ? 'progress_activity' : 'file_download' }}</span>
               <span class="text-sm">{{ isExporting ? 'Memproses...' : 'Unduh Sekarang' }}</span>
@@ -544,7 +543,7 @@
               type="button"
               @click="confirmPriceOverride"
               :disabled="isSavingPrice"
-              class="inline-flex items-center justify-center min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary disabled:opacity-50"
+              class="inline-flex items-center justify-center min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary-container disabled:opacity-50"
             >
               <span class="text-sm">{{ isSavingPrice ? 'Menyimpan...' : 'Terapkan Perubahan' }}</span>
             </button>

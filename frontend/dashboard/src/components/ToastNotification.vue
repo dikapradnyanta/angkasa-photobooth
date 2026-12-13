@@ -58,7 +58,7 @@ const toastClasses = computed(() => {
       return 'bg-secondary-fixed text-on-secondary-fixed border-secondary/20'
     case 'success':
     default:
-      return 'bg-primary-container text-on-primary border-primary/20'
+      return 'bg-primary-container text-on-primary-container border-primary/20'
   }
 })
 

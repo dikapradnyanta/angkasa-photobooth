@@ -1,29 +1,29 @@
 <template>
-  <div class="min-h-screen bg-paper-2 flex items-center justify-center p-6 lg:p-10">
+  <div class="min-h-screen bg-paper-2 flex items-center justify-center p-lg lg:p-xl">
     <article
-      class="w-full max-w-[1040px] bg-surface-container-lowest border border-rule rounded-card p-4 shadow-card grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch overflow-hidden"
+      class="w-full max-w-[1040px] bg-surface-container-lowest border border-rule rounded-md p-md shadow-card grid grid-cols-1 lg:grid-cols-12 gap-md items-stretch overflow-hidden"
       :class="reverse ? 'lg:[&_.auth-panel]:order-2' : ''"
     >
       <!-- Form side -->
-      <div class="lg:col-span-6 flex flex-col justify-between px-4 py-6 sm:px-10 sm:py-10 auth-panel">
+      <div class="lg:col-span-6 flex flex-col justify-between px-md py-lg sm:px-xl sm:py-xl auth-panel">
         <div class="flex justify-center">
           <router-link
             to="/beranda"
-            class="inline-flex items-center gap-2 rounded-full px-3 py-1 hover:bg-paper-2 transition-colors duration-micro"
+            class="inline-flex items-center gap-xs rounded-full px-sm py-2xs hover:bg-paper-2 transition-colors duration-micro focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <img :src="logo" alt="AngkasaBooth" class="w-6 h-6" />
-            <span class="text-title font-semibold text-on-surface">Angkasa</span>
+            <span class="text-title font-semibold tracking-tight text-on-surface">Angkasa</span>
           </router-link>
         </div>
 
-        <div class="w-full max-w-[360px] mx-auto flex flex-col gap-6 my-8">
+        <div class="w-full max-w-[360px] mx-auto flex flex-col gap-lg my-lg">
           <slot name="form" />
         </div>
 
         <div class="flex justify-center">
           <router-link
             to="/beranda"
-            class="inline-flex items-center gap-1 text-xs text-on-surface-variant hover:text-on-surface transition-colors duration-micro"
+            class="inline-flex items-center gap-2xs text-xs text-on-surface-variant hover:text-on-surface transition-colors duration-micro"
           >
             <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_back</span>
             Kembali ke Beranda
@@ -33,7 +33,7 @@
 
       <!-- Showcase side -->
       <div class="lg:col-span-6 hidden lg:block">
-        <div class="h-full min-h-[580px] rounded-card overflow-hidden bg-paper-2 border border-rule">
+        <div class="h-full min-h-[580px] rounded-md overflow-hidden bg-paper-2 border border-rule">
           <img
             :src="illustration"
             alt="Ilustrasi bilik photobooth dan panel foto AngkasaBooth"

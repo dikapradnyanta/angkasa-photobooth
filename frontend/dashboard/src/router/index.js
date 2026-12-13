@@ -13,6 +13,7 @@ import AdminAsetView from '@/views/admin/AdminAsetView.vue'
 import AdminRiwayatView from '@/views/admin/AdminRiwayatView.vue'
 import AdminPengaturanView from '@/views/admin/AdminPengaturanView.vue'
 import AuthErrorView from '@/views/AuthErrorView.vue'
+import NotFoundView from '@/views/NotFoundView.vue'
 
 const LANDING_SEEN_KEY = 'angkasa_landing_seen'
 
@@ -32,7 +33,7 @@ const routes = [
   { path: '/admin/aset', name: 'admin-aset', component: AdminAsetView },
   { path: '/admin/riwayat', name: 'admin-riwayat', component: AdminRiwayatView },
   { path: '/admin/pengaturan', name: 'admin-pengaturan', component: AdminPengaturanView },
-  { path: '/:pathMatch(.*)*', name: 'not-found', component: AuthErrorView, props: { code: '404' } }
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView }
 ]
 
 const router = createRouter({

@@ -58,7 +58,7 @@
               @click="handleStatusChange(st.value)"
               class="min-h-10 px-md py-xs rounded-full text-xs transition-colors"
               :class="selectedStatus === st.value
-                ? 'bg-primary-container text-on-primary font-medium'
+                ? 'bg-primary-container text-on-primary-container font-medium'
                 : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
             >
               {{ st.label }}

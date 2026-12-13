@@ -34,7 +34,7 @@ const variantClasses = computed(() => {
       return 'bg-surface-container text-on-surface-variant border border-surface-container-high'
     case 'primary':
     default:
-      return 'bg-primary-container text-on-primary'
+      return 'bg-primary-container text-on-primary-container'
   }
 })
 

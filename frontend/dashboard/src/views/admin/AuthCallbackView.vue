@@ -1,16 +1,18 @@
 <template>
-  <div class="min-h-screen bg-surface flex items-center justify-center p-6">
-    <div class="w-full max-w-sm rounded-3xl bg-surface-container-lowest border border-surface-container-high/70 shadow-soft-xl p-8 text-center">
-      <div class="w-14 h-14 rounded-2xl bg-primary-container text-on-primary flex items-center justify-center mx-auto mb-4 shadow-soft-sm">
+  <div class="min-h-screen bg-surface flex items-center justify-center p-lg">
+    <article class="w-full max-w-[420px] bg-surface-container-lowest border border-rule rounded-md p-xl shadow-card flex flex-col items-center text-center gap-lg">
+      <div class="w-14 h-14 rounded-md bg-paper-2 text-secondary flex items-center justify-center">
         <span class="material-symbols-outlined text-[28px]">{{ hasError ? 'error' : 'progress_activity' }}</span>
       </div>
-      <h1 class="text-lg font-bold text-primary mb-2">
-        {{ hasError ? 'Login Google Gagal' : 'Memproses Login Google' }}
-      </h1>
-      <p class="text-xs text-on-surface-variant leading-relaxed">
-        {{ hasError ? 'Silakan coba lagi dari halaman masuk admin.' : 'Menyiapkan sesi admin kamu, mohon tunggu...' }}
-      </p>
-    </div>
+      <div class="flex flex-col gap-xs">
+        <h1 class="text-2xl text-on-surface">
+          {{ hasError ? 'Login Google Gagal' : 'Memproses Login Google' }}
+        </h1>
+        <p class="text-sm text-on-surface-variant max-w-prose text-pretty">
+          {{ hasError ? 'Silakan coba lagi dari halaman masuk admin.' : 'Menyiapkan sesi admin kamu, mohon tunggu...' }}
+        </p>
+      </div>
+    </article>
   </div>
 </template>
 

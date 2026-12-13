@@ -1,11 +1,11 @@
 <template>
   <div class="w-full">
-    <label v-if="label" :for="id || undefined" class="block text-xs font-bold text-primary mb-2">
+    <label v-if="label" :for="id || undefined" class="block text-xs font-medium text-on-surface-variant mb-2xs">
       {{ label }}
       <span v-if="required" class="text-error">*</span>
     </label>
     <div class="relative">
-      <span v-if="iconLeft" class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">
+      <span v-if="iconLeft" class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">
         {{ iconLeft }}
       </span>
       <input
@@ -21,10 +21,10 @@
         :aria-describedby="describedBy"
         @input="$emit('update:modelValue', $event.target.value)"
         @blur="$emit('blur')"
-        class="w-full py-3 rounded-2xl bg-surface border border-surface-container-high text-xs text-on-surface placeholder:text-outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary transition-colors disabled:opacity-50 disabled:bg-surface-container-low disabled:cursor-not-allowed"
-        :class="[iconLeft ? 'pl-12' : 'pl-4', iconRight || $slots.right ? 'pr-12' : 'pr-4', error ? 'border-error focus-visible:outline-error' : '']"
+        class="w-full min-h-12 rounded-md border border-transparent bg-paper-2/70 px-md py-xs text-sm text-on-surface placeholder:text-on-surface-variant focus:bg-surface-container-lowest focus:border-focus focus:ring-2 focus:ring-focus/20 focus:outline-none transition-colors duration-micro disabled:opacity-50 disabled:cursor-not-allowed"
+        :class="[iconLeft ? 'pl-xl' : '', $slots.right || iconRight ? 'pr-24' : '', error ? 'border-error focus:border-error' : '']"
       />
-      <div v-if="$slots.right || iconRight" class="absolute right-4 top-1/2 -translate-y-1/2 flex items-center">
+      <div v-if="$slots.right || iconRight" class="absolute right-md top-1/2 -translate-y-1/2 flex items-center">
         <slot name="right">
           <span v-if="iconRight" class="material-symbols-outlined text-on-surface-variant text-[18px]">
             {{ iconRight }}
@@ -32,11 +32,11 @@
         </slot>
       </div>
     </div>
-    <p v-if="error" :id="errorId" class="text-[11px] text-error mt-1.5 flex items-center gap-1">
-      <span class="material-symbols-outlined text-[14px]">error</span>
+    <p v-if="error" :id="errorId" class="text-xs text-error mt-2xs flex items-center gap-2xs">
+      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">error</span>
       <span>{{ error }}</span>
     </p>
-    <p v-else-if="hint" :id="hintId" class="text-[11px] text-on-surface-variant mt-1.5">{{ hint }}</p>
+    <p v-else-if="hint" :id="hintId" class="text-xs text-on-surface-variant mt-2xs">{{ hint }}</p>
   </div>
 </template>
 

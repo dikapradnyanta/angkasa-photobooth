@@ -39,7 +39,7 @@ const variantClasses = computed(() => {
       return 'bg-error text-on-error hover:bg-error/90 shadow-soft-sm'
     case 'primary':
     default:
-      return 'bg-primary-container text-on-primary hover:opacity-95 shadow-soft-sm'
+      return 'bg-primary-container text-on-primary-container hover:opacity-95 shadow-soft-sm'
   }
 })
 

@@ -9,7 +9,7 @@
           :aria-selected="activeTab === 'booth'"
           @click="activeTab = 'booth'"
           class="inline-flex items-center gap-xs min-h-10 px-lg py-xs rounded-full text-sm transition-colors"
-          :class="activeTab === 'booth' ? 'bg-primary-container text-on-primary font-semibold' : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
+          :class="activeTab === 'booth' ? 'bg-primary-container text-on-primary-container font-semibold' : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
           <span>Konfigurasi Booth</span>
@@ -20,7 +20,7 @@
           :aria-selected="activeTab === 'akun'"
           @click="activeTab = 'akun'"
           class="inline-flex items-center gap-xs min-h-10 px-lg py-xs rounded-full text-sm transition-colors"
-          :class="activeTab === 'akun' ? 'bg-primary-container text-on-primary font-semibold' : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
+          :class="activeTab === 'akun' ? 'bg-primary-container text-on-primary-container font-semibold' : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_person</span>
           <span>Akun &amp; Keamanan</span>
@@ -41,7 +41,7 @@
         <button
           type="button"
           @click="loadBoothStatus"
-          class="inline-flex items-center gap-xs min-h-10 px-lg py-xs rounded-full bg-primary-container text-on-primary text-sm transition-colors"
+          class="inline-flex items-center gap-xs min-h-10 px-lg py-xs rounded-full bg-primary-container text-on-primary-container text-sm transition-colors"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
           <span>Coba Muat Ulang</span>
@@ -89,7 +89,7 @@
                   <button
                     type="button"
                     @click="saveEditBooth"
-                    class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary text-sm transition-colors"
+                    class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary-container text-sm transition-colors"
                   >
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
                     <span>Simpan Perubahan</span>

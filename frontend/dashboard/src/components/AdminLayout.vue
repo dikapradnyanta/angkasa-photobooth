@@ -30,7 +30,7 @@
             @click="sidebarOpen = false"
             class="flex items-center gap-sm px-md py-sm rounded-full text-sm transition-colors duration-micro"
             :class="$route.path === item.path
-              ? 'bg-primary-container text-on-primary font-semibold'
+              ? 'bg-primary-container text-on-primary-container font-semibold'
               : 'text-on-surface-variant hover:bg-paper-2 hover:text-on-surface'"
           >
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ item.icon }}</span>

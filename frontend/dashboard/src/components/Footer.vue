@@ -1,6 +1,6 @@
 <template>
   <footer class="w-full bg-surface-container-lowest border-t border-rule mt-10">
-    <div class="max-w-[1440px] mx-auto px-6 lg:px-16 py-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+    <div class="max-w-[1440px] mx-auto px-lg lg:px-2xl py-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
       <!-- Brand Info -->
       <div class="flex flex-col gap-4">
         <div class="flex items-center gap-3">
@@ -57,7 +57,7 @@
     </div>
 
     <!-- Bottom Bar -->
-    <div class="max-w-[1440px] mx-auto px-6 lg:px-16 pb-8 pt-4 border-t border-rule flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
+    <div class="max-w-[1440px] mx-auto px-lg lg:px-2xl pb-xl pt-md border-t border-rule flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
       <p>© 2026 Angkasa Photobooth. Seluruh hak cipta dilindungi.</p>
       <p class="flex items-center gap-1">
         Dibuat dengan <span class="material-symbols-outlined text-secondary text-[14px]" aria-hidden="true">favorite</span> untuk momen terbaikmu.
