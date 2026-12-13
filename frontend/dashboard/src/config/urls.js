@@ -8,12 +8,15 @@ const LOCAL_URLS = {
 const HOST_URLS = {
   production: {
     api: 'https://api.angkasa.digital',
+    // Relay lewat Vercel (lihat vercel.json): browser tidak pernah TLS langsung ke IP VPS.
+    apiProxy: '/api-prod',
     dashboard: 'https://dashboard.angkasa.digital',
     booth: 'https://photobooth.angkasa.digital',
     decoration: 'https://deco.angkasa.digital'
   },
   staging: {
     api: 'https://staging-api.angkasa.digital',
+    apiProxy: '/api-staging',
     dashboard: 'https://staging-dashboard.angkasa.digital',
     booth: 'https://staging-photobooth.angkasa.digital',
     decoration: 'https://staging-deco.angkasa.digital'
@@ -41,7 +44,7 @@ export function apiUrl(path = '/api/v1') {
   if (isLocal(currentHost)) {
     return LOCAL_URLS.api
   }
-  return `${HOST_URLS[environment()].api}${path}`
+  return `${HOST_URLS[environment()].apiProxy}${path}`
 }
 
 export function appUrl(name) {
