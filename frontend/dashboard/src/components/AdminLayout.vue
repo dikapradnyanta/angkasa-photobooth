@@ -58,7 +58,7 @@
             </span>
             <span class="flex flex-col leading-tight min-w-0">
               <span class="text-xs text-on-surface font-semibold truncate">{{ adminAuth.user?.name || '-' }}</span>
-              <span class="text-xs text-on-surface-variant truncate">{{ adminAuth.user?.role || '-' }}</span>
+              <span class="adm-meta truncate">{{ adminAuth.user?.role || '-' }}</span>
             </span>
           </div>
           <button
@@ -91,7 +91,7 @@
           </button>
           <div class="flex flex-col gap-3xs">
             <h1 class="text-xl text-on-surface">{{ title }}</h1>
-            <p class="text-xs text-on-surface-variant">{{ subtitle }}</p>
+            <p class="adm-meta">{{ subtitle }}</p>
           </div>
         </div>
 
@@ -104,7 +104,7 @@
               aria-hidden="true"
             ></span>
             <span class="text-xs">{{ kioskStatus?.boothName || kioskStatus?.boothId || 'Booth #01' }}</span>
-            <span class="text-xs text-on-surface-variant">· {{ kioskStatus?.isOnline ? 'Online' : 'Offline' }}</span>
+            <span class="adm-meta">· {{ kioskStatus?.isOnline ? 'Online' : 'Offline' }}</span>
           </span>
 
           <!-- Manual Sync Button -->
@@ -169,13 +169,13 @@
                     </span>
                     <span class="flex-1 min-w-0 flex flex-col">
                       <span class="text-xs text-on-surface font-semibold">{{ notif.title }}</span>
-                      <span class="text-xs text-on-surface-variant leading-tight mt-0.5">{{ notif.desc }}</span>
-                      <span class="text-xs text-on-surface-variant mt-1 block">{{ notif.time }}</span>
+                      <span class="adm-meta leading-tight mt-0.5">{{ notif.desc }}</span>
+                      <span class="adm-meta mt-1 block">{{ notif.time }}</span>
                     </span>
                   </div>
                 </div>
               </div>
-              <p v-if="!notifications.length" class="py-lg text-center text-xs text-on-surface-variant">
+              <p v-if="!notifications.length" class="py-lg text-center adm-meta">
                 Belum ada notifikasi dari server.
               </p>
             </div>

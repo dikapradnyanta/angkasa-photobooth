@@ -22,7 +22,7 @@
         <article
           v-for="item in presets"
           :key="item.id"
-          class="bg-surface-container-lowest border border-rule rounded-md p-lg shadow-soft-lg flex flex-col justify-between gap-lg"
+          class="adm-card p-lg shadow-soft-lg flex flex-col justify-between gap-lg"
           @click="openMenuId = null"
         >
           <div class="flex flex-col gap-md">
@@ -54,27 +54,27 @@
             </div>
 
             <div class="flex flex-col gap-2xs">
-              <div class="flex items-center gap-xs text-xs text-on-surface-variant">
+              <div class="flex items-center gap-xs adm-meta">
                 <span class="font-medium text-on-surface">{{ item.category || 'Photostrip' }}</span>
                 <span>·</span>
                 <span>{{ item.poses }} Pose</span>
               </div>
-              <h3 class="text-title text-on-surface line-clamp-1">{{ item.name }}</h3>
-              <p class="text-xs text-on-surface-variant line-clamp-2">
+              <h3 class="adm-title line-clamp-1">{{ item.name }}</h3>
+              <p class="adm-meta line-clamp-2">
                 {{ item.description || 'Paket preset photobooth dengan tata letak cetak dan frame khusus.' }}
               </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-xs">
-              <span class="px-sm py-2xs rounded-sm bg-surface-container-low border border-rule text-xs text-on-surface-variant">{{ item.poses }} Foto</span>
-              <span class="px-sm py-2xs rounded-sm bg-surface-container-low border border-rule text-xs text-on-surface-variant">{{ item.prints }} Cetak</span>
+              <span class="px-sm py-2xs rounded-sm bg-surface-container-low border border-rule adm-meta">{{ item.poses }} Foto</span>
+              <span class="px-sm py-2xs rounded-sm bg-surface-container-low border border-rule adm-meta">{{ item.prints }} Cetak</span>
             </div>
           </div>
 
           <div class="pt-md border-t border-rule flex flex-col gap-sm">
             <div class="flex flex-col">
-              <span class="text-title text-on-surface tabular-nums block leading-tight whitespace-nowrap">{{ formatRupiah(item.price) }}</span>
-              <span class="text-xs text-on-surface-variant">per sesi</span>
+              <span class="adm-title tabular-nums block leading-tight whitespace-nowrap">{{ formatRupiah(item.price) }}</span>
+              <span class="adm-meta">per sesi</span>
             </div>
             <div class="flex items-center gap-xs">
               <button
@@ -142,82 +142,82 @@
           aria-modal="true"
           aria-label="Form preset"
         >
-          <h3 class="text-title text-on-surface">{{ editingPresetId ? 'Ubah Preset' : 'Tambah Preset' }}</h3>
-          <p class="text-xs text-on-surface-variant mt-2xs">Perubahan langsung tersedia untuk booth dan pesanan baru.</p>
+          <h3 class="adm-title">{{ editingPresetId ? 'Ubah Preset' : 'Tambah Preset' }}</h3>
+          <p class="adm-meta mt-2xs">Perubahan langsung tersedia untuk booth dan pesanan baru.</p>
 
           <div class="mt-lg flex flex-col gap-md">
             <div class="flex flex-col gap-xs">
-              <label for="preset-name" class="text-xs text-on-surface-variant">Nama Paket</label>
+              <label for="preset-name" class="adm-meta">Nama Paket</label>
               <input
                 id="preset-name"
                 v-model="presetForm.name"
                 type="text"
-                class="w-full px-md py-sm rounded-sm bg-surface-container-low border border-rule text-sm text-on-surface outline-none focus:border-focus"
+                class="adm-input-soft"
               />
             </div>
             <div class="flex flex-col gap-xs">
-              <label for="preset-description" class="text-xs text-on-surface-variant">Deskripsi</label>
+              <label for="preset-description" class="adm-meta">Deskripsi</label>
               <input
                 id="preset-description"
                 v-model="presetForm.description"
                 type="text"
-                class="w-full px-md py-sm rounded-sm bg-surface-container-low border border-rule text-sm text-on-surface outline-none focus:border-focus"
+                class="adm-input-soft"
               />
             </div>
             <div class="grid grid-cols-2 gap-md">
               <div class="flex flex-col gap-xs">
-                <label for="preset-price" class="text-xs text-on-surface-variant">Harga (Rp)</label>
+                <label for="preset-price" class="adm-meta">Harga (Rp)</label>
                 <input
                   id="preset-price"
                   v-model.number="presetForm.price_idr"
                   type="number"
                   min="0"
                   step="5000"
-                  class="w-full px-md py-sm rounded-sm bg-surface-container-low border border-rule text-sm text-on-surface outline-none focus:border-focus"
+                  class="adm-input-soft"
                 />
               </div>
               <div class="flex flex-col gap-xs">
-                <label for="preset-duration" class="text-xs text-on-surface-variant">Durasi (detik)</label>
+                <label for="preset-duration" class="adm-meta">Durasi (detik)</label>
                 <input
                   id="preset-duration"
                   v-model.number="presetForm.duration_sec"
                   type="number"
                   min="30"
                   max="3600"
-                  class="w-full px-md py-sm rounded-sm bg-surface-container-low border border-rule text-sm text-on-surface outline-none focus:border-focus"
+                  class="adm-input-soft"
                 />
               </div>
             </div>
             <div class="grid grid-cols-3 gap-md">
               <div class="flex flex-col gap-xs">
-                <label for="preset-category" class="text-xs text-on-surface-variant">Kategori</label>
+                <label for="preset-category" class="adm-meta">Kategori</label>
                 <input
                   id="preset-category"
                   v-model="presetForm.category"
                   type="text"
-                  class="w-full px-md py-sm rounded-sm bg-surface-container-low border border-rule text-sm text-on-surface outline-none focus:border-focus"
+                  class="adm-input-soft"
                 />
               </div>
               <div class="flex flex-col gap-xs">
-                <label for="preset-photo" class="text-xs text-on-surface-variant">Foto</label>
+                <label for="preset-photo" class="adm-meta">Foto</label>
                 <input
                   id="preset-photo"
                   v-model.number="presetForm.photo_count"
                   type="number"
                   min="1"
                   max="20"
-                  class="w-full px-md py-sm rounded-sm bg-surface-container-low border border-rule text-sm text-on-surface outline-none focus:border-focus"
+                  class="adm-input-soft"
                 />
               </div>
               <div class="flex flex-col gap-xs">
-                <label for="preset-prints" class="text-xs text-on-surface-variant">Cetak</label>
+                <label for="preset-prints" class="adm-meta">Cetak</label>
                 <input
                   id="preset-prints"
                   v-model.number="presetForm.prints"
                   type="number"
                   min="0"
                   max="20"
-                  class="w-full px-md py-sm rounded-sm bg-surface-container-low border border-rule text-sm text-on-surface outline-none focus:border-focus"
+                  class="adm-input-soft"
                 />
               </div>
             </div>
@@ -226,7 +226,7 @@
               Tampilkan di booth
             </label>
             <div class="flex flex-col gap-xs">
-              <span class="text-xs text-on-surface-variant">Frame aktif (bisa lebih dari satu)</span>
+              <span class="adm-meta">Frame aktif (bisa lebih dari satu)</span>
               <div class="grid max-h-56 grid-cols-2 gap-xs overflow-y-auto">
                 <label
                   v-for="frame in activeAssetFrames"
@@ -238,7 +238,7 @@
                   <span class="truncate text-xs font-medium text-on-surface">{{ frame.name }}</span>
                 </label>
               </div>
-              <p v-if="!activeAssetFrames.length" class="text-xs text-on-surface-variant">
+              <p v-if="!activeAssetFrames.length" class="adm-meta">
                 Belum ada frame aktif. Unggah frame di halaman Pustaka Aset terlebih dahulu.
               </p>
               <div v-if="previewFrame?.geometry" class="mt-xs flex justify-center rounded-sm bg-primary p-sm">

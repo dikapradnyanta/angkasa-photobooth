@@ -43,7 +43,7 @@
         <article
           v-for="item in assetList"
           :key="item.id"
-          class="bg-surface-container-lowest border border-rule rounded-md p-sm shadow-soft-sm flex flex-col gap-sm"
+          class="adm-card p-sm shadow-soft-sm flex flex-col gap-sm"
         >
           <div class="relative aspect-[3/4] rounded-sm bg-surface-container-low overflow-hidden flex items-center justify-center p-xs">
             <img
@@ -66,7 +66,7 @@
 
           <div class="px-2xs">
             <h3 class="text-sm text-on-surface font-semibold leading-snug truncate">{{ item.name }}</h3>
-            <p class="text-xs text-on-surface-variant truncate mt-2xs tabular-nums">{{ assetMeta(item) }}</p>
+            <p class="adm-meta truncate mt-2xs tabular-nums">{{ assetMeta(item) }}</p>
           </div>
 
           <div class="flex items-center gap-xs pt-xs border-t border-rule">
@@ -105,7 +105,7 @@
           </span>
           <span>
             <span class="block text-sm text-on-surface font-semibold">Tambah Frame Baru</span>
-            <span class="block text-xs text-on-surface-variant mt-2xs">PNG transparan · Rasio 4R (1200×1800 px)</span>
+            <span class="block adm-meta mt-2xs">PNG transparan · Rasio 4R (1200×1800 px)</span>
           </span>
         </button>
       </section>
@@ -119,7 +119,7 @@
           <span class="material-symbols-outlined text-[28px]" aria-hidden="true">{{ activeTab === 'stiker' ? 'mood' : 'image_frame' }}</span>
         </div>
         <div class="flex flex-col gap-2xs">
-          <h3 class="text-title text-on-surface">{{ activeTab === 'stiker' ? 'Belum ada stiker' : 'Belum ada aset' }}</h3>
+          <h3 class="adm-title">{{ activeTab === 'stiker' ? 'Belum ada stiker' : 'Belum ada aset' }}</h3>
           <p class="text-sm text-on-surface-variant">
             {{ activeTab === 'stiker'
               ? 'Unggah stiker PNG atau WebP transparan (maks. 2 MB) untuk dekorasi foto tamu.'
@@ -143,7 +143,7 @@
         @click.self="closeUpload"
       >
         <div class="bg-surface-container-lowest w-full max-w-md rounded-md p-lg shadow-soft-xl border border-rule">
-          <h3 class="text-title text-on-surface">Unggah Aset</h3>
+          <h3 class="adm-title">Unggah Aset</h3>
           <p class="text-sm text-on-surface-variant mt-2xs">Berkas tersimpan di storage dan langsung dipakai booth.</p>
 
           <div class="flex flex-col gap-md mt-lg">
@@ -152,14 +152,14 @@
               <input
                 v-model="uploadForm.name"
                 type="text"
-                class="w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
+                class="adm-input focus:border-secondary"
               />
             </div>
             <div>
               <label class="block text-xs text-on-surface font-semibold mb-2xs">Jenis</label>
               <select
                 v-model="uploadForm.type"
-                class="w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
+                class="adm-input focus:border-secondary"
               >
                 <option value="FRAME">Frame</option>
                 <option value="STICKER">Stiker</option>
@@ -169,7 +169,7 @@
               <label class="block text-xs text-on-surface font-semibold mb-2xs">Jenis Cetak</label>
               <select
                 v-model="uploadForm.layout"
-                class="w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
+                class="adm-input focus:border-secondary"
                 @change="onLayoutChange"
               >
                 <option value="single">Strip 2x6in, 2 strip di 1 lembar 4R</option>
@@ -181,7 +181,7 @@
                 Jumlah Foto
                 <select
                   v-model.number="uploadForm.photoCount"
-                  class="mt-2xs w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
+                  class="mt-2xs adm-input focus:border-secondary"
                 >
                   <option v-for="count in SESSION_PHOTO_OPTIONS" :key="count" :value="count">{{ count }} foto</option>
                 </select>
@@ -190,7 +190,7 @@
                 Posisi Frame
                 <select
                   v-model="uploadForm.frameLayer"
-                  class="mt-2xs w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
+                  class="mt-2xs adm-input focus:border-secondary"
                 >
                   <option value="background">Background (di bawah foto)</option>
                   <option value="foreground">Foreground (di atas foto)</option>
@@ -213,7 +213,7 @@
                     v-model.number="templateWidth"
                     type="number"
                     min="1"
-                    class="mt-2xs w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
+                    class="mt-2xs adm-input focus:border-secondary"
                     @input="onTemplateWidthInput"
                   />
                 </label>
@@ -223,11 +223,11 @@
                     v-model.number="templateHeight"
                     type="number"
                     min="1"
-                    class="mt-2xs w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-secondary"
+                    class="mt-2xs adm-input focus:border-secondary"
                     @input="onTemplateHeightInput"
                   />
                 </label>
-                <p class="col-span-2 flex items-center gap-2xs text-xs text-on-surface-variant">
+                <p class="col-span-2 flex items-center gap-2xs adm-meta">
                   <span class="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
                   Rasio terkunci {{ canvasLayout === 'strip_2x6' ? '1:3' : '2:3' }}, mengubah satu sisi otomatis menyesuaikan sisi lainnya.
                 </p>
@@ -246,7 +246,7 @@
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                class="w-full text-xs text-on-surface-variant file:mr-sm file:px-md file:py-sm file:rounded-sm file:border-0 file:bg-surface-container-low file:text-on-surface file:font-semibold"
+                class="w-full adm-meta file:mr-sm file:px-md file:py-sm file:rounded-sm file:border-0 file:bg-surface-container-low file:text-on-surface file:font-semibold"
                 @change="onFileChange"
               />
               <p v-if="uploadWarning" class="mt-xs text-xs font-semibold text-on-warning-container">{{ uploadWarning }}</p>
@@ -266,7 +266,7 @@
                   loading="lazy"
                   decoding="async"
                 />
-                <p class="mt-xs text-center text-xs text-on-surface-variant">
+                <p class="mt-xs text-center adm-meta">
                   {{ uploadForm.type === 'FRAME' ? `Pratinjau ${canvasLabel(canvasLayout, imageOrientation)} • 2 kolom • ${uploadForm.photoCount} foto • frame ${uploadForm.frameLayer}` : 'Pratinjau berkas terpilih' }}
                 </p>
               </div>

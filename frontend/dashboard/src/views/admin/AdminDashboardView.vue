@@ -4,13 +4,13 @@
     <div class="flex flex-col gap-lg">
       <!-- Top Action Row -->
       <div class="flex flex-wrap items-center justify-between gap-md">
-        <span class="text-xs text-on-surface-variant tabular-nums">
+        <span class="adm-meta tabular-nums">
           {{ isRefreshing ? 'Menyinkronkan data...' : loadedAtLabel ? `Tersinkron Live · ${loadedAtLabel}` : '' }}
         </span>
         <button
           type="button"
           @click="showExportModal = true"
-          class="shrink-0 inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-secondary-fixed text-secondary hover:bg-secondary-fixed-dim transition-colors duration-micro"
+          class="shrink-0 adm-btn bg-secondary-fixed text-secondary hover:bg-secondary-fixed-dim"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
           <span class="text-sm">Unduh Laporan Sesi</span>
@@ -20,18 +20,18 @@
       <!-- ==================== STATE 1: SKELETON LOADING ==================== -->
       <div v-if="uiState === 'loading'" class="flex flex-col gap-lg animate-fade">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-lg">
-          <div v-for="i in 4" :key="i" class="bg-surface-container-lowest border border-rule rounded-md p-lg flex flex-col gap-sm">
+          <div v-for="i in 4" :key="i" class="adm-card p-lg flex flex-col gap-sm">
             <Skeleton height="12px" width="50%" />
             <Skeleton height="28px" width="80%" />
             <Skeleton height="12px" width="60%" />
           </div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg">
-          <div class="lg:col-span-8 bg-surface-container-lowest border border-rule rounded-md p-lg flex flex-col gap-md">
+          <div class="lg:col-span-8 adm-card p-lg flex flex-col gap-md">
             <Skeleton height="20px" width="30%" />
             <Skeleton height="160px" width="100%" />
           </div>
-          <div class="lg:col-span-4 bg-surface-container-lowest border border-rule rounded-md p-lg flex flex-col gap-md">
+          <div class="lg:col-span-4 adm-card p-lg flex flex-col gap-md">
             <Skeleton height="20px" width="40%" />
             <Skeleton height="50px" width="100%" />
             <Skeleton height="50px" width="100%" />
@@ -42,19 +42,19 @@
       <!-- ==================== STATE 2: ERROR STATE ==================== -->
       <div
         v-else-if="uiState === 'error'"
-        class="bg-surface-container-lowest border border-rule rounded-md p-2xl flex flex-col items-center gap-md text-center max-w-lg mx-auto shadow-[0_4px_16px_rgba(42,37,69,0.04)] animate-fade"
+        class="adm-card p-2xl flex flex-col items-center gap-md text-center max-w-lg mx-auto shadow-soft-sm animate-fade"
       >
         <span class="w-12 h-12 rounded-sm bg-error-container text-on-error-container flex items-center justify-center">
           <span class="material-symbols-outlined text-[24px]" aria-hidden="true">cloud_off</span>
         </span>
-        <h3 class="text-title text-on-surface">Gagal Menghubungkan ke Server</h3>
+        <h3 class="adm-title">Gagal Menghubungkan ke Server</h3>
         <p class="text-sm text-on-surface-variant leading-relaxed">
           {{ errorMsg || 'Terjadi kendala saat membaca data dashboard. Periksa koneksi atau coba muat ulang.' }}
         </p>
         <button
           type="button"
           @click="reload"
-          class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary transition-colors duration-micro"
+          class="adm-btn bg-primary-container text-on-primary"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
           <span class="text-sm">Coba Muat Ulang</span>
@@ -64,19 +64,19 @@
       <!-- ==================== STATE 3: EMPTY DATA STATE ==================== -->
       <div
         v-else-if="uiState === 'empty'"
-        class="bg-surface-container-lowest border border-rule rounded-md p-2xl flex flex-col items-center gap-md text-center max-w-lg mx-auto shadow-[0_4px_16px_rgba(42,37,69,0.04)] animate-fade"
+        class="adm-card p-2xl flex flex-col items-center gap-md text-center max-w-lg mx-auto shadow-soft-sm animate-fade"
       >
         <span class="w-12 h-12 rounded-sm bg-paper-2 text-secondary flex items-center justify-center">
           <span class="material-symbols-outlined text-[24px]" aria-hidden="true">inbox</span>
         </span>
-        <h3 class="text-title text-on-surface">Belum Ada Sesi Foto Hari Ini</h3>
+        <h3 class="adm-title">Belum Ada Sesi Foto Hari Ini</h3>
         <p class="text-sm text-on-surface-variant leading-relaxed">
           Bilik photobooth sedang dalam posisi standby dan siap melayani pengunjung baru. Sesi yang selesai akan langsung muncul di sini secara realtime.
         </p>
         <button
           type="button"
           @click="openBooth({ newTab: true })"
-          class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary transition-colors duration-micro"
+          class="adm-btn bg-primary-container text-on-primary"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
           <span class="text-sm">Mulai Sesi Pertama di Kiosk</span>
@@ -88,16 +88,16 @@
         <!-- 4 KPI Cards -->
         <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-lg">
           <!-- Card 1: Pendapatan Hari Ini -->
-          <article class="bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_4px_16px_rgba(42,37,69,0.04)] flex flex-col gap-sm">
+          <article class="adm-card p-lg shadow-soft-sm flex flex-col gap-sm">
             <div class="flex items-center justify-between gap-sm">
-              <span class="text-xs text-on-surface-variant">Pendapatan Hari Ini</span>
-              <span class="w-8 h-8 rounded-sm bg-paper-2 text-secondary flex items-center justify-center shrink-0">
+              <span class="adm-meta">Pendapatan Hari Ini</span>
+              <span class="adm-icon-tile">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
               </span>
             </div>
             <span class="text-xl text-on-surface tabular-nums">{{ todayRevenueFmt }}</span>
             <span
-              class="text-xs text-on-surface-variant flex items-center gap-2xs"
+              class="adm-meta flex items-center gap-2xs"
               :class="yesterdayDeltaPct >= 0 ? 'text-success' : 'text-error'"
             >
               <span class="material-symbols-outlined text-[14px]" aria-hidden="true">{{ yesterdayDeltaPct >= 0 ? 'trending_up' : 'trending_down' }}</span>
@@ -106,37 +106,37 @@
           </article>
 
           <!-- Card 2: Total Sesi Foto -->
-          <article class="bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_4px_16px_rgba(42,37,69,0.04)] flex flex-col gap-sm">
+          <article class="adm-card p-lg shadow-soft-sm flex flex-col gap-sm">
             <div class="flex items-center justify-between gap-sm">
-              <span class="text-xs text-on-surface-variant">Total Sesi Foto</span>
-              <span class="w-8 h-8 rounded-sm bg-paper-2 text-secondary flex items-center justify-center shrink-0">
+              <span class="adm-meta">Total Sesi Foto</span>
+              <span class="adm-icon-tile">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
               </span>
             </div>
             <span class="text-xl text-on-surface tabular-nums">{{ todaySessions }} Sesi</span>
-            <span class="text-xs text-on-surface-variant flex items-center gap-2xs">
+            <span class="adm-meta flex items-center gap-2xs">
               <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">check_circle</span>
               <span class="tabular-nums">{{ completionRate }}% sesi selesai</span>
             </span>
           </article>
 
           <!-- Card 3: Jam Puncak Sesi -->
-          <article class="bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_4px_16px_rgba(42,37,69,0.04)] flex flex-col gap-sm">
+          <article class="adm-card p-lg shadow-soft-sm flex flex-col gap-sm">
             <div class="flex items-center justify-between gap-sm">
-              <span class="text-xs text-on-surface-variant">{{ peakRangeLabel }}</span>
-              <span class="w-8 h-8 rounded-sm bg-paper-2 text-secondary flex items-center justify-center shrink-0">
+              <span class="adm-meta">{{ peakRangeLabel }}</span>
+              <span class="adm-icon-tile">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
               </span>
             </div>
             <span class="text-xl text-on-surface tabular-nums">{{ peakHour }} WIB</span>
-            <span class="text-xs text-on-surface-variant tabular-nums">{{ peakSessions }} sesi pada jam puncak</span>
+            <span class="adm-meta tabular-nums">{{ peakSessions }} sesi pada jam puncak</span>
           </article>
 
           <!-- Card 4: Kapasitas Kertas DNP -->
-          <article class="bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_4px_16px_rgba(42,37,69,0.04)] flex flex-col gap-sm">
+          <article class="adm-card p-lg shadow-soft-sm flex flex-col gap-sm">
             <div class="flex items-center justify-between gap-sm">
-              <span class="text-xs text-on-surface-variant">Kapasitas Kertas DNP</span>
-              <span class="w-8 h-8 rounded-sm bg-paper-2 text-secondary flex items-center justify-center shrink-0">
+              <span class="adm-meta">Kapasitas Kertas DNP</span>
+              <span class="adm-icon-tile">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
               </span>
             </div>
@@ -146,7 +146,7 @@
               </template>
               <template v-else>{{ boothState === 'error' ? '-' : '...' }}</template>
             </span>
-            <span class="text-xs text-on-surface-variant tabular-nums">
+            <span class="adm-meta tabular-nums">
               <template v-if="boothState === 'normal' && kioskStatus">{{ kioskStatus.printer.paperPercentage }}% kapasitas tersisa</template>
               <template v-else>{{ boothState === 'error' ? boothError : 'Memuat status printer...' }}</template>
             </span>
@@ -156,11 +156,11 @@
         <!-- Middle Row: Aktivitas Sesi (8 cols) + Kesehatan Perangkat (4 cols) -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-lg">
           <!-- Aktivitas Sesi -->
-          <article class="lg:col-span-8 bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_4px_16px_rgba(42,37,69,0.04)] flex flex-col justify-between gap-lg">
+          <article class="lg:col-span-8 adm-card p-lg shadow-soft-sm flex flex-col justify-between gap-lg">
             <div class="flex flex-wrap items-start justify-between gap-md">
               <div class="flex flex-col gap-3xs">
-                <h2 class="text-title text-on-surface">Aktivitas Sesi</h2>
-                <p class="text-xs text-on-surface-variant">Jumlah sesi foto per periode</p>
+                <h2 class="adm-title">Aktivitas Sesi</h2>
+                <p class="adm-meta">Jumlah sesi foto per periode</p>
               </div>
               <div role="tablist" aria-label="Periode grafik" class="inline-flex items-center gap-2xs p-2xs rounded-full bg-surface border border-rule">
                 <button
@@ -195,13 +195,13 @@
                       :style="{ height: `${Math.max(6, (bar.value / maxChartValue) * 160)}px` }"
                       :class="idx === visibleChartData.length - 1 ? 'bg-secondary' : 'bg-paper-3'"
                     ></div>
-                    <span class="text-xs text-on-surface-variant whitespace-nowrap tabular-nums mt-xs">{{ bar.label }}</span>
+                    <span class="adm-meta whitespace-nowrap tabular-nums mt-xs">{{ bar.label }}</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div class="pt-sm border-t border-rule flex flex-wrap items-center justify-between gap-sm text-xs text-on-surface-variant">
+            <div class="pt-sm border-t border-rule flex flex-wrap items-center justify-between gap-sm adm-meta">
               <span class="tabular-nums">Puncak kepadatan: {{ peakHour }} WIB</span>
               <span class="inline-flex items-center gap-2xs">
                 <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
@@ -211,12 +211,12 @@
           </article>
 
           <!-- Kesehatan Perangkat -->
-          <article class="lg:col-span-4 bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_4px_16px_rgba(42,37,69,0.04)] flex flex-col justify-between gap-lg">
+          <article class="lg:col-span-4 adm-card p-lg shadow-soft-sm flex flex-col justify-between gap-lg">
             <div class="flex flex-col gap-md">
               <div class="flex items-start justify-between gap-sm">
                 <div class="flex flex-col gap-3xs">
-                  <h2 class="text-title text-on-surface">Kesehatan Perangkat</h2>
-                  <p class="text-xs text-on-surface-variant">Status koneksi kamera dan printer foto.</p>
+                  <h2 class="adm-title">Kesehatan Perangkat</h2>
+                  <p class="adm-meta">Status koneksi kamera dan printer foto.</p>
                 </div>
                 <span class="inline-flex items-center gap-2xs px-sm py-2xs rounded-full bg-surface border border-rule text-xs text-on-surface shrink-0">
                   <span class="w-2 h-2 rounded-full" :class="boothState === 'normal' && kioskStatus?.isOnline ? 'bg-success' : 'bg-error'" aria-hidden="true"></span>
@@ -229,7 +229,7 @@
               </div>
 
               <div v-else-if="boothState === 'error'" class="p-md rounded bg-error-container/40 flex flex-col items-center gap-sm text-center">
-                <p class="text-xs text-on-surface-variant">{{ boothError }}</p>
+                <p class="adm-meta">{{ boothError }}</p>
                 <button
                   type="button"
                   @click="loadBoothStatus"
@@ -249,10 +249,10 @@
                     </span>
                     <span class="flex flex-col min-w-0">
                       <span class="text-sm text-on-surface font-medium truncate">{{ kioskStatus.camera.name }}</span>
-                      <span class="text-xs text-on-surface-variant tabular-nums">{{ kioskStatus.camera.resolution }} · {{ kioskStatus.camera.fps }} FPS</span>
+                      <span class="adm-meta tabular-nums">{{ kioskStatus.camera.resolution }} · {{ kioskStatus.camera.fps }} FPS</span>
                     </span>
                   </div>
-                  <span class="inline-flex items-center gap-2xs px-sm py-2xs rounded-full bg-surface-container-lowest border border-rule text-xs text-on-surface shrink-0">
+                  <span class="adm-chip">
                     <span class="w-1.5 h-1.5 rounded-full" :class="isCameraOnline ? 'bg-success' : 'bg-error'" aria-hidden="true"></span>
                     {{ isCameraOnline ? 'ON' : 'OFF' }}
                   </span>
@@ -266,10 +266,10 @@
                     </span>
                     <span class="flex flex-col min-w-0">
                       <span class="text-sm text-on-surface font-medium truncate">{{ kioskStatus.printer.name }}</span>
-                      <span class="text-xs text-on-surface-variant tabular-nums">Sisa Kertas: {{ kioskStatus.printer.paperRemaining }} lembar</span>
+                      <span class="adm-meta tabular-nums">Sisa Kertas: {{ kioskStatus.printer.paperRemaining }} lembar</span>
                     </span>
                   </div>
-                  <span class="inline-flex items-center gap-2xs px-sm py-2xs rounded-full bg-surface-container-lowest border border-rule text-xs text-on-surface shrink-0">
+                  <span class="adm-chip">
                     <span class="w-1.5 h-1.5 rounded-full" :class="isPrinterOnline ? 'bg-success' : 'bg-error'" aria-hidden="true"></span>
                     {{ isPrinterOnline ? 'ON' : 'OFF' }}
                   </span>
@@ -290,11 +290,11 @@
         <!-- Bottom Row: Preset Terpopuler (4 cols) + Sesi Foto Terkini (8 cols) -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-lg">
           <!-- Preset Terpopuler -->
-          <article class="lg:col-span-4 bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_4px_16px_rgba(42,37,69,0.04)] flex flex-col gap-md">
+          <article class="lg:col-span-4 adm-card p-lg shadow-soft-sm flex flex-col gap-md">
             <div class="flex items-start justify-between gap-sm">
               <div class="flex flex-col gap-3xs">
-                <h2 class="text-title text-on-surface">Preset Terpopuler</h2>
-                <p class="text-xs text-on-surface-variant">Pilihan favorit pengunjung bulan ini</p>
+                <h2 class="adm-title">Preset Terpopuler</h2>
+                <p class="adm-meta">Pilihan favorit pengunjung bulan ini</p>
               </div>
               <router-link to="/admin/preset" class="text-xs text-secondary hover:underline shrink-0">Kelola Preset</router-link>
             </div>
@@ -303,7 +303,7 @@
               <div v-for="item in topPresets" :key="item.id || item.name" class="flex flex-col gap-xs">
                 <div class="flex items-center justify-between text-sm">
                   <span class="text-on-surface font-medium truncate">{{ item.name }}</span>
-                  <span class="text-xs text-on-surface-variant tabular-nums">{{ item.count }} sesi ({{ item.percentage }}%)</span>
+                  <span class="adm-meta tabular-nums">{{ item.count }} sesi ({{ item.percentage }}%)</span>
                 </div>
                 <div class="h-2 rounded-full bg-paper-2 overflow-hidden">
                   <div class="h-full rounded-full bg-secondary" :style="{ width: item.percentage + '%' }"></div>
@@ -311,15 +311,15 @@
               </div>
             </div>
 
-            <p v-else class="text-xs text-on-surface-variant py-md text-center">Belum ada data preset bulan ini</p>
+            <p v-else class="adm-meta py-md text-center">Belum ada data preset bulan ini</p>
           </article>
 
           <!-- Sesi Foto Terkini -->
-          <article class="lg:col-span-8 bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_4px_16px_rgba(42,37,69,0.04)] flex flex-col gap-md">
+          <article class="lg:col-span-8 adm-card p-lg shadow-soft-sm flex flex-col gap-md">
             <div class="flex items-start justify-between gap-sm">
               <div class="flex flex-col gap-3xs">
-                <h2 class="text-title text-on-surface">Sesi Foto Terkini</h2>
-                <p class="text-xs text-on-surface-variant">Aksi override harga dan status cetak bilik</p>
+                <h2 class="adm-title">Sesi Foto Terkini</h2>
+                <p class="adm-meta">Aksi override harga dan status cetak bilik</p>
               </div>
               <router-link
                 to="/admin/riwayat"
@@ -334,12 +334,12 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="border-b border-rule">
-                    <th class="py-sm pr-sm text-xs text-on-surface-variant font-medium">ID Sesi</th>
-                    <th class="py-sm px-sm text-xs text-on-surface-variant font-medium">Pelanggan</th>
-                    <th class="py-sm px-sm text-xs text-on-surface-variant font-medium">Paket</th>
-                    <th class="py-sm px-sm text-xs text-on-surface-variant font-medium">Nominal</th>
-                    <th class="py-sm px-sm text-xs text-on-surface-variant font-medium">Status</th>
-                    <th class="py-sm pl-sm text-xs text-on-surface-variant font-medium text-right">Aksi</th>
+                    <th class="py-sm pr-sm adm-meta font-medium">ID Sesi</th>
+                    <th class="py-sm px-sm adm-meta font-medium">Pelanggan</th>
+                    <th class="py-sm px-sm adm-meta font-medium">Paket</th>
+                    <th class="py-sm px-sm adm-meta font-medium">Nominal</th>
+                    <th class="py-sm px-sm adm-meta font-medium">Status</th>
+                    <th class="py-sm pl-sm adm-meta font-medium text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-rule">
@@ -385,7 +385,7 @@
                     </td>
                   </tr>
                   <tr v-if="!sessions.length">
-                    <td colspan="6" class="py-lg text-center text-xs text-on-surface-variant">Belum ada sesi hari ini</td>
+                    <td colspan="6" class="py-lg text-center adm-meta">Belum ada sesi hari ini</td>
                   </tr>
                 </tbody>
               </table>
@@ -395,7 +395,7 @@
       </template>
 
       <!-- ==================== MODAL: EXPORT REPORT ==================== -->
-      <div v-if="showExportModal" class="fixed inset-0 z-50 flex items-center justify-center p-lg bg-ink/40 backdrop-blur-sm animate-fade">
+      <div v-if="showExportModal" class="adm-modal">
         <div role="dialog" aria-modal="true" aria-label="Unduh Laporan Operasional" class="w-full max-w-md bg-surface-container-lowest rounded-md border border-rule shadow-soft-xl p-lg">
           <div class="flex items-center justify-between pb-md mb-md border-b border-rule">
             <div class="flex items-center gap-sm">
@@ -403,8 +403,8 @@
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
               </span>
               <span class="flex flex-col">
-                <span class="text-title text-on-surface">Unduh Laporan Operasional</span>
-                <span class="text-xs text-on-surface-variant">Ekspor riwayat transaksi &amp; cetak bilik</span>
+                <span class="adm-title">Unduh Laporan Operasional</span>
+                <span class="adm-meta">Ekspor riwayat transaksi &amp; cetak bilik</span>
               </span>
             </div>
             <button
@@ -421,11 +421,11 @@
             <p class="text-sm text-on-surface-variant">Format: CSV (.csv)</p>
 
             <div class="flex flex-col gap-xs">
-              <label for="export-range" class="text-xs text-on-surface-variant">Rentang Waktu</label>
+              <label for="export-range" class="adm-meta">Rentang Waktu</label>
               <select
                 id="export-range"
                 v-model="exportForm.range"
-                class="w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-focus"
+                class="adm-input"
               >
                 <option value="today">Hari Ini</option>
                 <option value="7days">7 Hari Terakhir</option>
@@ -435,7 +435,7 @@
             </div>
 
             <div v-if="isExporting" class="flex flex-col gap-xs">
-              <div class="flex items-center justify-between text-xs text-on-surface-variant">
+              <div class="flex items-center justify-between adm-meta">
                 <span>Menyusun file laporan...</span>
                 <span class="tabular-nums">{{ exportProgress }}%</span>
               </div>
@@ -458,7 +458,7 @@
               type="button"
               @click="processExportReport"
               :disabled="isExporting"
-              class="inline-flex items-center justify-center gap-xs min-h-10 px-md py-xs rounded-full bg-primary-container text-on-primary disabled:opacity-50"
+              class="adm-btn bg-primary-container text-on-primary disabled:opacity-50"
             >
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ isExporting ? 'progress_activity' : 'file_download' }}</span>
               <span class="text-sm">{{ isExporting ? 'Memproses...' : 'Unduh Sekarang' }}</span>
@@ -468,7 +468,7 @@
       </div>
 
       <!-- ==================== MODAL: PRICE OVERRIDE ==================== -->
-      <div v-if="showPriceOverrideModal" class="fixed inset-0 z-50 flex items-center justify-center p-lg bg-ink/40 backdrop-blur-sm animate-fade">
+      <div v-if="showPriceOverrideModal" class="adm-modal">
         <div role="dialog" aria-modal="true" aria-label="Override Harga Sesi" class="w-full max-w-md bg-surface-container-lowest rounded-md border border-rule shadow-soft-xl p-lg">
           <div class="flex items-center justify-between pb-md mb-md border-b border-rule">
             <div class="flex items-center gap-sm">
@@ -476,8 +476,8 @@
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">price_change</span>
               </span>
               <span class="flex flex-col">
-                <span class="text-title text-on-surface">Override Harga Sesi</span>
-                <span class="text-xs text-on-surface-variant tabular-nums">Sesi #{{ selectedSessionForOverride?.id }}</span>
+                <span class="adm-title">Override Harga Sesi</span>
+                <span class="adm-meta tabular-nums">Sesi #{{ selectedSessionForOverride?.id }}</span>
               </span>
             </div>
             <button
@@ -494,23 +494,23 @@
             <div class="p-md rounded-sm bg-surface-container-low border border-rule flex items-center justify-between gap-sm">
               <div class="min-w-0">
                 <p class="text-sm text-on-surface font-medium truncate">{{ selectedSessionForOverride?.preset }}</p>
-                <p class="text-xs text-on-surface-variant">{{ selectedSessionForOverride?.customer }}</p>
+                <p class="adm-meta">{{ selectedSessionForOverride?.customer }}</p>
               </div>
               <div class="text-right shrink-0">
-                <span class="text-xs text-on-surface-variant block">Harga Saat Ini</span>
+                <span class="adm-meta block">Harga Saat Ini</span>
                 <span class="text-sm text-on-surface tabular-nums font-medium">{{ formatRupiah(selectedSessionForOverride?.amount || 0) }}</span>
               </div>
             </div>
 
             <div class="flex flex-col gap-xs">
-              <label for="override-price" class="text-xs text-on-surface-variant">Harga Baru (Rp)</label>
+              <label for="override-price" class="adm-meta">Harga Baru (Rp)</label>
               <input
                 id="override-price"
                 v-model.number="newPriceInput"
                 type="number"
                 min="0"
                 step="5000"
-                class="w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-focus tabular-nums"
+                class="adm-input tabular-nums"
               />
             </div>
 
