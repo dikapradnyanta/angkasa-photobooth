@@ -57,3 +57,6 @@ frontend/*/coverage/
 # ---- Build artifacts ----
 *.zip
 *.tar.gz
+
+# ---- Graphify output ----
+graphify-out/
