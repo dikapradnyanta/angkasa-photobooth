@@ -9,6 +9,14 @@
   },
   "rewrites": [
     {
+      "source": "/api-staging/:path*",
+      "destination": "https://staging-api.angkasa.digital/:path*"
+    },
+    {
+      "source": "/api-prod/:path*",
+      "destination": "https://api.angkasa.digital/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
