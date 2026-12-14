@@ -166,11 +166,23 @@
             @pointercancel="endTransform"
           ></span>
         </div>
+
+        <!-- Petunjuk gestur: geser stiker yang sedang dipilih -->
+        <span
+          v-if="selectedOverlay.type === 'sticker' && !transform"
+          aria-hidden="true"
+          class="pointer-events-none absolute -bottom-8 -right-8 flex items-center justify-center"
+        >
+          <span class="absolute w-14 h-14 rounded-full bg-secondary/20 animate-ping"></span>
+          <span class="kiosk-touch-cue relative w-12 h-12 rounded-full bg-surface-container-lowest/45 backdrop-blur-sm border border-secondary/35 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[28px] text-secondary/90">touch_app</span>
+          </span>
+        </span>
       </div>
 
       <!-- Tong sampah: muncul saat elemen digeser, lepas di sini untuk menghapus -->
       <div
-        v-if="transform"
+        v-if="transform && embeddedTrash"
         class="pointer-events-none absolute bottom-3 right-3 z-[80] w-14 h-14 rounded-full border shadow-lg flex items-center justify-center transition-all"
         :class="overTrash ? 'bg-error text-on-error border-error scale-110' : 'bg-surface-container-lowest text-on-surface-variant border-rule'"
         aria-hidden="true"
@@ -182,7 +194,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   legacyLayoutToCanvas,
   photoFitStyle,
@@ -248,6 +260,16 @@ const props = defineProps({
     type: String,
     default: ''
   },
+  // Kiosk menaruh tong sampah di pojok kartu (di luar kanvas), jadi matikan yang ini.
+  embeddedTrash: {
+    type: Boolean,
+    default: true
+  },
+  // Elemen tong sampah milik induk; dipakai untuk mendeteksi elemen dijatuhkan ke sana.
+  trashTarget: {
+    type: Object,
+    default: null
+  },
   // Indeks foto yang belum dipilih: ditampilkan redup di pratinjau (layar pilih foto).
   dimmedIndexes: {
     type: Array,
@@ -263,7 +285,8 @@ const emit = defineEmits([
   'drag-end',
   'select-element',
   'update-element',
-  'remove-sticker'
+  'remove-sticker',
+  'transform-state'
 ])
 
 const geometry = computed(() => props.frameGeometry)
@@ -341,6 +364,11 @@ const stickerSize = computed(() => props.displayWidth * 0.14)
 const selectedOverlay = computed(() => props.decorElements.find(el => el.id === props.selectedElementId) || null)
 const transform = ref(null)
 const overTrash = ref(false)
+
+// Induk (kiosk) menampilkan tong sampahnya sendiri di pojok kartu.
+watch([transform, overTrash], () => {
+  emit('transform-state', { active: Boolean(transform.value), overTrash: overTrash.value })
+})
 const scaleCorners = [
   { key: 'tl', className: '-top-1.5 -left-1.5', cursor: 'cursor-nwse-resize' },
   { key: 'tr', className: '-top-1.5 -right-1.5', cursor: 'cursor-nesw-resize' },
@@ -348,8 +376,14 @@ const scaleCorners = [
   { key: 'br', className: '-bottom-1.5 -right-1.5', cursor: 'cursor-nwse-resize' }
 ]
 
-// Sudut kanan bawah kanvas = area tong sampah saat elemen digeser.
+// Tong sampah: elemen induk (kiosk) atau sudut kanan bawah kanvas saat elemen digeser.
 function pointerOverTrashRect(clientX, clientY) {
+  if (props.trashTarget) {
+    const trash = props.trashTarget.getBoundingClientRect()
+    const pad = 16
+    return clientX >= trash.left - pad && clientX <= trash.right + pad
+      && clientY >= trash.top - pad && clientY <= trash.bottom + pad
+  }
   const rect = canvasRoot.value?.getBoundingClientRect()
   if (!rect) return false
   return clientX >= rect.right - 88 && clientX <= rect.right && clientY >= rect.bottom - 88 && clientY <= rect.bottom

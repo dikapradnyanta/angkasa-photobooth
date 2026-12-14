@@ -39,13 +39,26 @@
             :is-interactive="true"
             :is-place-mode="placeMode"
             :selected-element-id="selectedElementId"
+            :embedded-trash="false"
+            :trash-target="trashEl"
             @canvas-click="emit('canvas-click', $event)"
             @select-element="emit('select-element', $event)"
             @update-element="emit('update-element', $event)"
             @remove-sticker="emit('remove-sticker', $event)"
             @edit-text="emit('edit-text', $event)"
+            @transform-state="dragState = $event"
           />
         </div>
+      </div>
+
+      <!-- Tong sampah: geser elemen ke pojok kartu untuk menghapus -->
+      <div
+        ref="trashEl"
+        class="kiosk-trash-zone"
+        :class="[dragState.active ? 'kiosk-trash-zone--on' : '', dragState.overTrash ? 'kiosk-trash-zone--hot' : '']"
+        aria-hidden="true"
+      >
+        <span class="material-symbols-outlined text-[24px]">delete</span>
       </div>
     </div>
 
@@ -327,6 +340,8 @@ const emit = defineEmits([
 const canvasHost = ref(null)
 const stickerDrag = ref(null)
 const dragOverCanvas = ref(false)
+const dragState = ref({ active: false, overTrash: false })
+const trashEl = ref(null)
 
 function stickerDragPoint(event) {
   const canvas = canvasHost.value?.querySelector('[data-print-canvas]')

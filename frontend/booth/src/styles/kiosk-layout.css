@@ -137,4 +137,23 @@
   .kiosk-trash-zone--on {
     @apply opacity-100 scale-100;
   }
+
+  .kiosk-trash-zone--hot {
+    @apply bg-error text-on-error border-error scale-110;
+  }
+
+  /* Petunjuk gestur pada elemen terpilih: goyang pelan ke kiri-kanan */
+  .kiosk-touch-cue {
+    animation: kiosk-gesture-drag 2.2s ease-in-out infinite;
+  }
+}
+
+@keyframes kiosk-gesture-drag {
+  0%, 100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(-4px);
+  }
 }
