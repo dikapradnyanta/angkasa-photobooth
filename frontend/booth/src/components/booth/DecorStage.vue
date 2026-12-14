@@ -8,10 +8,16 @@
           <span class="text-sm font-semibold text-on-surface">4R Twin Strip</span>
           <span class="text-xs text-on-surface-variant tabular-nums">· {{ sessionCode }}</span>
         </div>
-        <span class="kiosk-chip shrink-0 bg-secondary-fixed text-on-secondary-fixed border border-secondary/30 inline-flex items-center gap-xs min-h-9">
+        <button
+          type="button"
+          :aria-pressed="showCutLine"
+          @click="emit('update:show-cut-line', !showCutLine)"
+          class="shrink-0 inline-flex items-center gap-xs min-h-9 px-md rounded-full bg-secondary-fixed text-on-secondary-fixed border border-secondary/30 font-xs text-xs font-medium transition-colors"
+          :class="showCutLine ? '' : 'bg-surface-container text-on-surface-variant border-surface-container-high'"
+        >
           <span class="material-symbols-outlined text-[15px]">content_cut</span>
           Potong
-        </span>
+        </button>
       </div>
 
       <div class="flex-1 w-full flex items-center justify-center py-sm">
@@ -25,7 +31,7 @@
             :layout="layout"
             :frame-geometry="frameGeometry"
             :display-width="340"
-            :show-crop-guide="true"
+            :show-crop-guide="showCutLine"
             :is-interactive="true"
             :is-place-mode="placeMode"
             :selected-element-id="selectedElementId"
@@ -301,6 +307,7 @@ defineProps({
   frameOptions: { type: Array, default: () => [] },
   selectedFrameId: { type: String, default: '' },
   placeMode: { type: Boolean, default: false },
+  showCutLine: { type: Boolean, default: true },
   selectedElementId: { type: String, default: '' },
   dragging: { type: Object, default: null }
 })
@@ -313,6 +320,7 @@ const emit = defineEmits([
   'update:textPreset',
   'update:filter',
   'update:frameId',
+  'update:showCutLine',
   'select-sticker',
   'clear-all',
   'add-text',

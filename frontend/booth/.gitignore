@@ -1,0 +1,8 @@
+# Booth Web App — file lokal yang tidak boleh masuk repo
+
+# Mock API dev (dummy data tanpa backend)
+vite.mockApi.js
+vite.mockData.js
+
+# Aset dummy lokal
+/dev-dummy/

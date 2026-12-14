@@ -133,6 +133,7 @@
         :frame-options="frameOptions"
         :selected-frame-id="selectedFrameId"
         :place-mode="isDecorPlaceMode"
+        :show-cut-line="showCutLine"
         :selected-element-id="selectedDecorId"
         :dragging="stickerDrag"
         @update:tab="decorTab = $event"
@@ -142,6 +143,7 @@
         @update:text-preset="selectedTextPresetId = $event"
         @update:filter="selectedFilter = $event"
         @update:frame-id="selectedFrameId = $event"
+        @update:show-cut-line="showCutLine = $event"
         @select-sticker="selectStickerToPlace"
         @clear-all="clearAllStickers"
         @add-text="addCapCutText"
@@ -406,6 +408,7 @@ const selectedStickerToPlace = ref(null)
 const selectedTextToPlace = ref(null)
 const selectedDecorId = ref('')
 const draggedDecorId = ref('')
+const showCutLine = ref(true)
 const customTextInput = ref('')
 const selectedTextPresetId = ref('bold_outline')
 const stripText = ref('')
