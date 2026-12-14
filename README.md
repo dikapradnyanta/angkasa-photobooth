@@ -243,6 +243,7 @@ Jika pengujian di backend lokal Anda sukses tetapi CI di GitHub Actions gagal (m
 
 ## 📚 Dokumentasi
 
+- [Design Reference (token, komponen, halaman)](design.md)
 - [Notion Workspace](https://app.notion.com/p/Angkasa-Booth-3dc1d2eab4df81c598f7d5158ca7d86d)
 - [Task Board](https://app.notion.com/p/Angkasa-Booth-3dc1d2eab4df81c598f7d5158ca7d86d)
 - [SRS / SDS](https://app.notion.com/p/3dc1d2eab4df81f3aa03e18711d52955)
