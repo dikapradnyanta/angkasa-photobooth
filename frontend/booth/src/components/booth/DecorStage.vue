@@ -21,7 +21,7 @@
       </div>
 
       <div class="flex-1 w-full flex items-center justify-center py-sm">
-        <div class="kiosk-strip-preview">
+        <div ref="canvasHost" class="kiosk-strip-preview">
           <Print4RCanvas
             :photos="photos"
             :frame-color="frameColor"
@@ -38,10 +38,8 @@
             @canvas-click="emit('canvas-click', $event)"
             @select-element="emit('select-element', $event)"
             @update-element="emit('update-element', $event)"
-            @drag-start="emit('drag-start', $event)"
-            @decor-move="emit('decor-move', $event)"
-            @drag-end="emit('drag-end')"
             @remove-sticker="emit('remove-sticker', $event)"
+            @edit-text="emit('edit-text', $event)"
           />
         </div>
       </div>
@@ -88,23 +86,20 @@
             Seret ke kanvas · cubit untuk skala · geser ke pojok untuk hapus
           </p>
 
-          <div class="grid grid-cols-4 gap-sm max-h-64 overflow-y-auto pr-xs">
+          <div class="grid grid-cols-4 gap-sm">
             <button
               v-for="sticker in currentStickerCategory?.stickers || []"
               :key="sticker.id"
               type="button"
-              @click="emit('select-sticker', sticker)"
+              @pointerdown="startStickerDrag(sticker, $event)"
+              @pointermove="moveStickerDrag"
+              @pointerup="finishStickerDrag($event)"
+              @pointercancel="cancelStickerDrag"
               class="kiosk-sticker-tile"
-              :class="selectedStickerToPlace?.id === sticker.id ? 'ring-2 ring-secondary' : ''"
               :title="sticker.name"
             >
               <img :src="sticker.src" :alt="sticker.name" class="h-full w-full object-contain" />
             </button>
-          </div>
-
-          <div v-if="placedCount" class="flex flex-wrap items-center gap-xs">
-            <span class="text-xs text-on-surface-variant">Terpasang: {{ placedCount }}</span>
-            <button type="button" @click="emit('clear-all')" class="text-xs font-semibold text-error underline">Hapus semua</button>
           </div>
         </div>
 
@@ -117,8 +112,8 @@
             <div class="flex items-center gap-xs">
               <input
                 id="booth-custom-text"
-                :value="customTextInput"
-                @input="emit('update:customTextInput', $event.target.value)"
+                :value="textInputValue"
+                @input="emit('update:textInput', $event.target.value)"
                 type="text"
                 maxlength="28"
                 placeholder="Ketik teks kamu..."
@@ -127,8 +122,8 @@
               <button
                 type="button"
                 @click="emit('add-text')"
-                :disabled="!customTextInput.trim()"
-                class="kiosk-btn kiosk-btn--primary-flat kiosk-btn--sm shrink-0 rounded-md min-h-11 px-md"
+                :disabled="!textInputValue.trim()"
+                class="kiosk-btn kiosk-btn--primary-flat shrink-0 rounded-md min-h-11 px-md text-xs gap-2xs"
               >
                 <span class="material-symbols-outlined text-[16px]">add</span>
                 <span>Tambah</span>
@@ -144,10 +139,6 @@
                 :key="preset.id"
                 type="button"
                 @click="emit('update:textPreset', preset.id)"
-                @pointerdown="emit('text-pointerdown', preset, $event)"
-                @pointermove.prevent="emit('text-pointermove', $event)"
-                @pointerup="emit('text-pointerup', $event)"
-                @pointercancel="emit('text-pointercancel')"
                 class="kiosk-text-template"
                 :class="selectedTextPresetId === preset.id ? 'kiosk-text-template--on' : 'kiosk-text-template--off'"
               >
@@ -185,30 +176,6 @@
                 :class="stripText === caption.value ? 'kiosk-chip--on' : 'kiosk-chip--off'"
               >
                 {{ caption.label }}
-              </button>
-            </div>
-          </div>
-
-          <div v-if="selectedTextDecor" class="flex flex-col gap-xs rounded-md bg-surface-container p-md">
-            <span class="text-xs text-on-surface-variant">Edit Teks Terpilih</span>
-            <input
-              :value="selectedTextDecor.content"
-              @input="emit('patch-text', { content: $event.target.value })"
-              type="text"
-              maxlength="20"
-              class="kiosk-input kiosk-input--on-surface"
-            />
-            <div class="grid grid-cols-2 gap-2xs">
-              <button
-                v-for="preset in textPresets"
-                :key="'edit-' + preset.id"
-                type="button"
-                @click="emit('patch-text', { style: { ...preset.style } })"
-                class="flex flex-col items-center gap-2xs rounded-md border bg-on-surface p-sm transition-colors"
-                :class="selectedTextDecor.style?.color === preset.style.color ? 'border-2 border-secondary' : 'border border-rule'"
-              >
-                <span :style="preset.style">{{ preset.previewText }}</span>
-                <span class="text-xs text-on-surface-variant">{{ preset.name }}</span>
               </button>
             </div>
           </div>
@@ -268,34 +235,13 @@
           </div>
           <p v-else class="text-xs text-on-surface-variant">Preset ini belum memiliki pilihan frame.</p>
         </div>
-
-        <div v-if="selectedDecor" class="flex flex-wrap items-center gap-xs rounded-md bg-surface-container-low p-sm">
-          <span class="mr-auto truncate text-xs font-semibold text-on-surface">
-            {{ selectedDecor.type === 'sticker' ? selectedDecor.name : selectedDecor.content }}
-          </span>
-          <button
-            v-if="selectedDecor.type === 'text'"
-            type="button"
-            @click="emit('update:tab', 'teks')"
-            class="rounded-full bg-secondary px-md py-2xs text-xs font-semibold text-on-secondary"
-          >
-            Edit Teks
-          </button>
-          <button
-            type="button"
-            @click="emit('remove-element', selectedDecor.id)"
-            class="rounded-full bg-error-container px-md py-2xs text-xs font-semibold text-error"
-          >
-            Hapus
-          </button>
-        </div>
       </div>
 
       <div class="kiosk-editor-actions">
         <button
           type="button"
           @click="emit('back')"
-          class="kiosk-btn kiosk-btn--quiet kiosk-btn--md"
+          class="kiosk-btn kiosk-btn--quiet kiosk-btn--lg"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
           <span>Kembali</span>
@@ -303,7 +249,7 @@
         <button
           type="button"
           @click="emit('pay')"
-          class="kiosk-btn kiosk-btn--primary-flat kiosk-btn--md flex-1"
+          class="kiosk-btn kiosk-btn--primary-flat kiosk-btn--lg flex-1"
         >
           <span>Selesai</span>
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
@@ -311,18 +257,19 @@
       </div>
     </aside>
 
-    <!-- Ghost saat teks ditarik dari panel -->
+    <!-- Ghost stiker yang sedang diseret dari panel -->
     <div
-      v-if="dragging?.moved"
-      class="kiosk-drag-ghost"
-      :style="{ left: dragging.x + 'px', top: dragging.y + 'px', transform: 'translate(-50%, -50%)' }"
+      v-if="stickerDrag?.moved"
+      class="kiosk-drag-ghost w-14 h-14"
+      :style="{ left: stickerDrag.x + 'px', top: stickerDrag.y + 'px', transform: 'translate(-50%, -50%)' }"
     >
-      <span :style="dragging.item.style">{{ dragging.item.content }}</span>
+      <img :src="stickerDrag.sticker.src" alt="" class="h-full w-full object-contain" />
     </div>
   </section>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 
 defineProps({
@@ -339,13 +286,9 @@ defineProps({
   stickerCategories: { type: Array, default: () => [] },
   activeStickerCatId: { type: String, default: '' },
   currentStickerCategory: { type: Object, default: null },
-  selectedStickerToPlace: { type: Object, default: null },
-  placedCount: { type: Number, default: 0 },
-  selectedDecor: { type: Object, default: null },
-  selectedTextDecor: { type: Object, default: null },
   textPresets: { type: Array, default: () => [] },
   selectedTextPresetId: { type: String, default: '' },
-  customTextInput: { type: String, default: '' },
+  textInputValue: { type: String, default: '' },
   textColors: { type: Array, default: () => [] },
   textColor: { type: String, default: '' },
   captionPresets: { type: Array, default: () => [] },
@@ -355,37 +298,78 @@ defineProps({
   selectedFrameId: { type: String, default: '' },
   placeMode: { type: Boolean, default: false },
   showCutLine: { type: Boolean, default: true },
-  selectedElementId: { type: String, default: '' },
-  dragging: { type: Object, default: null }
+  selectedElementId: { type: String, default: '' }
 })
 
 const emit = defineEmits([
   'update:tab',
   'update:stickerCategory',
   'update:stripText',
-  'update:customTextInput',
+  'update:textInput',
   'update:textPreset',
   'update:textColor',
   'update:filter',
   'update:frameId',
   'update:showCutLine',
   'select-sticker',
-  'clear-all',
+  'place-sticker',
   'add-text',
-  'patch-text',
   'remove-element',
   'canvas-click',
   'select-element',
   'update-element',
-  'drag-start',
-  'decor-move',
-  'drag-end',
   'remove-sticker',
-  'text-pointerdown',
-  'text-pointermove',
-  'text-pointerup',
-  'text-pointercancel',
+  'edit-text',
   'back',
   'pay'
 ])
+
+// Stiker: seret ke kanvas (dengan ghost) atau ketuk untuk menempel di tengah.
+const canvasHost = ref(null)
+const stickerDrag = ref(null)
+
+function startStickerDrag(sticker, event) {
+  if (event.button > 0) return
+  stickerDrag.value = {
+    sticker,
+    x: event.clientX,
+    y: event.clientY,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false
+  }
+  event.currentTarget?.setPointerCapture?.(event.pointerId)
+  event.preventDefault()
+}
+
+function moveStickerDrag(event) {
+  const drag = stickerDrag.value
+  if (!drag) return
+  drag.x = event.clientX
+  drag.y = event.clientY
+  if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 8) drag.moved = true
+}
+
+function cancelStickerDrag() {
+  stickerDrag.value = null
+}
+
+function finishStickerDrag(event) {
+  const drag = stickerDrag.value
+  if (!drag) return
+  stickerDrag.value = null
+  if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+    event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+  if (!drag.moved) {
+    emit('select-sticker', drag.sticker)
+    return
+  }
+  const canvas = canvasHost.value?.querySelector('[data-print-canvas]')
+  const rect = canvas?.getBoundingClientRect()
+  if (!rect) return
+  const x = Math.max(8, Math.min(92, ((event.clientX - rect.left) / rect.width) * 100))
+  const y = Math.max(6, Math.min(94, ((event.clientY - rect.top) / rect.height) * 100))
+  emit('place-sticker', { sticker: drag.sticker, x, y })
+}
 </script>

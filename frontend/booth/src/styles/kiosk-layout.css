@@ -89,4 +89,13 @@
   .kiosk-tooltip {
     @apply pointer-events-none opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150 absolute right-0 top-full mt-xs z-30 whitespace-nowrap px-md py-xs rounded-md bg-primary-container text-on-primary-container shadow-[0_8px_24px_rgba(21,16,47,0.18)] text-xs font-medium flex items-center gap-xs;
   }
+
+  /* Tong sampah: geser elemen ke pojok kanvas untuk menghapus */
+  .kiosk-trash-zone {
+    @apply pointer-events-none opacity-0 scale-90 transition-all absolute bottom-lg right-lg z-30 w-14 h-14 rounded-full bg-surface-container-lowest border border-rule text-on-surface-variant shadow-lg flex items-center justify-center;
+  }
+
+  .kiosk-trash-zone--on {
+    @apply opacity-100 scale-100;
+  }
 }

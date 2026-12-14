@@ -84,4 +84,21 @@
   .kiosk-preview-frame--frame {
     @apply w-16 aspect-[2/3] rounded-2xs;
   }
+
+  /* Kolase foto pada layar hasil foto (Booth 07) */
+  .kiosk-photo-tile {
+    @apply relative aspect-[4/3] rounded-md overflow-hidden transition-all;
+  }
+
+  .kiosk-photo-tile--on {
+    @apply border-[3px] border-secondary shadow-[0_6px_18px_rgba(21,16,47,0.1)];
+  }
+
+  .kiosk-photo-tile--off {
+    @apply border border-rule opacity-80 hover:opacity-100;
+  }
+
+  .kiosk-photo-badge {
+    @apply absolute top-2 right-2 w-6 h-6 rounded-full bg-secondary text-on-secondary text-xs font-semibold flex items-center justify-center shadow-soft-sm;
+  }
 }

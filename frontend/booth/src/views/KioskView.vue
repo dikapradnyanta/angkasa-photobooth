@@ -77,7 +77,8 @@
 
       <PhotosReadyStage
         v-else-if="stage === 'photos-ready'"
-        :photos="displayPhotos"
+        :first-photos="firstSessionPhotos"
+        :retake-photos="retakeSessionPhotos"
         :frame-color="frameBg"
         :filter-css="decorFilterCss"
         :decor-elements="decorElements"
@@ -87,6 +88,7 @@
         :pose-count="selectedPreset?.poses || 4"
         :continuing="isContinuing"
         :locked="Boolean(sessionToken)"
+        @update:selection="selectedPhotos = $event"
         @continue="continueAfterPhotos"
         @retake="retakePhotos"
       />
@@ -121,13 +123,9 @@
         :sticker-categories="stickerCategories"
         :active-sticker-cat-id="activeStickerCatId"
         :current-sticker-category="currentStickerCategory"
-        :selected-sticker-to-place="selectedStickerToPlace"
-        :placed-count="placedStickersList.length"
-        :selected-decor="selectedDecor"
-        :selected-text-decor="selectedTextDecor"
         :text-presets="textPresets"
         :selected-text-preset-id="selectedTextPresetId"
-        :custom-text-input="customTextInput"
+        :text-input-value="textInputValue"
         :text-colors="textColors"
         :text-color="textColor"
         :caption-presets="captionPresets"
@@ -135,35 +133,25 @@
         :selected-filter="selectedFilter"
         :frame-options="frameOptions"
         :selected-frame-id="selectedFrameId"
-        :place-mode="isDecorPlaceMode"
         :show-cut-line="showCutLine"
         :selected-element-id="selectedDecorId"
-        :dragging="stickerDrag"
         @update:tab="decorTab = $event"
         @update:sticker-category="activeStickerCatId = $event"
         @update:strip-text="stripText = $event"
-        @update:custom-text-input="customTextInput = $event"
-        @update:text-preset="selectedTextPresetId = $event"
+        @update:text-input="updateTextInput"
+        @update:text-preset="applyTextPreset"
         @update:text-color="setTextColor"
         @update:filter="selectedFilter = $event"
         @update:frame-id="selectedFrameId = $event"
         @update:show-cut-line="showCutLine = $event"
-        @select-sticker="selectStickerToPlace"
-        @clear-all="clearAllStickers"
-        @add-text="addCapCutText"
-        @patch-text="patchSelectedText"
+        @select-sticker="placeSticker"
+        @place-sticker="placeStickerAt"
+        @add-text="addKioskText"
         @remove-element="removeDecorElement"
-        @canvas-click="handleDecorCanvasClick"
         @select-element="selectedDecorId = $event"
         @update-element="updateDecorElement"
-        @drag-start="handleDecorDragStart"
-        @decor-move="handleDecorMove"
-        @drag-end="handleDecorDragEnd"
         @remove-sticker="removeDecorElement"
-        @text-pointerdown="(preset, event) => startStickerDrag(textDragItem(preset), event)"
-        @text-pointermove="moveStickerDrag"
-        @text-pointerup="finishStickerDrag"
-        @text-pointercancel="stickerDrag = null"
+        @edit-text="editTextElement"
         @back="stage = 'qr-connect'"
         @pay="startPayment"
       />
@@ -214,7 +202,7 @@ import { boothApi } from '@/api/boothApi'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
 import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
-import { TEXT_PRESETS } from '@/composables/textPresets'
+import { KIOSK_TEXT_PRESETS } from '@/composables/kioskTextPresets'
 import BoothHeader from '@/components/booth/BoothHeader.vue'
 import IdleStage from '@/components/booth/IdleStage.vue'
 import PresetStage from '@/components/booth/PresetStage.vue'
@@ -356,6 +344,10 @@ const isFlashing = ref(false)
 const isReviewingPose = ref(false)
 const currentCapturedPosePhoto = ref(null)
 const capturedPhotos = ref([])
+// Sesi foto pertama & sesi foto ulang (dipakai di layar hasil foto, Booth 07).
+const firstSessionPhotos = ref([])
+const retakeSessionPhotos = ref([])
+const selectedPhotos = ref([])
 const printProgress = ref(0)
 let poseCountdownInterval = null
 let autoConfirmTimer = null
@@ -382,6 +374,13 @@ const decorTabs = [
   { key: 'filter', label: 'Filter', icon: 'auto_fix_high' },
   { key: 'frame', label: 'Frame', icon: 'filter_frames' }
 ]
+// Label kategori mengikuti desain (nama asli aset dipakai di editor lain).
+const KIOSK_STICKER_LABELS = {
+  expressions: 'Ekspresi',
+  characters: 'Karakter',
+  comic_accents: 'Komik',
+  exclusive: 'Eksklusif'
+}
 const exclusiveStickers = computed(() => {
   return (selectedPreset.value?.stickers || []).map((sticker) => ({
     id: sticker.id,
@@ -390,34 +389,33 @@ const exclusiveStickers = computed(() => {
   }))
 })
 const stickerCategories = computed(() => {
-  const categories = []
+  const categories = STICKER_CATEGORIES.map(category => ({
+    ...category,
+    name: KIOSK_STICKER_LABELS[category.id] || category.name
+  }))
+  // Eksklusif selalu di kanan, mengikuti urutan kategori pada desain.
   if (exclusiveStickers.value.length > 0) {
     categories.push({
       id: 'exclusive',
-      name: 'Stiker Eksklusif',
+      name: KIOSK_STICKER_LABELS.exclusive,
       icon: 'auto_awesome',
       stickers: exclusiveStickers.value,
     })
   }
-  return [...categories, ...STICKER_CATEGORIES]
+  return categories
 })
-const textPresets = TEXT_PRESETS
-const activeStickerCatId = ref('exclusive')
+const textPresets = KIOSK_TEXT_PRESETS
+const activeStickerCatId = ref('expressions')
 
-watch(exclusiveStickers, (newStickers) => {
-  if (newStickers.length > 0) {
-    activeStickerCatId.value = 'exclusive'
-  } else if (activeStickerCatId.value === 'exclusive') {
+watch(exclusiveStickers, () => {
+  if (activeStickerCatId.value === 'exclusive' && exclusiveStickers.value.length === 0) {
     activeStickerCatId.value = 'expressions'
   }
 }, { immediate: true })
-const selectedStickerToPlace = ref(null)
-const selectedTextToPlace = ref(null)
 const selectedDecorId = ref('')
-const draggedDecorId = ref('')
 const showCutLine = ref(true)
-const customTextInput = ref('')
-const selectedTextPresetId = ref('bold_outline')
+const textInputValue = ref('Besties! ✨')
+const selectedTextPresetId = ref('marker')
 const stripText = ref('')
 const selectedFilter = ref('none')
 const filters = [
@@ -454,6 +452,7 @@ const frameGeometry = computed(() => frameOptions.value.find(option => option.as
 const activeFrameName = computed(() => frameGeometry.value?.name || selectedPreset.value?.frameName || 'Frame bawaan preset')
 
 const displayPhotos = computed(() => {
+  if (selectedPhotos.value.length) return selectedPhotos.value
   if (!selectedPreset.value) return []
   return capturedPhotos.value.slice(0, selectedPreset.value.poses)
 })
@@ -468,11 +467,8 @@ const decorFilterCss = computed(() => selectedFilter.value === 'none' ? 'none' :
 const currentStickerCategory = computed(() =>
   stickerCategories.value.find(category => category.id === activeStickerCatId.value) || stickerCategories.value[0]
 )
-const placedStickersList = computed(() => decorElements.value.filter(element => element.type === 'sticker'))
 const selectedDecor = computed(() => decorElements.value.find(element => element.id === selectedDecorId.value) || null)
 const selectedTextDecor = computed(() => selectedDecor.value?.type === 'text' ? selectedDecor.value : null)
-const stickerDrag = ref(null)
-const isDecorPlaceMode = computed(() => Boolean(selectedStickerToPlace.value || selectedTextToPlace.value))
 const stripPreviewWidth = 150
 
 async function startWebcam() {
@@ -650,6 +646,13 @@ async function confirmCurrentPose() {
   } else {
     // Selesai semua pose — sesi dibuat hanya setelah tombol Lanjutkan.
     stopWebcam()
+    const shot = capturedPhotos.value.slice()
+    if (firstSessionPhotos.value.length) {
+      retakeSessionPhotos.value = shot
+    } else {
+      firstSessionPhotos.value = shot
+    }
+    selectedPhotos.value = []
     stage.value = 'photos-ready'
     showToast('Semua pose berhasil diambil!')
   }
@@ -671,7 +674,7 @@ async function continueAfterPhotos() {
     if (sessionToken.value) {
       await clientApi.savePhotos(sessionToken.value, {
         preset: selectedPreset.value?.name,
-        photos: capturedPhotos.value
+        photos: displayPhotos.value
       })
     }
 
@@ -693,52 +696,24 @@ function takeManualPhoto() {
   triggerShutterFlash()
 }
 
-function selectStickerToPlace(sticker) {
-  selectedStickerToPlace.value = sticker
-  selectedTextToPlace.value = null
+function placeSticker(sticker) {
+  placeStickerAt({ sticker, x: 26, y: 38 })
 }
 
-function clearPendingDecoration() {
-  selectedStickerToPlace.value = null
-  selectedTextToPlace.value = null
-}
-
-function decorCanvasPoint(event) {
-  const rect = event.currentTarget.getBoundingClientRect()
-  const clientX = event.touches ? event.touches[0].clientX : event.clientX
-  const clientY = event.touches ? event.touches[0].clientY : event.clientY
-
-  return {
-    x: Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100)),
-    y: Math.max(5, Math.min(95, ((clientY - rect.top) / rect.height) * 100))
-  }
-}
-
-function handleDecorCanvasClick({ event }) {
-  const point = decorCanvasPoint(event)
-  const stamp = Date.now()
-
-  if (selectedStickerToPlace.value) {
-    const id = `stk_${stamp}`
-    decorElements.value.push({
-      id,
-      type: 'sticker',
-      src: selectedStickerToPlace.value.src,
-      name: selectedStickerToPlace.value.name,
-      ...point,
-      scale: 1,
-      rotation: 0,
-      zIndex: 50 + decorElements.value.length
-    })
-    selectedDecorId.value = id
-    clearPendingDecoration()
-    return
-  }
-
-  if (selectedTextToPlace.value) {
-    addTextElement(selectedTextToPlace.value, point)
-    clearPendingDecoration()
-  }
+function placeStickerAt({ sticker, x, y }) {
+  const id = `stk_${Date.now()}`
+  decorElements.value.push({
+    id,
+    type: 'sticker',
+    src: sticker.src,
+    name: sticker.name,
+    x,
+    y,
+    scale: 1,
+    rotation: 0,
+    zIndex: 50 + decorElements.value.length
+  })
+  selectedDecorId.value = id
 }
 
 function addTextElement(item, point) {
@@ -757,97 +732,49 @@ function addTextElement(item, point) {
   selectedDecorId.value = id
 }
 
-function textDragItem(preset) {
-  return {
-    type: 'text',
-    content: customTextInput.value.trim() || preset.previewText,
-    style: { ...preset.style }
-  }
-}
-
-function startStickerDrag(item, event) {
-  if (event.button > 0) return
-  stickerDrag.value = {
-    item,
-    x: event.clientX,
-    y: event.clientY,
-    startX: event.clientX,
-    startY: event.clientY,
-    moved: false
-  }
-  event.currentTarget?.setPointerCapture?.(event.pointerId)
-  event.preventDefault()
-}
-
-function moveStickerDrag(event) {
-  const drag = stickerDrag.value
-  if (!drag) return
-  drag.x = event.clientX
-  drag.y = event.clientY
-  if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 8) drag.moved = true
-}
-
-function finishStickerDrag(event) {
-  const drag = stickerDrag.value
-  if (!drag) return
-  stickerDrag.value = null
-  if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
-    event.currentTarget.releasePointerCapture(event.pointerId)
-  }
-  // Ketuk preset hanya memilih gaya; teks ditempatkan saat benar-benar ditarik ke kanvas.
-  if (!drag.moved) return
-
-  const canvas = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-print-canvas]')
-  if (!canvas) return
-  const rect = canvas.getBoundingClientRect()
-  addTextElement(drag.item, {
-    x: Math.max(5, Math.min(95, ((event.clientX - rect.left) / rect.width) * 100)),
-    y: Math.max(5, Math.min(95, ((event.clientY - rect.top) / rect.height) * 100))
-  })
-}
-
-function handleDecorDragStart({ id }) {
-  selectedDecorId.value = id
-  draggedDecorId.value = id
-}
-
-function handleDecorMove({ id, event }) {
-  if (draggedDecorId.value !== id) return
-
-  const element = decorElements.value.find(item => item.id === id)
-  const parent = event.currentTarget.parentElement
-  if (!element || !parent) return
-
-  const rect = parent.getBoundingClientRect()
-  const clientX = event.touches ? event.touches[0].clientX : event.clientX
-  const clientY = event.touches ? event.touches[0].clientY : event.clientY
-  element.x = Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100))
-  element.y = Math.max(5, Math.min(95, ((clientY - rect.top) / rect.height) * 100))
-}
-
-function handleDecorDragEnd() {
-  draggedDecorId.value = ''
-}
-
 function removeDecorElement(id) {
   decorElements.value = decorElements.value.filter(element => element.id !== id)
   if (selectedDecorId.value === id) selectedDecorId.value = ''
 }
 
-function clearAllStickers() {
-  decorElements.value = decorElements.value.filter(element => element.type !== 'sticker')
-  selectedDecorId.value = ''
+// Teks baru langsung menempel di tengah kanvas (menyesuaikan desain editor kiosk).
+function addKioskText() {
+  const content = textInputValue.value.trim()
+  if (!content) return
+  const preset = textPresets.find(item => item.id === selectedTextPresetId.value) || textPresets[0]
+  addTextElement({
+    content,
+    style: { ...preset.style, ...(textColor.value ? { color: textColor.value } : {}) }
+  }, { x: 50, y: 48 })
 }
 
-function addCapCutText() {
-  if (!customTextInput.value.trim()) return
-  const preset = textPresets.find(item => item.id === selectedTextPresetId.value) || textPresets[0]
-  selectedTextToPlace.value = {
-    content: customTextInput.value.trim(),
-    style: { ...preset.style, ...(textColor.value ? { color: textColor.value } : {}) }
+// Ketuk template: kalau ada teks terpilih, gayanya diganti; kalau tidak, teks baru placed di tengah.
+function applyTextPreset(id) {
+  const preset = textPresets.find(item => item.id === id) || textPresets[0]
+  selectedTextPresetId.value = preset.id
+  if (selectedTextDecor.value) {
+    patchSelectedText({ style: { ...preset.style } })
+    return
   }
-  selectedStickerToPlace.value = null
-  customTextInput.value = ''
+  addTextElement({ content: preset.previewText, style: { ...preset.style } }, { x: 50, y: 48 })
+}
+
+// Ketuk 2x teks di kanvas: teks terpilih diambil untuk diedit lewat input atas.
+function editTextElement(id) {
+  const element = decorElements.value.find(item => item.id === id)
+  if (!element || element.type !== 'text') return
+  selectedDecorId.value = id
+  decorTab.value = 'teks'
+  textInputValue.value = element.content
+}
+
+// Input atas mengedit teks terpilih secara langsung, atau jadi teks baru bila belum ada yang dipilih.
+function updateTextInput(value) {
+  if (selectedTextDecor.value) {
+    patchSelectedText({ content: value })
+    return
+  }
+  textInputValue.value = value
 }
 
 function updateDecorElement({ id, patch }) {
@@ -1008,11 +935,11 @@ function resetSession() {
   printProgress.value = 0
   printRequestedAt.value = null
   capturedPhotos.value = []
+  firstSessionPhotos.value = []
+  retakeSessionPhotos.value = []
+  selectedPhotos.value = []
   decorElements.value = []
   selectedDecorId.value = ''
-  draggedDecorId.value = ''
-  selectedStickerToPlace.value = null
-  selectedTextToPlace.value = null
   stripText.value = ''
   selectedFilter.value = 'none'
   currentPose.value = 1

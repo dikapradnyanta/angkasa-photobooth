@@ -21,13 +21,16 @@
         />
       </template>
 
+      <!-- Garis potong di tengah kanvas (bisa dimatikan lewat tombol "Potong") -->
       <div
         v-if="canvasLayout === 'strip_2x6' && showCropGuide && !singleStrip"
-        class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0 border-r border-dashed z-40 pointer-events-none transition-opacity"
-        :class="isDarkFrame ? 'border-surface-container-lowest/40' : 'border-black/30'"
+        class="absolute inset-y-0 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center justify-center gap-xs py-sm transition-opacity"
       >
-        <span class="material-symbols-outlined absolute top-1 -left-3 text-[14px] select-none text-outline">content_cut</span>
-        <span class="material-symbols-outlined absolute bottom-1 -left-3 text-[14px] select-none text-outline">content_cut</span>
+        <div class="w-px flex-1 border-l border-dashed border-surface-container-lowest/70"></div>
+        <span class="w-5 h-5 rounded-full bg-surface-container-lowest/90 flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-[12px] text-secondary">content_cut</span>
+        </span>
+        <div class="w-px flex-1 border-l border-dashed border-surface-container-lowest/70"></div>
       </div>
 
       <div v-if="hasGeometrySlots" class="absolute inset-0 z-10">
@@ -50,6 +53,7 @@
             v-if="photos[rect.photoIndex]"
             :src="photos[rect.photoIndex]"
             class="w-full h-full pointer-events-none"
+            :class="dimmedIndexes.includes(rect.photoIndex) ? 'opacity-20' : ''"
             :style="photoImageStyle(rect.slot)"
           />
           <div
@@ -88,7 +92,7 @@
               :style="{ aspectRatio: photoSlotAspect(photos.length, geometry), filter: filterCss }"
               @click.stop="strip === 0 ? $emit('photo-click', { photoIdx: idx, event: $event }) : undefined"
             >
-              <img :src="photo" class="w-full h-full object-cover pointer-events-none" />
+              <img :src="photo" class="w-full h-full object-cover pointer-events-none" :class="dimmedIndexes.includes(idx) ? 'opacity-20' : ''" />
             </div>
           </div>
 
@@ -128,46 +132,50 @@
         :class="isInteractive ? 'cursor-grab active:cursor-grabbing touch-none' : 'pointer-events-none'"
         :style="decorStyle(el)"
         @pointerdown.stop="onDecorPointerDown(el, $event)"
+        @pointermove="isInteractive ? onTransformMove($event) : undefined"
+        @pointerup="endTransform"
+        @pointercancel="endTransform"
         @click.stop
-        @mousedown.stop="isInteractive ? $emit('drag-start', { id: el.id, event: $event }) : undefined"
-        @touchstart.stop="isInteractive ? $emit('drag-start', { id: el.id, event: $event }) : undefined"
-        @mousemove="isInteractive ? $emit('decor-move', { id: el.id, event: $event }) : undefined"
-        @touchmove.prevent="isInteractive ? $emit('decor-move', { id: el.id, event: $event }) : undefined"
-        @mouseup="isInteractive ? $emit('drag-end') : undefined"
-        @touchend="isInteractive ? $emit('drag-end') : undefined"
-        @dblclick.stop="isInteractive ? $emit('remove-sticker', el.id) : undefined"
+        @dblclick.stop="isInteractive ? (el.type === 'text' ? $emit('edit-text', el.id) : undefined) : undefined"
       >
         <img v-if="el.type === 'sticker'" :src="el.src" class="w-full h-full object-contain pointer-events-none drop-shadow-sm" />
         <span v-else class="block whitespace-nowrap" :style="el.style">{{ el.content }}</span>
       </div>
 
-      <!-- Selection box: Figma-style move / resize / rotate for stickers -->
+      <!-- Selection overlay: geser untuk pindah, tarik titik sudut untuk skala -->
       <div
         v-if="selectedOverlay"
         class="absolute z-[70] pointer-events-none"
         :style="decorStyle(selectedOverlay)"
       >
         <div
-          class="absolute inset-0 rounded-lg border-2 border-secondary pointer-events-auto touch-none"
+          class="absolute inset-0 border-2 border-dashed border-secondary bg-surface-container-lowest/10 pointer-events-auto touch-none cursor-grab active:cursor-grabbing"
           @pointerdown.stop="beginTransform('move', selectedOverlay, $event)"
           @pointermove="onTransformMove"
           @pointerup="endTransform"
           @pointercancel="endTransform"
           @click.stop
         >
-          <button
-            type="button"
-            aria-label="Putar stiker"
-            class="absolute top-1 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-secondary text-on-primary text-[15px] flex items-center justify-center shadow-soft-sm pointer-events-auto touch-none"
-            @pointerdown.stop="beginTransform('rotate', selectedOverlay, $event)"
-          ><span class="material-symbols-outlined" aria-hidden="true">sync</span></button>
-          <button
-            type="button"
-            aria-label="Ubah ukuran stiker"
-            class="absolute bottom-1 right-1 w-7 h-7 rounded-lg bg-secondary border-2 border-surface-container-lowest shadow-soft-sm pointer-events-auto touch-none cursor-nwse-resize"
+          <span
+            v-for="corner in scaleCorners"
+            :key="corner.key"
+            :class="['absolute w-3 h-3 rounded-full bg-surface-container-lowest border-2 border-secondary pointer-events-auto touch-none', corner.className, corner.cursor]"
             @pointerdown.stop="beginTransform('resize', selectedOverlay, $event)"
-          ></button>
+            @pointermove="onTransformMove"
+            @pointerup="endTransform"
+            @pointercancel="endTransform"
+          ></span>
         </div>
+      </div>
+
+      <!-- Tong sampah: muncul saat elemen digeser, lepas di sini untuk menghapus -->
+      <div
+        v-if="transform"
+        class="pointer-events-none absolute bottom-3 right-3 z-[80] w-14 h-14 rounded-full border shadow-lg flex items-center justify-center transition-all"
+        :class="overTrash ? 'bg-error text-on-error border-error scale-110' : 'bg-surface-container-lowest text-on-surface-variant border-rule'"
+        aria-hidden="true"
+      >
+        <span class="material-symbols-outlined text-[24px]">delete</span>
       </div>
     </div>
   </div>
@@ -239,6 +247,11 @@ const props = defineProps({
   selectedElementId: {
     type: String,
     default: ''
+  },
+  // Indeks foto yang belum dipilih: ditampilkan redup di pratinjau (layar pilih foto).
+  dimmedIndexes: {
+    type: Array,
+    default: () => []
   }
 })
 
@@ -246,9 +259,7 @@ const emit = defineEmits([
   'canvas-click',
   'photo-click',
   'strip-click',
-  'drag-start',
   'drag-move',
-  'decor-move',
   'drag-end',
   'select-element',
   'update-element',
@@ -329,6 +340,20 @@ const canvasRoot = ref(null)
 const stickerSize = computed(() => props.displayWidth * 0.14)
 const selectedOverlay = computed(() => props.decorElements.find(el => el.id === props.selectedElementId) || null)
 const transform = ref(null)
+const overTrash = ref(false)
+const scaleCorners = [
+  { key: 'tl', className: '-top-1.5 -left-1.5', cursor: 'cursor-nwse-resize' },
+  { key: 'tr', className: '-top-1.5 -right-1.5', cursor: 'cursor-nesw-resize' },
+  { key: 'bl', className: '-bottom-1.5 -left-1.5', cursor: 'cursor-nesw-resize' },
+  { key: 'br', className: '-bottom-1.5 -right-1.5', cursor: 'cursor-nwse-resize' }
+]
+
+// Sudut kanan bawah kanvas = area tong sampah saat elemen digeser.
+function pointerOverTrashRect(clientX, clientY) {
+  const rect = canvasRoot.value?.getBoundingClientRect()
+  if (!rect) return false
+  return clientX >= rect.right - 88 && clientX <= rect.right && clientY >= rect.bottom - 88 && clientY <= rect.bottom
+}
 const printLayoutLabel = computed(() => {
   if (props.singleStrip) return '2x6 STRIP'
   return canvasLayout.value === 'strip_2x6'
@@ -472,6 +497,7 @@ function onTransformMove(event) {
   if (active.mode === 'move') {
     const x = Math.max(5, Math.min(95, ((event.clientX - active.rect.left) / active.rect.width) * 100))
     const y = Math.max(5, Math.min(95, ((event.clientY - active.rect.top) / active.rect.height) * 100))
+    overTrash.value = pointerOverTrashRect(event.clientX, event.clientY)
     emit('update-element', { id: active.id, patch: { x, y } })
     return
   }
@@ -492,6 +518,11 @@ function endTransform(event) {
   if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
     event.currentTarget.releasePointerCapture(event.pointerId)
   }
+  const active = transform.value
+  if (active && active.mode === 'move' && overTrash.value) {
+    emit('remove-sticker', active.id)
+  }
+  overTrash.value = false
   transform.value = null
 }
 
