@@ -72,6 +72,7 @@
         @retake="retakeCurrentPose"
         @confirm="confirmCurrentPose"
         @snap="takeManualPhoto"
+        @cancel-countdown="cancelPoseCountdown"
       />
 
       <PhotosReadyStage
@@ -517,6 +518,13 @@ function stopPoseCountdown() {
     clearInterval(poseCountdownInterval)
     poseCountdownInterval = null
   }
+}
+
+// Batalkan hitung mundur jepretan: kembali ke mode siap tanpa memotret.
+function cancelPoseCountdown() {
+  stopPoseCountdown()
+  clearAutoConfirm()
+  countdown.value = 0
 }
 
 function clearAutoConfirm() {

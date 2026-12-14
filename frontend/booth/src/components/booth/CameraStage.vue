@@ -40,7 +40,18 @@
           :style="{ objectPosition }"
         ></video>
 
-        <div v-if="reviewing && capturedPhoto" class="relative w-full h-full flex items-center justify-center bg-black">
+        <div
+          v-if="!reviewing && active"
+          class="z-20 absolute top-md left-md inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-container/90 backdrop-blur-sm text-on-primary-container shadow-soft-sm text-xs font-medium"
+        >
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+          <span>{{ countdown > 0 ? `Bersiap Pose ${currentPose}` : `Siap Pose ${currentPose}` }}</span>
+        </div>
+
+        <div
+          v-if="reviewing && capturedPhoto"
+          class="relative w-full h-full flex items-center justify-center bg-black"
+        >
           <img :src="capturedPhoto" alt="Hasil Foto Pose" class="w-full h-full object-contain" />
           <div class="absolute top-md left-md px-md py-xs rounded-full bg-primary-container/90 backdrop-blur-sm text-on-primary-container shadow-soft-sm text-xs font-medium flex items-center gap-xs">
             <span class="material-symbols-outlined text-[16px]">check_circle</span>
@@ -63,7 +74,40 @@
           </button>
         </div>
 
-        <div v-if="!reviewing" class="pointer-events-none absolute inset-4" aria-hidden="true">
+        <!-- Kontrol cepat kanan-atas selama hitung mundur -->
+        <div v-if="countdown > 0 && !reviewing" class="z-20 absolute top-md right-md flex items-center gap-xs">
+          <button
+            type="button"
+            @click="emit('snap')"
+            class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-secondary-fixed text-on-secondary-fixed shadow-soft-sm hover:bg-secondary-fixed-dim text-xs font-semibold transition-colors"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">camera</span>
+            Jepret
+          </button>
+          <button
+            type="button"
+            @click="emit('cancelCountdown')"
+            class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-container-lowest/95 text-on-surface border border-rule shadow-soft-sm hover:bg-paper-2 text-xs font-semibold transition-colors"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+            Batal
+          </button>
+        </div>
+
+        <!-- Indikator fokus kamera -->
+        <div class="pointer-events-none absolute w-24 h-24 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center" aria-hidden="true">
+          <span class="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-secondary-fixed rounded-tl-xs"></span>
+          <span class="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-secondary-fixed rounded-tr-xs"></span>
+          <span class="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-secondary-fixed rounded-bl-xs"></span>
+          <span class="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-secondary-fixed rounded-br-xs"></span>
+          <span class="w-2 h-2 rounded-full bg-secondary-fixed shadow-[0_0_12px_rgba(232,226,255,0.9)]"></span>
+        </div>
+
+        <div
+          v-if="!reviewing"
+          class="pointer-events-none absolute inset-4"
+          aria-hidden="true"
+        >
           <span class="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-surface-container-lowest/45 rounded-tl-sm"></span>
           <span class="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-surface-container-lowest/45 rounded-tr-sm"></span>
           <span class="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-surface-container-lowest/45 rounded-bl-sm"></span>
@@ -132,10 +176,6 @@
           <span class="w-2 h-2 rounded-full bg-primary-container animate-pulse" aria-hidden="true"></span>
           Tahan pose terbaikmu, kamera memotret otomatis
         </p>
-        <button type="button" @click="emit('snap')" class="kiosk-btn kiosk-btn--soft kiosk-btn--lg">
-          <span class="material-symbols-outlined text-[18px]">camera</span>
-          Jepret Sekarang
-        </button>
       </template>
     </div>
   </section>
@@ -163,7 +203,7 @@ defineProps({
   setVideoRef: { type: Function, required: true }
 })
 
-const emit = defineEmits(['toggleCamera', 'retake', 'confirm', 'snap'])
+const emit = defineEmits(['toggleCamera', 'retake', 'confirm', 'snap', 'cancelCountdown'])
 </script>
 
 <style scoped>
