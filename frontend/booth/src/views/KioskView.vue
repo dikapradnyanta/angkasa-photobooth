@@ -343,6 +343,7 @@ const selectedPhotos = ref([])
 const printProgress = ref(0)
 let poseCountdownInterval = null
 let autoConfirmTimer = null
+let captureBusy = false
 
 // Real-Time Camera State
 const videoElement = ref(null)
@@ -530,6 +531,9 @@ async function startCameraStage() {
     return
   }
 
+  // Jangan mulai hitung mundur sebelum frame pertama benar-benar tampil.
+  await waitForVideoReady()
+
   setTimeout(() => {
     startPoseCountdown()
   }, 800)
@@ -569,6 +573,17 @@ function startPoseCountdown() {
   }, 1000)
 }
 
+// Tunggu frame kamera siap (videoWidth) agar jepretan cepat tidak gagal.
+async function waitForVideoReady(timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const video = videoElement.value
+    if (video && video.videoWidth > 0) return true
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+  return false
+}
+
 function captureFrameFromWebcam() {
   if (isWebcamActive.value && videoElement.value && videoElement.value.videoWidth) {
     const video = videoElement.value
@@ -587,16 +602,21 @@ function captureFrameFromWebcam() {
   return null
 }
 
-function triggerShutterFlash() {
-  if (poseCountdownInterval) {
-    clearInterval(poseCountdownInterval)
-    poseCountdownInterval = null
-  }
+async function triggerShutterFlash() {
+  if (captureBusy) return
+  captureBusy = true
+  stopPoseCountdown()
   countdown.value = 0
+
+  // Kamera bisa belum siap saat pengguna menjepret dengan cepat: tunggu frame
+  // pertama supaya hasil tidak kosong dan mode otomatis tetap jalan.
+  await waitForVideoReady()
 
   const photo = captureFrameFromWebcam()
   if (!photo) {
-    showToast('Tidak ada hasil kamera. Buka webcam terlebih dahulu.', 'error')
+    captureBusy = false
+    showToast('Kamera belum siap. Coba jepret lagi.', 'error')
+    startPoseCountdown()
     return
   }
 
@@ -610,6 +630,7 @@ function triggerShutterFlash() {
       clearAutoConfirm()
       autoConfirmTimer = setTimeout(() => confirmCurrentPose(), 1200)
     }
+    captureBusy = false
   }, 200)
 }
 

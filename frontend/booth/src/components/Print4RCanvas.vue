@@ -176,7 +176,7 @@
 
         <!-- Petunjuk gestur: geser stiker yang sedang dipilih -->
         <span
-          v-if="selectedOverlay.type === 'sticker' && !transform"
+          v-if="showGestureHint && !transform"
           aria-hidden="true"
           class="pointer-events-none absolute -bottom-8 -right-8 flex items-center justify-center"
         >
@@ -369,6 +369,21 @@ const stripIndexes = computed(() => props.singleStrip ? [0] : [0, 1])
 const canvasRoot = ref(null)
 const stickerSize = computed(() => props.displayWidth * 0.14)
 const selectedOverlay = computed(() => props.decorElements.find(el => el.id === props.selectedElementId) || null)
+// Coach-mark gestur hanya muncul sekali, pada stiker pertama yang dipilih,
+// lalu hilang setelah elemen itu digeser (bukan tiap kali stiker diklik).
+const gestureHintElementId = ref('')
+const gestureHintDone = ref(false)
+watch(selectedOverlay, (el) => {
+  if (el?.type === 'sticker' && !gestureHintElementId.value) {
+    gestureHintElementId.value = el.id
+  }
+}, { immediate: true })
+const showGestureHint = computed(() =>
+  !gestureHintDone.value
+  && selectedOverlay.value?.type === 'sticker'
+  && selectedOverlay.value.id === gestureHintElementId.value
+)
+
 const transform = ref(null)
 const overTrash = ref(false)
 
@@ -534,6 +549,7 @@ function onTransformMove(event) {
   const active = transform.value
   if (!active) return
   event.preventDefault()
+  active.moved = true
 
   if (active.mode === 'move') {
     const x = Math.max(5, Math.min(95, ((event.clientX - active.rect.left) / active.rect.width) * 100))
@@ -563,6 +579,8 @@ function endTransform(event) {
   if (active && active.mode === 'move' && overTrash.value) {
     emit('remove-sticker', active.id)
   }
+  // Petunjuk gestur selesai setelah elemen pertama benar-benar digeser.
+  if (active?.moved) gestureHintDone.value = true
   overTrash.value = false
   transform.value = null
 }
