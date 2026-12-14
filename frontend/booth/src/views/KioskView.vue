@@ -84,6 +84,7 @@
         :strip-text="stripText"
         :layout="frameLayout"
         :frame-geometry="frameGeometry"
+        :pose-count="selectedPreset?.poses || 4"
         :continuing="isContinuing"
         :locked="Boolean(sessionToken)"
         @continue="continueAfterPhotos"
