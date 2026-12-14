@@ -90,6 +90,31 @@
     @apply pointer-events-none opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150 absolute right-0 top-full mt-xs z-30 whitespace-nowrap px-md py-xs rounded-md bg-primary-container text-on-primary-container shadow-[0_8px_24px_rgba(21,16,47,0.18)] text-xs font-medium flex items-center gap-xs;
   }
 
+  /* Panel pengaturan Booth 03 (paket, timer, mode, frame) */
+  .kiosk-config-card {
+    @apply bg-surface-container-lowest border border-rule rounded-md shadow-soft-sm overflow-hidden flex flex-col;
+  }
+
+  .kiosk-config-tabs {
+    @apply grid grid-cols-3 bg-surface-container-low border-b border-rule p-xs gap-xs;
+  }
+
+  .kiosk-config-tab {
+    @apply min-h-12 px-md py-sm rounded-sm flex items-center justify-between gap-sm text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
+  }
+
+  .kiosk-config-tab--on {
+    @apply bg-surface-container-lowest border border-secondary/40 shadow-soft-sm;
+  }
+
+  .kiosk-config-tab--off {
+    @apply text-on-surface-variant hover:bg-surface-container-lowest/70;
+  }
+
+  .kiosk-summary-bar {
+    @apply bg-surface-container-lowest border border-rule rounded-md px-lg py-md shadow-soft-sm flex flex-wrap items-center justify-between gap-md;
+  }
+
   /* Tong sampah: geser elemen ke pojok kanvas untuk menghapus */
   .kiosk-trash-zone {
     @apply pointer-events-none opacity-0 scale-90 transition-all absolute bottom-lg right-lg z-30 w-14 h-14 rounded-full bg-surface-container-lowest border border-rule text-on-surface-variant shadow-lg flex items-center justify-center;

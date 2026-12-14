@@ -37,12 +37,10 @@
         :capture-mode="captureMode"
         :capture-mode-options="captureModeOptions"
         :frame-options="frameOptions"
-        :frame-geometry="frameGeometry"
         :tabs="configTabs"
         :summary="configSummary"
         @select="selectPreset"
         @start="startCameraStage"
-        @back="stage = 'idle'"
         @reload="loadKioskData"
         @update:tab="configTab = $event"
         @update:selected-frame-id="selectedFrameId = $event"
@@ -300,34 +298,34 @@ const sessionCountdown = useSessionCountdown()
 const selectedFrameId = ref('')
 const selectedShutterDuration = ref(3)
 const shutterDurationOptions = [
-  { label: '3 Detik', value: 3, hint: 'Cepat & spontan' },
-  { label: '5 Detik', value: 5, hint: 'Pas untuk bergaya' },
-  { label: '10 Detik', value: 10, hint: 'Waktu atur posisi' }
+  { label: '3 Detik', value: 3 },
+  { label: '5 Detik', value: 5 },
+  { label: '10 Detik', value: 10 }
 ]
 const captureMode = ref('review')
 const captureModeOptions = [
-  { label: 'Review Tiap Pose', value: 'review', hint: 'Lihat hasil jepretan dan bisa foto ulang jika belum pas' },
-  { label: 'Otomatis', value: 'auto', hint: 'Langsung lanjut ke hitung mundur pose berikutnya tanpa jeda' }
+  { label: 'Review Tiap Pose', value: 'review', hint: 'Bisa foto ulang tiap pose' },
+  { label: 'Otomatis', value: 'auto', hint: 'Lanjut otomatis tanpa jeda' }
 ]
 const configTab = ref('frame')
 const configTabs = computed(() => [
   {
     key: 'timer',
-    label: 'Durasi Timer',
+    label: 'Timer',
     icon: 'timer',
     value: shutterDurationOptions.find(item => item.value === selectedShutterDuration.value)?.label || '-',
     active: configTab.value === 'timer'
   },
   {
     key: 'mode',
-    label: 'Mode Foto',
+    label: 'Mode',
     icon: 'burst_mode',
     value: captureModeOptions.find(item => item.value === captureMode.value)?.label || '-',
     active: configTab.value === 'mode'
   },
   {
     key: 'frame',
-    label: 'Pilih Desain',
+    label: 'Frame',
     icon: 'filter_frames',
     value: activeFrameName.value,
     active: configTab.value === 'frame'

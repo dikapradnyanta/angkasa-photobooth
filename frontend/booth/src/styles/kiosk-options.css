@@ -85,6 +85,48 @@
     @apply w-16 aspect-[2/3] rounded-2xs;
   }
 
+  /* Kartu paket Booth 03 */
+  .kiosk-package-card {
+    @apply text-left bg-surface-container-lowest rounded-md p-md flex items-center justify-between gap-md transition-all;
+  }
+
+  .kiosk-package-card--on {
+    @apply border-2 border-secondary shadow-[0_8px_24px_rgba(21,16,47,0.08)];
+  }
+
+  .kiosk-package-card--off {
+    @apply border border-rule shadow-soft-sm hover:border-secondary/50;
+  }
+
+  .kiosk-package-icon {
+    @apply w-12 h-12 rounded-md flex items-center justify-center shrink-0;
+  }
+
+  .kiosk-package-icon--on {
+    @apply bg-secondary-fixed text-secondary;
+  }
+
+  .kiosk-package-icon--off {
+    @apply bg-surface-container text-on-surface-variant;
+  }
+
+  .kiosk-package-check {
+    @apply w-8 h-8 rounded-full flex items-center justify-center shrink-0;
+  }
+
+  .kiosk-package-check--on {
+    @apply bg-secondary text-on-secondary;
+  }
+
+  .kiosk-package-check--off {
+    @apply bg-surface-container text-on-surface-variant;
+  }
+
+  /* Pratinjau mini frame di panel pengaturan */
+  .kiosk-frame-thumb {
+    @apply relative w-full h-44 rounded-sm bg-surface-container-low overflow-hidden flex items-center justify-center p-xs;
+  }
+
   /* Kolase foto pada layar hasil foto (Booth 07) */
   .kiosk-photo-tile {
     @apply relative aspect-[4/3] rounded-md overflow-hidden transition-all;
