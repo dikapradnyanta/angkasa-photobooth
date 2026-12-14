@@ -6,3 +6,6 @@ vite.mockData.js
 
 # Aset dummy lokal
 /dev-dummy/
+
+# Layar pratinjau dev (dummy data, tidak ikut repo)
+/src/dev/

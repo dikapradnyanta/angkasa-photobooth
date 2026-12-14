@@ -3,7 +3,6 @@ import { ref, onBeforeUnmount } from 'vue'
 
 const props = defineProps({
   value: { type: String, required: true },
-  label: { type: String, default: '' },
 })
 
 const copied = ref(false)
@@ -33,83 +32,83 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <template>
   <div class="copy-field">
-    <label v-if="label" class="copy-field__label">{{ label }}</label>
+    <div class="copy-field__row">
+      <div class="copy-field__box">
+        <code class="copy-field__text">{{ value }}</code>
+      </div>
 
-    <div class="copy-field__box">
       <button
         type="button"
         class="copy-field__btn"
         :class="{ 'is-copied': copied }"
-        :aria-label="copied ? 'Copied' : 'Copy to clipboard'"
-        :title="copied ? 'Copied!' : 'Copy'"
+        :aria-label="copied ? 'Tersalin' : 'Salin ke papan klip'"
         @click="copy"
       >
         <!-- check icon -->
-        <svg v-if="copied" viewBox="0 0 24 24" width="16" height="16" fill="none"
+        <svg v-if="copied" viewBox="0 0 24 24" width="18" height="18" fill="none"
              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="20 6 9 17 4 12" />
         </svg>
         <!-- copy icon -->
-        <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-        </svg>
+        <span v-else class="material-symbols-outlined text-[18px]" style="color: var(--color-accent)" aria-hidden="true">content_copy</span>
+        <span>{{ copied ? 'Tersalin' : 'Salin' }}</span>
       </button>
-
-      <code class="copy-field__text">{{ value }}</code>
     </div>
   </div>
 </template>
 
 <style scoped>
-.copy-field__label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 13px;
-  color: #6b7280;
+.copy-field__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .copy-field__box {
-  position: relative;
-  padding: 12px 44px 12px 14px; /* ruang di kanan untuk tombol */
-  background: #f3f4f6;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  border-radius: 20px;
 }
 
 .copy-field__text {
-  display: block;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
-  color: #111827;
+  color: var(--color-muted);
   word-break: break-all; /* URL panjang tetap wrap */
   user-select: all;
 }
 
 .copy-field__btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  color: #6b7280;
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8px 24px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: 999px;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+  transition: background 0.12s ease-out, color 0.12s ease-out;
 }
 
 .copy-field__btn:hover {
-  background: #e5e7eb;
-  color: #111827;
+  background: var(--color-paper-3);
 }
 
 .copy-field__btn.is-copied {
-  color: #16a34a;
+  color: var(--color-success);
+  border-color: var(--color-success);
 }
 </style>

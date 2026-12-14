@@ -436,15 +436,11 @@
               {{ isSimulatedQris ? 'Payload QRIS simulasi (lokal)' : 'URL QR Midtrans' }}
             </span>
             <CopyField
-              v-for="item in paymentQrUrls"
-              :key="item.name"
-              :label="item.label"
-              :value="item.url"
-              class="mt-2"
+              v-if="paymentQrUrls.length"
+              :value="paymentQrUrls[0].url"
             />
             <CopyField
               v-if="isSimulatedQris"
-              label="Payload QRIS simulasi"
               :value="paymentQrPayload"
               class="mt-2"
             />
@@ -550,8 +546,8 @@ const paymentQrPayload = computed(() => {
   return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
 })
 const paymentQrUrls = computed(() => [
-  { name: 'generate-qr-code', label: 'QR Code Image Url', url: paymentData.value?.qr_url },
-  { name: 'generate-qr-code-v2', label: 'QR Code Image Url (v2)', url: paymentData.value?.qr_url_v2 }
+  { name: 'generate-qr-code', label: 'Tautan QRIS', url: paymentData.value?.qr_url },
+  { name: 'generate-qr-code-v2', label: 'Tautan QRIS (v2)', url: paymentData.value?.qr_url_v2 }
 ].filter((item) => item.url))
 const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_url && !paymentData.value.qr_url_v2))
 const paymentError = ref('')

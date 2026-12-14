@@ -3,10 +3,10 @@
     <h1 class="text-3xl font-semibold text-on-surface">Scan untuk hias di HP atau bayar QRIS</h1>
 
     <section class="w-full max-w-[740px] grid grid-cols-1 md:grid-cols-2 gap-xl items-stretch">
-      <article class="kiosk-card h-full p-xl shadow-card flex flex-col items-center gap-lg">
+      <article class="kiosk-card kiosk-card--elevated kiosk-card--qr">
         <h2 class="text-title font-semibold text-on-surface">Hias di HP</h2>
 
-        <div class="p-md rounded-md bg-surface-container-lowest border border-rule">
+        <div class="kiosk-qr-frame">
           <img v-if="editorQr" :src="editorQr" alt="QR Code Editor Mobile" class="w-44 h-44" />
           <span v-else class="w-44 h-44 flex items-center justify-center text-xs text-on-surface-variant">
             Menyiapkan QR...
@@ -19,10 +19,10 @@
         </div>
       </article>
 
-      <article class="kiosk-card h-full p-xl shadow-card flex flex-col items-center gap-lg">
+      <article class="kiosk-card kiosk-card--elevated kiosk-card--qr">
         <h2 class="text-title font-semibold text-on-surface">Bayar QRIS</h2>
 
-        <div class="p-md rounded-md bg-surface-container-lowest border border-rule">
+        <div class="kiosk-qr-frame">
           <img v-if="paymentQr" :src="paymentQr" alt="QRIS Angkasa" class="w-44 h-44" />
           <span v-else class="w-44 h-44 flex items-center justify-center text-xs text-on-surface-variant">
             Menyiapkan tagihan...
@@ -38,11 +38,11 @@
         </div>
 
         <div v-if="qrLinks.length || simulated" class="w-full flex flex-col gap-2xs text-left mt-auto">
-          <span class="text-xs text-on-surface-variant">
+          <span class="kiosk-field-label">
             {{ simulated ? 'Payload QRIS simulasi (lokal)' : 'Tautan QRIS' }}
           </span>
-          <CopyField v-for="item in qrLinks" :key="item.name" :label="item.label" :value="item.url" class="mt-2" />
-          <CopyField v-if="simulated" label="Payload QRIS simulasi" :value="simulatedPayload" class="mt-2" />
+          <CopyField v-if="qrLinks.length" :value="qrLinks[0].url" />
+          <CopyField v-if="simulated" :value="simulatedPayload" />
         </div>
       </article>
     </section>
@@ -53,7 +53,6 @@
         Hias di Layar Ini
       </button>
       <button type="button" @click="emit('finish')" :disabled="releasing" class="kiosk-btn kiosk-btn--outline kiosk-btn--lg">
-        <span class="material-symbols-outlined text-[18px]">person_add</span>
         {{ releasing ? 'Memvalidasi...' : 'Selesai & Antrean Baru' }}
       </button>
     </div>

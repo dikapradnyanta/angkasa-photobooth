@@ -33,8 +33,8 @@
         <span class="text-xs" :class="simulated ? 'text-on-warning-container' : 'text-on-surface-variant'">
           {{ simulated ? 'Payload QRIS simulasi (lokal)' : 'Tautan QRIS' }}
         </span>
-        <CopyField v-for="item in qrLinks" :key="item.name" :label="item.label" :value="item.url" class="mt-2" />
-        <CopyField v-if="simulated" label="Payload QRIS simulasi" :value="simulatedPayload" class="mt-2" />
+        <CopyField v-if="qrLinks.length" :value="qrLinks[0].url" />
+        <CopyField v-if="simulated" :value="simulatedPayload" />
       </div>
     </div>
   </section>

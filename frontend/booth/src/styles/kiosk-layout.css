@@ -1,0 +1,92 @@
+/* Layout booth — halaman, kartu, header, dan panel editor.
+ * Warna, jarak, dan radius tetap dari tailwind.config.js (tema Angkasa). */
+@layer components {
+  /* Layout halaman */
+  .kiosk-page-center {
+    @apply min-h-screen bg-surface flex items-center justify-center p-lg;
+  }
+
+  /* Kartu */
+  .kiosk-card {
+    @apply bg-surface-container-lowest border border-rule rounded-md shadow-soft-sm;
+  }
+
+  .kiosk-card--elevated {
+    @apply shadow-soft-md;
+  }
+
+  .kiosk-card--flat {
+    @apply shadow-card;
+  }
+
+  .kiosk-card--qr {
+    @apply h-full p-xl flex flex-col items-center gap-lg;
+  }
+
+  /* Bingkai QR */
+  .kiosk-qr-frame {
+    @apply p-md rounded-md bg-surface-container-lowest border border-rule;
+  }
+
+  /* Header kiosk */
+  .kiosk-header {
+    @apply w-full px-xl py-md flex items-center justify-between gap-md;
+  }
+
+  .kiosk-header--idle {
+    @apply bg-surface-container-lowest border-b border-rule;
+  }
+
+  .kiosk-header-brand {
+    @apply flex items-center gap-sm;
+  }
+
+  .kiosk-logo-badge {
+    @apply rounded-full border border-rule flex items-center justify-center shrink-0;
+  }
+
+  .kiosk-logo-badge--idle {
+    @apply w-10 h-10 bg-surface;
+  }
+
+  .kiosk-logo-badge--slim {
+    @apply w-9 h-9 bg-surface-container-lowest;
+  }
+
+  /* Ikon bulat pada layar status (404 / handoff) */
+  .kiosk-status-icon {
+    @apply w-12 h-12 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center;
+  }
+
+  /* Editor dekorasi (Booth 09) */
+  .kiosk-editor-canvas {
+    @apply bg-paper-2 border border-rule rounded-lg p-lg flex flex-col items-center justify-between gap-md relative;
+  }
+
+  /* Pratinjau strip 4R di kanvas */
+  .kiosk-strip-preview {
+    @apply w-full max-w-[390px] rounded-md bg-on-surface border border-rule shadow-[0_14px_36px_rgba(21,16,47,0.16)] overflow-hidden;
+  }
+
+  /* Bayangan elemen yang sedang diseret */
+  .kiosk-drag-ghost {
+    @apply pointer-events-none fixed z-[9999] flex min-w-12 items-center justify-center rounded-md border border-secondary bg-surface-container-lowest/80 px-2 py-1 shadow-soft-md;
+  }
+
+  .kiosk-editor-panel {
+    @apply bg-surface-container-lowest border border-rule rounded-lg p-lg shadow-soft-md flex flex-col justify-between gap-lg;
+  }
+
+  .kiosk-editor-actions {
+    @apply pt-md border-t border-rule flex items-center gap-sm;
+  }
+
+  .kiosk-divider {
+    @apply flex items-center justify-between pt-sm border-t border-rule/70;
+  }
+
+  /* Tooltip status booth */
+  .kiosk-tooltip {
+    @apply pointer-events-none opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150 absolute right-0 top-full mt-xs z-30 whitespace-nowrap px-md py-xs rounded-md bg-primary-container text-on-primary-container shadow-[0_8px_24px_rgba(21,16,47,0.18)] text-xs font-medium flex items-center gap-xs;
+  }
+}

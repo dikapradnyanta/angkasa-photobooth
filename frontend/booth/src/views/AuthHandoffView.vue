@@ -1,41 +1,37 @@
 <template>
-  <div class="min-h-screen bg-surface flex flex-col items-center justify-center gap-xl p-xl text-center">
-    <div class="flex items-center gap-sm">
-      <span class="w-9 h-9 rounded-full bg-surface-container-lowest border border-rule flex items-center justify-center shrink-0">
-        <AngkasaLogo :size="20" />
-      </span>
-      <span class="text-sm font-semibold text-on-surface">Angkasa Photostudio Kiosk</span>
-    </div>
-
-    <div class="kiosk-card w-full max-w-sm p-2xl flex flex-col items-center gap-md">
-      <div
-        class="w-14 h-14 rounded-full flex items-center justify-center"
-        :class="status === 'error' ? 'bg-error-container text-error' : 'bg-secondary-fixed text-secondary'"
-      >
+  <main class="kiosk-page-center">
+    <div class="flex flex-col items-center text-center gap-md max-w-md">
+      <div class="kiosk-status-icon">
         <span
-          class="material-symbols-outlined text-[30px]"
-          :class="status === 'error' ? '' : 'animate-spin'"
-        >{{ status === 'error' ? 'error' : 'progress_activity' }}</span>
+          class="material-symbols-outlined text-[24px]"
+          :class="status === 'loading' ? 'animate-spin' : ''"
+          aria-hidden="true"
+        >{{ status === 'loading' ? 'progress_activity' : 'error' }}</span>
       </div>
+
       <div class="flex flex-col gap-2xs">
         <h1 class="text-title font-semibold text-on-surface">
           {{ status === 'error' ? 'Gagal membuka kiosk' : 'Menyiapkan kiosk…' }}
         </h1>
         <p class="text-sm text-on-surface-variant">{{ message }}</p>
       </div>
-      <a v-if="status === 'error'" :href="dashboardUrl" class="kiosk-btn kiosk-btn--primary kiosk-btn--lg">
-        <span class="material-symbols-outlined text-[18px]">login</span>
+
+      <a
+        v-if="status === 'error'"
+        :href="dashboardUrl"
+        class="kiosk-btn kiosk-btn--primary kiosk-btn--md"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
         <span>Kembali ke Dashboard</span>
       </a>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { boothApi } from '@/api/boothApi'
-import AngkasaLogo from '@/components/AngkasaLogo.vue'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
 
 const route = useRoute()

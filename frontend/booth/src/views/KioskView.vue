@@ -128,6 +128,9 @@
         :text-presets="textPresets"
         :selected-text-preset-id="selectedTextPresetId"
         :custom-text-input="customTextInput"
+        :text-colors="textColors"
+        :text-color="textColor"
+        :caption-presets="captionPresets"
         :filters="filters"
         :selected-filter="selectedFilter"
         :frame-options="frameOptions"
@@ -141,6 +144,7 @@
         @update:strip-text="stripText = $event"
         @update:custom-text-input="customTextInput = $event"
         @update:text-preset="selectedTextPresetId = $event"
+        @update:text-color="setTextColor"
         @update:filter="selectedFilter = $event"
         @update:frame-id="selectedFrameId = $event"
         @update:show-cut-line="showCutLine = $event"
@@ -160,7 +164,7 @@
         @text-pointermove="moveStickerDrag"
         @text-pointerup="finishStickerDrag"
         @text-pointercancel="stickerDrag = null"
-        @persist="persistKioskDecoration"
+        @back="stage = 'qr-connect'"
         @pay="startPayment"
       />
 
@@ -253,8 +257,8 @@ const paymentQrPayload = computed(() => {
   return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
 })
 const paymentQrUrls = computed(() => [
-  { name: 'generate-qr-code', label: 'QR Code Image Url', url: paymentData.value?.qr_url },
-  { name: 'generate-qr-code-v2', label: 'QR Code Image Url (v2)', url: paymentData.value?.qr_url_v2 }
+  { name: 'generate-qr-code', label: 'Tautan QRIS', url: paymentData.value?.qr_url },
+  { name: 'generate-qr-code-v2', label: 'Tautan QRIS (v2)', url: paymentData.value?.qr_url_v2 }
 ].filter((item) => item.url))
 const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_url && !paymentData.value.qr_url_v2))
 const paymentStatusLabel = ref('Menunggu')
@@ -323,19 +327,22 @@ const configTabs = computed(() => [
     key: 'timer',
     label: 'Durasi Timer',
     icon: 'timer',
-    value: shutterDurationOptions.find(item => item.value === selectedShutterDuration.value)?.label || '-'
+    value: shutterDurationOptions.find(item => item.value === selectedShutterDuration.value)?.label || '-',
+    active: configTab.value === 'timer'
   },
   {
     key: 'mode',
     label: 'Mode Foto',
     icon: 'burst_mode',
-    value: captureModeOptions.find(item => item.value === captureMode.value)?.label || '-'
+    value: captureModeOptions.find(item => item.value === captureMode.value)?.label || '-',
+    active: configTab.value === 'mode'
   },
   {
     key: 'frame',
     label: 'Pilih Desain',
     icon: 'filter_frames',
-    value: activeFrameName.value
+    value: activeFrameName.value,
+    active: configTab.value === 'frame'
   }
 ])
 const configSummary = computed(() => {
@@ -414,15 +421,35 @@ const selectedTextPresetId = ref('bold_outline')
 const stripText = ref('')
 const selectedFilter = ref('none')
 const filters = [
-  { name: 'Normal', value: 'none' },
-  { name: 'Vivid', value: 'saturate(1.8) contrast(1.1)' },
-  { name: 'Vintage', value: 'sepia(0.5) contrast(1.1) brightness(0.95)' },
-  { name: 'B&W', value: 'grayscale(1) contrast(1.2)' },
-  { name: 'Dreamy', value: 'brightness(1.08) saturate(1.3) contrast(0.9)' },
-  { name: 'Moody', value: 'brightness(0.85) contrast(1.3) saturate(0.8)' },
+  { name: 'Normal', value: 'none', desc: 'Warna asli kamera' },
+  { name: 'Vivid', value: 'contrast(1.12) saturate(1.28)', desc: 'Cerah & kontras tajam' },
+  { name: 'Warm', value: 'sepia(0.35) saturate(1.1) brightness(1.04)', desc: 'Nuansa hangat klasik' },
+  { name: 'B&W', value: 'grayscale(1) contrast(1.12)', desc: 'Monokrom abadi' },
 ]
+const captionPresets = [
+  { label: 'Tanpa Judul', value: '' },
+  { label: 'ANGKASA', value: 'ANGKASA' },
+  { label: 'OPEN CAMPUS ’26', value: 'OPEN CAMPUS ’26' },
+  { label: 'BESTIES DAY', value: 'BESTIES DAY' }
+]
+const textColors = [
+  { name: 'Gelap', value: '#15102f', swatch: 'bg-on-surface' },
+  { name: 'Ungu', value: '#5854a6', swatch: 'bg-secondary' },
+  { name: 'Putih', value: '#ffffff', swatch: 'bg-surface-container-lowest' }
+]
+const textColor = ref('#15102f')
 
-const frameOptions = computed(() => selectedPreset.value?.frames || [])
+// Deskripsi frame mengikuti desain; frame tanpa padanan memakai teks bawaan.
+const FRAME_DESCRIPTIONS = {
+  'Open Campus ’26': 'Edisi Resmi',
+  'Angkasa Classic': 'Putih Bersih',
+  'Pastel Lavender': 'Lembut & Ceria',
+  'Midnight Ink': 'Gelap Elegan'
+}
+const frameOptions = computed(() => (selectedPreset.value?.frames || []).map(option => ({
+  ...option,
+  description: option.description || FRAME_DESCRIPTIONS[option.name] || 'Desain Frame'
+})))
 const frameGeometry = computed(() => frameOptions.value.find(option => option.asset_id === selectedFrameId.value) || selectedPreset.value?.frameGeometry || null)
 const activeFrameName = computed(() => frameGeometry.value?.name || selectedPreset.value?.frameName || 'Frame bawaan preset')
 
@@ -817,7 +844,7 @@ function addCapCutText() {
   const preset = textPresets.find(item => item.id === selectedTextPresetId.value) || textPresets[0]
   selectedTextToPlace.value = {
     content: customTextInput.value.trim(),
-    style: { ...preset.style }
+    style: { ...preset.style, ...(textColor.value ? { color: textColor.value } : {}) }
   }
   selectedStickerToPlace.value = null
   customTextInput.value = ''
@@ -831,6 +858,14 @@ function updateDecorElement({ id, patch }) {
 function patchSelectedText(patch) {
   if (!selectedTextDecor.value) return
   updateDecorElement({ id: selectedTextDecor.value.id, patch })
+}
+
+// Warna teks chosen di panel: dipakai untuk teks baru dan langsung diterapkan ke teks terpilih.
+function setTextColor(color) {
+  textColor.value = color
+  if (selectedTextDecor.value) {
+    patchSelectedText({ style: { ...selectedTextDecor.value.style, color } })
+  }
 }
 
 async function loadKioskDecoration() {
@@ -852,29 +887,6 @@ async function loadKioskDecoration() {
 async function openKioskDecorator() {
   stage.value = 'live-decor'
   await loadKioskDecoration()
-}
-
-async function persistKioskDecoration() {
-  if (!sessionToken.value) {
-    showToast('Sesi belum dibuat. Ambil foto terlebih dahulu.', 'error')
-    return
-  }
-
-  try {
-    const current = await clientApi.getDecoration(sessionToken.value)
-    await clientApi.saveDecoration(sessionToken.value, {
-      ...(current?.data?.decoration_data || {}),
-      decor_elements: decorElements.value,
-      strip_text: stripText.value,
-      filter: selectedFilter.value,
-      frame_asset_id: selectedFrameId.value || undefined,
-      photos: capturedPhotos.value
-    })
-    showToast('Dekorasi tersimpan ke sesi.', 'success')
-  } catch (e) {
-    console.warn('Gagal menyimpan dekorasi kiosk:', e)
-    showToast('Dekorasi gagal disimpan. Coba lagi.', 'error')
-  }
 }
 
 const printRequestedAt = ref(null)

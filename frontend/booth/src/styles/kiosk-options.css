@@ -1,0 +1,87 @@
+/* Opsi booth yang bisa dipilih — preset, filter, frame, template teks, dan tab alat. */
+@layer components {
+  /* Opsi pilihan (preset & dekorasi) */
+  .kiosk-option {
+    @apply rounded-md text-left transition-all;
+  }
+
+  .kiosk-option--on {
+    @apply bg-secondary-fixed/50 border-2 border-secondary;
+  }
+
+  .kiosk-option--off {
+    @apply bg-surface-container-lowest border border-rule hover:bg-secondary/50;
+  }
+
+  .kiosk-check {
+    @apply w-7 h-7 rounded-full flex items-center justify-center shrink-0;
+  }
+
+  .kiosk-check--on {
+    @apply bg-secondary text-on-secondary;
+  }
+
+  .kiosk-check--off {
+    @apply bg-surface-container text-on-surface-variant/40;
+  }
+
+  /* Opsi grid (filter/frame) */
+  .kiosk-tile {
+    @apply p-sm rounded-md text-left flex flex-col gap-xs transition-colors;
+  }
+
+  .kiosk-tile--on {
+    @apply border-2 border-secondary bg-surface;
+  }
+
+  .kiosk-tile--off {
+    @apply border border-rule bg-surface-container-lowest hover:bg-paper-2;
+  }
+
+  /* Tab alat dekorasi */
+  .kiosk-tabs {
+    @apply grid grid-cols-4 gap-2xs p-2xs rounded-full bg-paper-2 border border-rule;
+  }
+
+  .kiosk-tab {
+    @apply min-h-11 px-xs rounded-full text-xs flex items-center justify-center gap-2xs transition-colors;
+  }
+
+  .kiosk-tab--on {
+    @apply bg-secondary-fixed text-on-secondary-fixed font-semibold;
+  }
+
+  .kiosk-tab--off {
+    @apply text-on-surface-variant font-medium hover:bg-surface;
+  }
+
+  /* Template stiker & teks */
+  .kiosk-sticker-tile {
+    @apply aspect-square rounded-md bg-surface-container-low p-2 transition-transform hover:scale-105;
+  }
+
+  .kiosk-text-template {
+    @apply flex touch-none flex-col items-center gap-2xs min-h-16 p-sm rounded-md bg-paper-2 transition-colors;
+  }
+
+  .kiosk-text-template--on {
+    @apply border-2 border-secondary;
+  }
+
+  .kiosk-text-template--off {
+    @apply border border-rule hover:border-secondary/50;
+  }
+
+  /* Pratinjau kecil filter/frame */
+  .kiosk-preview-frame {
+    @apply overflow-hidden border border-rule bg-paper-2 flex items-center justify-center;
+  }
+
+  .kiosk-preview-frame--photo {
+    @apply w-full aspect-[4/3] rounded-2xs;
+  }
+
+  .kiosk-preview-frame--frame {
+    @apply w-16 aspect-[2/3] rounded-2xs;
+  }
+}
