@@ -1,22 +1,31 @@
 <template>
-  <div class="min-h-screen bg-surface flex items-center justify-center p-6">
-    <div class="glass-card w-full max-w-sm p-7 text-center">
-      <div class="w-14 h-14 rounded-full bg-secondary-fixed/50 text-secondary flex items-center justify-center mx-auto mb-4">
-        <span class="material-symbols-outlined text-[30px]">{{ status === 'error' ? 'error' : 'sync' }}</span>
-      </div>
-      <h1 class="text-lg font-bold text-primary mb-2">
-        {{ status === 'error' ? 'Gagal membuka kiosk' : 'Menyiapkan kiosk…' }}
-      </h1>
-      <p class="text-xs text-on-surface-variant leading-relaxed">
-        {{ message }}
-      </p>
-      <a
-        v-if="status === 'error'"
-        :href="dashboardUrl"
-        class="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold"
+  <div class="min-h-screen bg-surface flex flex-col items-center justify-center gap-xl p-xl text-center">
+    <div class="flex items-center gap-sm">
+      <span class="w-9 h-9 rounded-full bg-surface-container-lowest border border-rule flex items-center justify-center shrink-0">
+        <AngkasaLogo :size="20" />
+      </span>
+      <span class="text-sm font-semibold text-on-surface">Angkasa Photostudio Kiosk</span>
+    </div>
+
+    <div class="kiosk-card w-full max-w-sm p-2xl flex flex-col items-center gap-md">
+      <div
+        class="w-14 h-14 rounded-full flex items-center justify-center"
+        :class="status === 'error' ? 'bg-error-container text-error' : 'bg-secondary-fixed text-secondary'"
       >
-        <span class="material-symbols-outlined text-[16px]">login</span>
-        Kembali ke Dashboard
+        <span
+          class="material-symbols-outlined text-[30px]"
+          :class="status === 'error' ? '' : 'animate-spin'"
+        >{{ status === 'error' ? 'error' : 'progress_activity' }}</span>
+      </div>
+      <div class="flex flex-col gap-2xs">
+        <h1 class="text-title font-semibold text-on-surface">
+          {{ status === 'error' ? 'Gagal membuka kiosk' : 'Menyiapkan kiosk…' }}
+        </h1>
+        <p class="text-sm text-on-surface-variant">{{ message }}</p>
+      </div>
+      <a v-if="status === 'error'" :href="dashboardUrl" class="kiosk-btn kiosk-btn--primary kiosk-btn--lg">
+        <span class="material-symbols-outlined text-[18px]">login</span>
+        <span>Kembali ke Dashboard</span>
       </a>
     </div>
   </div>
@@ -26,6 +35,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { boothApi } from '@/api/boothApi'
+import AngkasaLogo from '@/components/AngkasaLogo.vue'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
 
 const route = useRoute()

@@ -1,22 +1,31 @@
 <template>
-  <div class="min-h-screen bg-surface flex items-center justify-center p-6 relative overflow-hidden">
+  <div class="min-h-screen bg-surface flex flex-col items-center justify-center gap-xl p-xl text-center">
+    <div class="flex items-center gap-sm">
+      <span class="w-9 h-9 rounded-full bg-surface-container-lowest border border-rule flex items-center justify-center shrink-0">
+        <AngkasaLogo :size="20" />
+      </span>
+      <span class="text-sm font-semibold text-on-surface">Angkasa Photostudio Kiosk</span>
+    </div>
 
-    <div class="w-full max-w-md rounded-3xl bg-surface-container-lowest/90 backdrop-blur-xl border border-surface-container-high/70 shadow-soft-xl p-8 text-center relative z-10">
-      <div class="w-16 h-16 rounded-2xl bg-surface-container text-on-surface-variant flex items-center justify-center mx-auto mb-5">
+    <div class="kiosk-card w-full max-w-md p-2xl flex flex-col items-center gap-lg">
+      <div class="w-16 h-16 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center">
         <span class="material-symbols-outlined text-[32px]">explore_off</span>
       </div>
-      <p class="text-[11px] font-bold text-secondary mb-2">Error 404</p>
-      <h1 class="text-2xl font-light text-primary tracking-tight mb-2">Halaman Kiosk Tidak Ditemukan</h1>
-      <p class="text-xs text-on-surface-variant leading-relaxed mb-7">
-        Halaman yang kamu buka tidak tersedia. Kembali ke halaman utama untuk memulai sesi baru.
-      </p>
-      <router-link
-        to="/"
-        class="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-[1.01] transition-colors"
-      >
+      <div class="flex flex-col gap-2xs">
+        <span class="text-xs font-semibold text-secondary">Error 404</span>
+        <h1 class="text-section font-semibold text-on-surface">Halaman Kiosk Tidak Ditemukan</h1>
+        <p class="text-sm text-on-surface-variant">
+          Halaman yang kamu buka tidak tersedia. Kembali ke layar utama untuk memulai sesi baru.
+        </p>
+      </div>
+      <router-link to="/" class="kiosk-btn kiosk-btn--primary kiosk-btn--lg">
         <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-        <span>Kembali ke Halaman Utama</span>
+        <span>Kembali ke Layar Utama</span>
       </router-link>
     </div>
   </div>
 </template>
+
+<script setup>
+import AngkasaLogo from '@/components/AngkasaLogo.vue'
+</script>
