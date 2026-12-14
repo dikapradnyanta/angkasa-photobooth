@@ -31,16 +31,16 @@
           <div class="grid grid-cols-2 gap-sm">
             <button
               v-for="item in group.items"
-              :key="item.src"
+              :key="item.id"
               type="button"
-              :aria-pressed="isPicked(item.src)"
+              :aria-pressed="isPicked(item.id)"
               :aria-label="item.label"
               class="kiosk-photo-tile"
-              :class="isPicked(item.src) ? 'kiosk-photo-tile--on' : 'kiosk-photo-tile--off'"
-              @click="togglePick(item.src)"
+              :class="isPicked(item.id) ? 'kiosk-photo-tile--on' : 'kiosk-photo-tile--off'"
+              @click="togglePick(item.id)"
             >
               <img :src="item.src" :alt="item.label" class="w-full h-full object-cover" />
-              <span v-if="isPicked(item.src)" class="kiosk-photo-badge">{{ orderOf(item.src) }}</span>
+              <span v-if="isPicked(item.id)" class="kiosk-photo-badge">{{ orderOf(item.id) }}</span>
             </button>
           </div>
         </div>
@@ -107,10 +107,11 @@ const previewLabel = computed(() => {
   return canvas === 'full_4r' ? 'Pratinjau 1 lembar 4R' : `Pratinjau ${stripCount.value} strip cetak (4R)`
 })
 
-// Kolase foto: sesi pertama + sesi foto ulang.
+// Kolase foto: sesi pertama + sesi foto ulang. Identitas per sesi+urutan, bukan src,
+// karena dua jepretan bisa menghasilkan data URL yang sama (kamera statis).
 const pool = computed(() => [
-  ...props.firstPhotos.map((src, index) => ({ src, label: `Pose ${index + 1}` })),
-  ...props.retakePhotos.map((src, index) => ({ src, label: `Pose ulang ${index + 1}` }))
+  ...props.firstPhotos.map((src, index) => ({ id: `first-${index}`, src, label: `Pose ${index + 1}` })),
+  ...props.retakePhotos.map((src, index) => ({ id: `retake-${index}`, src, label: `Pose ulang ${index + 1}` }))
 ])
 const groups = computed(() => {
   const list = []
@@ -129,23 +130,30 @@ const initialized = ref(false)
 watch(pool, (items) => {
   if (!initialized.value) {
     // Foto terbaru (sesi foto ulang) terpilih otomatis; sesi pertama jadi cadangan.
-    picked.value = items.slice(-required.value).map(item => item.src)
+    picked.value = items.slice(-required.value).map(item => item.id)
     initialized.value = true
     return
   }
-  picked.value = picked.value.filter(src => items.some(item => item.src === src))
+  picked.value = picked.value.filter(id => items.some(item => item.id === id))
 }, { immediate: true })
 
-watch(picked, (list) => emit('update:selection', list), { immediate: true })
+watch(picked, (ids) => {
+  const srcById = new Map(pool.value.map(item => [item.id, item.src]))
+  emit('update:selection', ids.map(id => srcById.get(id)).filter(Boolean))
+}, { immediate: true })
 
 // Pratinjau selalu mengisi semua slot: yang belum dipilih tampil redup (opacity-20), seperti desain.
 const previewPhotos = computed(() => {
-  const all = pool.value.map(item => item.src)
-  const rest = all.filter(src => !picked.value.includes(src))
-  return Array.from({ length: required.value }, (_, i) => picked.value[i] || rest[i] || all[i % (all.length || 1)] || null)
+  const pickedItems = picked.value.map(id => pool.value.find(item => item.id === id)).filter(Boolean)
+  const rest = pool.value.filter(item => !picked.value.includes(item.id))
+  const ordered = [...pickedItems, ...rest]
+  return Array.from({ length: required.value }, (_, i) => {
+    const item = ordered[i] || ordered[i % (ordered.length || 1)]
+    return item?.src || null
+  })
 })
 const dimmedIndexes = computed(() =>
-  previewPhotos.value.map((src, i) => (i < picked.value.length ? -1 : i)).filter(i => i >= 0)
+  previewPhotos.value.map((_, i) => i).filter(i => i >= picked.value.length)
 )
 const canContinue = computed(() => picked.value.length === required.value)
 const pickStatus = computed(() => {
@@ -155,22 +163,22 @@ const pickStatus = computed(() => {
     : `${count} / ${required.value} pose dipilih · Pilih ${required.value - count} pose lagi`
 })
 
-function isPicked(src) {
-  return picked.value.includes(src)
+function isPicked(id) {
+  return picked.value.includes(id)
 }
 
-function orderOf(src) {
-  return picked.value.indexOf(src) + 1
+function orderOf(id) {
+  return picked.value.indexOf(id) + 1
 }
 
-function togglePick(src) {
-  if (isPicked(src)) {
-    picked.value = picked.value.filter(item => item !== src)
+function togglePick(id) {
+  if (isPicked(id)) {
+    picked.value = picked.value.filter(item => item !== id)
     return
   }
   const next = [...picked.value]
   if (next.length >= required.value) next.shift()
-  next.push(src)
+  next.push(id)
   picked.value = next
 }
 </script>
