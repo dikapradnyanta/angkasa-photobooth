@@ -1,8 +1,18 @@
 /**
  * Template teks untuk editor kiosk (Booth 09).
  * Gaya & nama mengikuti desain: Marker Kilau, Blok Cutout, 3D Pop, Komik Retro, Stiker Pil, Tag Tanggal.
- * Warna diambil dari palet tema (sama dengan tailwind.config.js), bukan hex baru.
+ * Warna memakai palet tema (tailwind.config.js); khusus coretan Marker Kilau ikut warna desain.
  */
+// Coretan spidol "Marker Kilau" mengikuti desain (lime). Warna ini bagian dari
+// konten teks, bukan token UI; palet tema tidak punya lime.
+const KIOSK_MARKER_HIGHLIGHT = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 44" preserveAspectRatio="none">'
+  + '<path d="M8 14c28-5 92-6 124-2 3 8 1 18-3 22-35 4-94 5-120 1-4-6-4-15-1-21z" fill="#D9F99D"/>'
+  + '<path d="M12 37c34-3 82-2 114 0" stroke="#15102F" stroke-width="1.8" stroke-linecap="round" fill="none"/>'
+  + '<path d="M126 3l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#15102F"/>'
+  + '</svg>'
+)}")`
+
 export const KIOSK_TEXT_PRESETS = [
   {
     id: 'marker',
@@ -13,10 +23,10 @@ export const KIOSK_TEXT_PRESETS = [
       fontFamily: "'Plus Jakarta Sans', sans-serif",
       fontWeight: '800',
       letterSpacing: '-0.02em',
-      // Highlight spidol di belakang teks (warna secondary-fixed dari palet tema).
-      background: 'linear-gradient(180deg, transparent 48%, #e3dfff 48%, #e3dfff 92%, transparent 92%)',
-      padding: '2px 6px',
-      borderRadius: '6px'
+      backgroundImage: KIOSK_MARKER_HIGHLIGHT,
+      backgroundSize: '100% 100%',
+      backgroundRepeat: 'no-repeat',
+      padding: '6px 16px'
     }
   },
   {

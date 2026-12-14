@@ -148,6 +148,13 @@
         class="absolute z-[70] pointer-events-none"
         :style="decorStyle(selectedOverlay)"
       >
+        <span
+          v-if="selectedOverlay.type === 'text'"
+          aria-hidden="true"
+          class="invisible block whitespace-nowrap"
+          :style="selectedOverlay.style"
+        >{{ selectedOverlay.content }}</span>
+
         <div
           class="absolute inset-0 border-2 border-dashed border-secondary bg-surface-container-lowest/10 pointer-events-auto touch-none cursor-grab active:cursor-grabbing"
           @pointerdown.stop="beginTransform('move', selectedOverlay, $event)"
@@ -583,8 +590,7 @@ function decorStyle(el) {
     ...base,
     fontSize: fontSize + 'px',
     // max-content menyertakan padding dari preset sehingga overlay resize mengikuti teks sebenarnya.
-    width: 'max-content',
-    ...el.style
+    width: 'max-content'
   }
 }
 
