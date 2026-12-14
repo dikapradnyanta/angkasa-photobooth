@@ -21,7 +21,11 @@
       </div>
 
       <div class="flex-1 w-full flex items-center justify-center py-sm">
-        <div ref="canvasHost" class="kiosk-strip-preview">
+        <div
+          ref="canvasHost"
+          class="kiosk-strip-preview"
+          :class="dragOverCanvas ? 'kiosk-strip-preview--over' : ''"
+        >
           <Print4RCanvas
             :photos="photos"
             :frame-color="frameColor"
@@ -30,7 +34,7 @@
             :strip-text="stripText"
             :layout="layout"
             :frame-geometry="frameGeometry"
-            :display-width="340"
+            :display-width="390"
             :show-crop-guide="showCutLine"
             :is-interactive="true"
             :is-place-mode="placeMode"
@@ -81,24 +85,19 @@
             </button>
           </div>
 
-          <p class="text-xs text-on-surface-variant flex items-center gap-xs">
-            <span class="material-symbols-outlined text-[16px] text-secondary">touch_app</span>
-            Seret ke kanvas · cubit untuk skala · geser ke pojok untuk hapus
-          </p>
-
           <div class="grid grid-cols-4 gap-sm">
             <button
               v-for="sticker in currentStickerCategory?.stickers || []"
               :key="sticker.id"
               type="button"
               @pointerdown="startStickerDrag(sticker, $event)"
-              @pointermove="moveStickerDrag"
+              @pointermove="moveStickerDrag($event)"
               @pointerup="finishStickerDrag($event)"
               @pointercancel="cancelStickerDrag"
               class="kiosk-sticker-tile"
               :title="sticker.name"
             >
-              <img :src="sticker.src" :alt="sticker.name" class="h-full w-full object-contain" />
+              <img :src="sticker.src" :alt="sticker.name" class="w-11 h-11 object-contain pointer-events-none" />
             </button>
           </div>
         </div>
@@ -143,7 +142,7 @@
                 :class="selectedTextPresetId === preset.id ? 'kiosk-text-template--on' : 'kiosk-text-template--off'"
               >
                 <span :style="preset.style">{{ preset.previewText }}</span>
-                <span class="text-xs text-on-surface-variant">{{ preset.name }}</span>
+                <span class="text-[10px] text-on-surface-variant">{{ preset.name }}</span>
               </button>
             </div>
           </div>
@@ -241,7 +240,7 @@
         <button
           type="button"
           @click="emit('back')"
-          class="kiosk-btn kiosk-btn--quiet kiosk-btn--lg"
+          class="kiosk-btn kiosk-btn--quiet min-h-12 px-lg"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
           <span>Kembali</span>
@@ -249,7 +248,7 @@
         <button
           type="button"
           @click="emit('pay')"
-          class="kiosk-btn kiosk-btn--primary-flat kiosk-btn--lg flex-1"
+          class="kiosk-btn kiosk-btn--primary-flat min-h-12 px-lg flex-1"
         >
           <span>Selesai</span>
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
@@ -260,7 +259,7 @@
     <!-- Ghost stiker yang sedang diseret dari panel -->
     <div
       v-if="stickerDrag?.moved"
-      class="kiosk-drag-ghost w-14 h-14"
+      class="kiosk-drag-ghost"
       :style="{ left: stickerDrag.x + 'px', top: stickerDrag.y + 'px', transform: 'translate(-50%, -50%)' }"
     >
       <img :src="stickerDrag.sticker.src" alt="" class="h-full w-full object-contain" />
@@ -327,6 +326,18 @@ const emit = defineEmits([
 // Stiker: seret ke kanvas (dengan ghost) atau ketuk untuk menempel di tengah.
 const canvasHost = ref(null)
 const stickerDrag = ref(null)
+const dragOverCanvas = ref(false)
+
+function stickerDragPoint(event) {
+  const canvas = canvasHost.value?.querySelector('[data-print-canvas]')
+  const rect = canvas?.getBoundingClientRect()
+  if (!rect) return null
+  return {
+    rect,
+    x: Math.max(8, Math.min(92, ((event.clientX - rect.left) / rect.width) * 100)),
+    y: Math.max(6, Math.min(94, ((event.clientY - rect.top) / rect.height) * 100))
+  }
+}
 
 function startStickerDrag(sticker, event) {
   if (event.button > 0) return
@@ -347,17 +358,21 @@ function moveStickerDrag(event) {
   if (!drag) return
   drag.x = event.clientX
   drag.y = event.clientY
-  if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 8) drag.moved = true
+  if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 6) drag.moved = true
+  const point = stickerDragPoint(event)
+  dragOverCanvas.value = Boolean(point && drag.moved)
 }
 
 function cancelStickerDrag() {
   stickerDrag.value = null
+  dragOverCanvas.value = false
 }
 
 function finishStickerDrag(event) {
   const drag = stickerDrag.value
   if (!drag) return
   stickerDrag.value = null
+  dragOverCanvas.value = false
   if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
     event.currentTarget.releasePointerCapture(event.pointerId)
   }
@@ -365,11 +380,8 @@ function finishStickerDrag(event) {
     emit('select-sticker', drag.sticker)
     return
   }
-  const canvas = canvasHost.value?.querySelector('[data-print-canvas]')
-  const rect = canvas?.getBoundingClientRect()
-  if (!rect) return
-  const x = Math.max(8, Math.min(92, ((event.clientX - rect.left) / rect.width) * 100))
-  const y = Math.max(6, Math.min(94, ((event.clientY - rect.top) / rect.height) * 100))
-  emit('place-sticker', { sticker: drag.sticker, x, y })
+  const point = event ? stickerDragPoint(event) : null
+  if (!point) return
+  emit('place-sticker', { sticker: drag.sticker, x: point.x, y: point.y })
 }
 </script>

@@ -65,16 +65,30 @@
 
   /* Pratinjau strip 4R di kanvas */
   .kiosk-strip-preview {
-    @apply w-full max-w-[390px] rounded-md bg-on-surface border border-rule shadow-[0_14px_36px_rgba(21,16,47,0.16)] overflow-hidden;
+    @apply w-full max-w-[390px] rounded-md bg-on-surface border border-rule shadow-[0_14px_36px_rgba(21,16,47,0.16)] overflow-hidden transition-colors;
+  }
+
+  .kiosk-strip-preview--over {
+    @apply border-secondary;
+  }
+
+  /* Print4RCanvas di dalam kanvas editor: border & bayangan pindah ke pembungkus drop zone */
+  .kiosk-strip-preview > div {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .kiosk-strip-preview [data-print-canvas] {
+    @apply rounded-none border-0 shadow-none;
   }
 
   /* Bayangan elemen yang sedang diseret */
   .kiosk-drag-ghost {
-    @apply pointer-events-none fixed z-[9999] flex min-w-12 items-center justify-center rounded-md border border-secondary bg-surface-container-lowest/80 px-2 py-1 shadow-soft-md;
+    @apply pointer-events-none fixed z-[9999] w-14 h-14 flex items-center justify-center drop-shadow-md;
   }
 
   .kiosk-editor-panel {
-    @apply bg-surface-container-lowest border border-rule rounded-lg p-lg shadow-soft-md flex flex-col justify-between gap-lg;
+    @apply bg-surface-container-lowest border border-rule rounded-lg p-lg shadow-[0_8px_30px_rgba(21,16,47,0.06)] flex flex-col justify-between gap-lg;
   }
 
   .kiosk-editor-actions {

@@ -381,11 +381,8 @@ const exclusiveStickers = computed(() => {
   }))
 })
 const stickerCategories = computed(() => {
-  const categories = STICKER_CATEGORIES.map(category => ({
-    ...category,
-    name: KIOSK_STICKER_LABELS[category.id] || category.name
-  }))
-  // Eksklusif selalu di kanan, mengikuti urutan kategori pada desain.
+  const categories = []
+  // Eksklusif selalu di kiri dan jadi pilihan awal mengikuti desain.
   if (exclusiveStickers.value.length > 0) {
     categories.push({
       id: 'exclusive',
@@ -394,15 +391,21 @@ const stickerCategories = computed(() => {
       stickers: exclusiveStickers.value,
     })
   }
+  for (const category of STICKER_CATEGORIES) {
+    categories.push({
+      ...category,
+      name: KIOSK_STICKER_LABELS[category.id] || category.name
+    })
+  }
   return categories
 })
 const textPresets = KIOSK_TEXT_PRESETS
-const activeStickerCatId = ref('expressions')
+const activeStickerCatId = ref('exclusive')
 
-watch(exclusiveStickers, () => {
-  if (activeStickerCatId.value === 'exclusive' && exclusiveStickers.value.length === 0) {
-    activeStickerCatId.value = 'expressions'
-  }
+watch(exclusiveStickers, (list, previous = []) => {
+  // Preset dengan stiker eksklusif langsung menampilkan kategori Eksklusif saat termuat.
+  if (list.length > 0 && previous.length === 0) activeStickerCatId.value = 'exclusive'
+  if (list.length === 0 && activeStickerCatId.value === 'exclusive') activeStickerCatId.value = 'expressions'
 }, { immediate: true })
 const selectedDecorId = ref('')
 const showCutLine = ref(true)

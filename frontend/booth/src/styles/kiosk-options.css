@@ -32,11 +32,11 @@
 
   /* Template stiker & teks */
   .kiosk-sticker-tile {
-    @apply aspect-square rounded-md bg-surface-container-low p-2 transition-transform hover:scale-105;
+    @apply aspect-square rounded-md bg-paper-2 border border-rule p-sm flex items-center justify-center transition-transform hover:bg-secondary-fixed/50 active:scale-95 cursor-grab;
   }
 
   .kiosk-text-template {
-    @apply flex touch-none flex-col items-center gap-2xs min-h-16 p-sm rounded-md bg-paper-2 transition-colors;
+    @apply flex touch-none flex-col items-center justify-center gap-2xs min-h-16 p-sm rounded-md bg-paper-2 transition-colors hover:bg-secondary-fixed/30;
   }
 
   .kiosk-text-template--on {
@@ -44,7 +44,7 @@
   }
 
   .kiosk-text-template--off {
-    @apply border border-rule hover:border-secondary/50;
+    @apply border border-rule;
   }
 
   /* Pratinjau kecil filter/frame */
