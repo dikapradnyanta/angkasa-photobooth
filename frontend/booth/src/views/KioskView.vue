@@ -6,6 +6,7 @@
       :booth-label="boothLabel"
       :is-online="Boolean(kioskStatus?.isOnline)"
       :dashboard-url="dashboardUrl"
+      :remaining-seconds="sessionCountdown.remaining.value"
     />
 
     <div
@@ -200,6 +201,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { presets, kioskStatus, fetchPresets, fetchBoothStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
+import { useSessionCountdown } from '@/composables/useSessionCountdown'
 import { boothApi } from '@/api/boothApi'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
@@ -298,6 +300,7 @@ const dashboardOrigin = computed(() => {
 const dashboardUrl = computed(() => `${dashboardOrigin.value}/`)
 const mobileEditorQR = ref('')
 const selectedPreset = ref(null)
+const sessionCountdown = useSessionCountdown()
 const selectedFrameId = ref('')
 const selectedShutterDuration = ref(3)
 const shutterDurationOptions = [
@@ -1060,6 +1063,32 @@ async function loadKioskData() {
 watch(mobileEditorUrl, async (url) => {
   mobileEditorQR.value = await qrDataUrl(url)
 }, { immediate: true })
+
+// Hitung mundur sesi berjalan sejak pengguna masuk tahap pilih paket,
+// dan kembali ke layar siaga saat waktu habis.
+watch(stage, (current) => {
+  if (current === 'idle') {
+    sessionCountdown.reset()
+    return
+  }
+  if (!sessionCountdown.isRunning.value) {
+    sessionCountdown.start(kioskStatus.value?.screenTimeout || 0)
+  }
+})
+
+// Pengaturan timeout baru diketahui setelah status booth dimuat; mulai hitung
+// mundur saat itu juga kalau sesi sedang berjalan.
+watch(() => kioskStatus.value?.screenTimeout, (timeout) => {
+  if (!timeout || sessionCountdown.isRunning.value || stage.value === 'idle') return
+  sessionCountdown.start(timeout)
+})
+
+watch(sessionCountdown.remaining, (value) => {
+  if (value === 0 && stage.value !== 'idle') {
+    resetSession()
+    showToast('Waktu sesi habis. Kembali ke layar awal.', 'info')
+  }
+})
 
 watch([() => paymentData.value?.qr_url, paymentQrPayload], async ([url, payload]) => {
   paymentQrUrl.value = url || (payload ? await qrDataUrl(payload) : '')

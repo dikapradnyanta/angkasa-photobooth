@@ -12,6 +12,14 @@
 
     <div class="flex flex-wrap items-center gap-xs">
       <span
+        v-if="remainingSeconds > 0"
+        class="text-xl text-on-surface-variant tabular-nums font-medium"
+        :aria-label="`Sisa waktu ${remainingSeconds} detik`"
+      >
+        {{ remainingSeconds }}
+      </span>
+
+      <span
         v-if="idle"
         class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface border border-rule text-xs text-on-surface-variant"
       >
@@ -38,7 +46,7 @@
 
       <a
         :href="dashboardUrl"
-        class="inline-flex items-center justify-center min-h-[36px] px-md py-xs rounded-full bg-surface-container-low border border-rule text-on-surface hover:bg-paper-2 text-xs"
+        class="inline-flex items-center justify-center min-h-10 px-md py-xs rounded-full bg-surface-container-low border border-rule text-on-surface hover:bg-paper-2 text-xs"
       >
         {{ idle ? 'Keluar Kiosk' : 'Keluar' }}
       </a>
@@ -53,6 +61,8 @@ defineProps({
   idle: { type: Boolean, default: false },
   boothLabel: { type: String, default: '' },
   isOnline: { type: Boolean, default: false },
-  dashboardUrl: { type: String, default: '/' }
+  dashboardUrl: { type: String, default: '/' },
+  // Sisa waktu sesi (detik). 0 = sembunyikan.
+  remainingSeconds: { type: Number, default: 0 }
 })
 </script>

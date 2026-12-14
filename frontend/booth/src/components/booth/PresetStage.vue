@@ -179,7 +179,7 @@
                 ? 'border-2 border-secondary shadow-[0_6px_20px_rgba(21,16,47,0.08)]'
                 : 'border border-rule hover:border-secondary/50'"
             >
-              <div class="relative w-full h-44 rounded-sm bg-surface-container-low overflow-hidden flex items-center justify-center">
+              <div class="relative w-full h-44 rounded-sm bg-surface-container-low overflow-hidden flex items-center justify-center p-xs">
                 <img v-if="option.url" :src="option.url" :alt="option.name" class="w-full h-full object-contain" />
                 <span v-else class="material-symbols-outlined text-[26px] text-on-surface-variant">filter_frames</span>
                 <span
