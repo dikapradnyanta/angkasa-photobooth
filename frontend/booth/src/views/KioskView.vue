@@ -38,7 +38,6 @@
         :capture-mode-options="captureModeOptions"
         :frame-options="frameOptions"
         :tabs="configTabs"
-        :summary="configSummary"
         @select="selectPreset"
         @start="startCameraStage"
         @reload="loadKioskData"
@@ -304,8 +303,8 @@ const shutterDurationOptions = [
 ]
 const captureMode = ref('review')
 const captureModeOptions = [
-  { label: 'Review Tiap Pose', value: 'review', hint: 'Bisa foto ulang tiap pose' },
-  { label: 'Otomatis', value: 'auto', hint: 'Lanjut otomatis tanpa jeda' }
+  { label: 'Review Tiap Pose', value: 'review' },
+  { label: 'Otomatis', value: 'auto' }
 ]
 const configTab = ref('frame')
 const configTabs = computed(() => [
@@ -331,11 +330,6 @@ const configTabs = computed(() => [
     active: configTab.value === 'frame'
   }
 ])
-const configSummary = computed(() => {
-  const timer = shutterDurationOptions.find(item => item.value === selectedShutterDuration.value)?.label || '-'
-  const mode = captureModeOptions.find(item => item.value === captureMode.value)?.label || '-'
-  return [selectedPreset.value?.name, timer, mode, activeFrameName.value].filter(Boolean).join(' · ')
-})
 const currentPose = ref(1)
 const countdown = ref(0)
 const isFlashing = ref(false)

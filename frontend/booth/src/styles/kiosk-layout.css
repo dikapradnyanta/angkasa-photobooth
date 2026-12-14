@@ -104,11 +104,11 @@
   }
 
   .kiosk-config-tab--on {
-    @apply bg-surface-container-lowest border border-secondary/40 shadow-soft-sm;
+    @apply bg-surface-container-lowest border-2 border-secondary shadow-sm;
   }
 
   .kiosk-config-tab--off {
-    @apply text-on-surface-variant hover:bg-surface-container-lowest/70;
+    @apply bg-surface-container-lowest/60 border border-rule/80 text-on-surface/80 hover:border-secondary/50 hover:bg-surface-container-lowest;
   }
 
   .kiosk-summary-bar {
