@@ -326,8 +326,10 @@ export function usePrint4RCanvas(props, emit) {
       ...base,
       fontSize: fontSize + 'px',
       // max-content menyertakan padding dari preset sehingga overlay resize mengikuti teks sebenarnya.
-      width: 'max-content',
-      ...el.style
+      width: 'max-content'
+      // Gaya visual (background, padding, border) hanya di span di dalam templates:
+      // kalau ikut di container, kotak background ikut terduplikasi dan overlay
+      // terpilih menutupi teksnya sendiri.
     }
   }
 
