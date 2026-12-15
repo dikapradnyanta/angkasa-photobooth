@@ -292,13 +292,11 @@ export function useKioskCamera({
           const recovered = await startWebcam({ silent: true })
           const recoveredReady = recovered ? await waitForVideoReady(2000) : false
           captureFailures = 0
-          lastCaptureFailureToastAt = null
           if (!recoveredReady) {
-            const now = Date.now()
-            if (lastCaptureFailureToastAt == null || now - lastCaptureFailureToastAt >= CAPTURE_FAILURE_TOAST_COOLDOWN_MS) {
-              lastCaptureFailureToastAt = now
-              showToast('Kamera tidak merespons. Matikan/nyalakan webcam.', 'error', 2200)
-            }
+            // Timestamp toast tidak di-reset di sini: cooldown harus monotonik supaya
+            // satu siklus kegagalan tidak memunculkan toast berulang.
+            lastCaptureFailureToastAt = Date.now()
+            showToast('Kamera tidak merespons. Matikan/nyalakan webcam.', 'error', 2200)
           }
           restartCountdownIfCameraStage()
           return

@@ -9,15 +9,16 @@ const METHOD = import.meta.env.VITE_PAYMENT_METHOD || 'QRIS'
 export function normalizeCharge(data = {}) {
   const qrUrl = data.qr_url || data.qr_url_v2 || ''
   const isPaid = data.is_paid === true || data.status === 'PAID'
+  const amountIdr = Number(data.amount_idr ?? 0)
   return {
     provider: data.provider || PROVIDER,
     method: data.method || METHOD,
     qrUrl,
-    qrPayload: data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr),
+    qrPayload: data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, amountIdr),
     isSimulated: !data.qr_url && !data.qr_url_v2,
     orderId: data.order_id || '',
     invoiceRef: data.invoice_ref || '',
-    amountIdr: Number(data.amount_idr ?? 0),
+    amountIdr,
     expiredAt: data.expired_at || '',
     isPaid,
     statusLabel: isPaid ? 'Lunas' : 'Menunggu'
