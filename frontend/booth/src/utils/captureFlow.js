@@ -7,6 +7,11 @@ export function resolveCaptureSource({ isWebcamActive, isDemoMode }) {
   return null
 }
 
+// Webcam terbuka tapi tidak mengirim frame (kamera dummy/virtual): jepret via Mode Demo.
+export function shouldFallbackToDemo({ source, ready }) {
+  return source === 'webcam' && !ready
+}
+
 export function canTriggerCapture({
   captureBusy,
   isReviewingPose

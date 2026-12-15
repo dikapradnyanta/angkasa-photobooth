@@ -1,5 +1,5 @@
 ﻿import { describe, it, expect } from 'vitest'
-import { canTriggerCapture, planCaptureFailure, resolveCaptureSource } from '../utils/captureFlow.js'
+import { canTriggerCapture, planCaptureFailure, resolveCaptureSource, shouldFallbackToDemo } from '../utils/captureFlow.js'
 
 describe('captureFlow', () => {
   it('tidak memicu capture saat busy atau sedang review', () => {
@@ -78,5 +78,11 @@ describe('captureFlow', () => {
     expect(resolveCaptureSource({ isWebcamActive: false, isDemoMode: true })).toBe('demo')
     expect(resolveCaptureSource({ isWebcamActive: false, isDemoMode: false })).toBe(null)
     expect(resolveCaptureSource({ isWebcamActive: true, isDemoMode: true })).toBe('webcam')
+  })
+
+  it('fallback ke Mode Demo hanya saat webcam tidak mengirim frame', () => {
+    expect(shouldFallbackToDemo({ source: 'webcam', ready: false })).toBe(true)
+    expect(shouldFallbackToDemo({ source: 'webcam', ready: true })).toBe(false)
+    expect(shouldFallbackToDemo({ source: 'demo', ready: false })).toBe(false)
   })
 })

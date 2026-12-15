@@ -5,7 +5,8 @@ import {
   CAPTURE_FAILURE_TOAST_COOLDOWN_MS,
   canTriggerCapture,
   planCaptureFailure,
-  resolveCaptureSource
+  resolveCaptureSource,
+  shouldFallbackToDemo
 } from '@/utils/captureFlow'
 
 // Jeda sebelum hitung mundur otomatis hidup lagi setelah pengguna menekan Batal.
@@ -334,7 +335,7 @@ export function useKioskCamera({
       // Kamera bisa belum siap saat pengguna menjepret dengan cepat: tunggu frame
       // pertama supaya hasil tidak kosong dan mode otomatis tetap jalan.
       const ready = source === 'webcam' ? await waitForVideoReady(1000) : true
-      if (!ready && source === 'webcam') {
+      if (shouldFallbackToDemo({ source, ready })) {
         // Device terbuka tapi tidak mengirim frame sama sekali (kamera virtual/dummy):
         // jepret via Mode Demo sekarang, jangan tunggu 3× gagal.
         enableDemoMode({ notify: false })
