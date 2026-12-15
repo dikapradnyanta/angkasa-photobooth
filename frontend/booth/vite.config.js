@@ -2,11 +2,17 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
 import fs from 'fs'
+import { pathToFileURL } from 'node:url'
 
 // Mock API booth (dev only). Berkas vite.mockApi.js di-gitignore, jadi plugin
 // hanya aktif di mesin yang memang menyediakannya — repo tetap bersih.
+// Import lewat URL absolut (bukan path literal) supaya esbuild tidak ikut
+// me-resolve berkas yang tidak ada di repo/CI — kalau literal, config gagal
+// di-load: "Could not resolve ./vite.mockApi.js".
 const mockApiFile = path.resolve(__dirname, 'vite.mockApi.js')
-const mockApiPlugin = fs.existsSync(mockApiFile) ? (await import('./vite.mockApi.js')).mockApiPlugin : null
+const mockApiPlugin = fs.existsSync(mockApiFile)
+  ? (await import(/* @vite-ignore */ pathToFileURL(mockApiFile).href)).mockApiPlugin
+  : null
 
 // In-memory session store so Kiosk and Mobile on the same LAN can exchange real photos
 const sessionStore = new Map()
