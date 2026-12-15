@@ -152,6 +152,11 @@ export function useKioskCamera({
     stage.value = 'camera'
 
     await startWebcam()
+    if (!isWebcamActive.value) {
+      // Tidak ada webcam / izin ditolak: jangan kunci alur, pakai Mode Demo.
+      enableDemoMode({ notify: false })
+      showToast('Kamera tidak tersedia — memakai Mode Demo (foto contoh).', 'warning', 3000)
+    }
     const source = resolveCaptureSource({ isWebcamActive: isWebcamActive.value, isDemoMode: isDemoMode.value })
     if (!source) {
       showToast('Kamera belum tersedia. Buka webcam atau pilih Mode Demo untuk lanjut.', 'warning')
@@ -329,6 +334,26 @@ export function useKioskCamera({
       // Kamera bisa belum siap saat pengguna menjepret dengan cepat: tunggu frame
       // pertama supaya hasil tidak kosong dan mode otomatis tetap jalan.
       const ready = source === 'webcam' ? await waitForVideoReady(1000) : true
+      if (!ready && source === 'webcam') {
+        // Device terbuka tapi tidak mengirim frame sama sekali (kamera virtual/dummy):
+        // jepret via Mode Demo sekarang, jangan tunggu 3× gagal.
+        enableDemoMode({ notify: false })
+        showToast('Kamera tidak mengirim gambar — memakai Mode Demo.', 'warning', 2500)
+        const demoPhoto = captureFrame()
+        if (demoPhoto) {
+          captureFailures = 0
+          isFlashing.value = true
+          await new Promise(resolve => setTimeout(resolve, 200))
+          isFlashing.value = false
+          currentCapturedPosePhoto.value = demoPhoto
+          isReviewingPose.value = true
+          if (captureMode.value === 'auto') {
+            clearAutoConfirm()
+            autoConfirmTimer = setTimeout(() => confirmCurrentPose(), 1200)
+          }
+          return
+        }
+      }
       const photo = ready ? captureFrame() : null
       if (!photo) {
         const failure = planCaptureFailure({
