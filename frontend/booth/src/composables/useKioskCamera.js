@@ -521,6 +521,8 @@ export function useKioskCamera({
     clearPoseCountdownTimer()
     countdown.value = 0
     capturedPhotos.value = []
+    // Pilihan lama dibuang supaya preview strip mengikuti foto yang sedang diambil.
+    selectedPhotos.value = []
     currentPose.value = 1
     currentCapturedPosePhoto.value = null
     isReviewingPose.value = false

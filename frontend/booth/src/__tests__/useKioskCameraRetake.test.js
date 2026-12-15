@@ -26,14 +26,16 @@ function setupKiosk() {
 }
 
 describe('alur foto ulang kiosk', () => {
-  it('foto ulang tidak membuang sesi sebelumnya', async () => {
-    const { camera, firstSessionPhotos, capturedPhotos } = setupKiosk()
+  it('foto ulang tidak membuang sesi sebelumnya, tapi pilihan lama dibuang', async () => {
+    const { camera, firstSessionPhotos, capturedPhotos, selectedPhotos } = setupKiosk()
 
     camera.retakePhotos()
     await Promise.resolve()
 
     expect(firstSessionPhotos.value).toEqual(['a', 'b', 'c', 'd'])
     expect(capturedPhotos.value).toEqual([])
+    // Preview strip harus mengikuti foto yang sedang diambil, bukan sesi lama.
+    expect(selectedPhotos.value).toEqual([])
   })
 
   it('foto sesi baru masuk ke sesi foto ulang, jadi total 8 foto', async () => {
