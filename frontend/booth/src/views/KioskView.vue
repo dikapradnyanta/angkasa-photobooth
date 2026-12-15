@@ -79,7 +79,6 @@
       <PhotosReadyStage
         v-else-if="stage === 'photos-ready'"
         :first-photos="firstSessionPhotos"
-        :retake-photos="retakeSessionPhotos"
         :frame-color="frameBg"
         :filter-css="decorFilterCss"
         :decor-elements="decorElements"
@@ -246,7 +245,6 @@ const sessionCountdown = useSessionCountdown()
 // Sesi foto pertama & sesi foto ulang (dipakai di layar hasil foto, Booth 07).
 const capturedPhotos = ref([])
 const firstSessionPhotos = ref([])
-const retakeSessionPhotos = ref([])
 const selectedPhotos = ref([])
 const displayPhotos = computed(() => {
   if (selectedPhotos.value.length) return selectedPhotos.value
@@ -284,7 +282,7 @@ const {
   resetPoseState, disposeCamera
 } = useKioskCamera({
   stage, selectedPreset, frameGeometry, captureMode, selectedShutterDuration,
-  shutterDurationOptions, capturedPhotos, firstSessionPhotos, retakeSessionPhotos, selectedPhotos
+  shutterDurationOptions, capturedPhotos, firstSessionPhotos, selectedPhotos
 })
 
 const {

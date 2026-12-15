@@ -22,7 +22,6 @@ export function useKioskCamera({
   shutterDurationOptions,
   capturedPhotos,
   firstSessionPhotos,
-  retakeSessionPhotos,
   selectedPhotos
 }) {
   const currentPose = ref(1)
@@ -502,11 +501,7 @@ export function useKioskCamera({
       // Selesai semua pose — sesi dibuat hanya setelah tombol Lanjutkan.
       stopWebcam()
       const shot = capturedPhotos.value.slice()
-      if (firstSessionPhotos.value.length) {
-        retakeSessionPhotos.value = shot
-      } else {
-        firstSessionPhotos.value = shot
-      }
+      firstSessionPhotos.value = shot
       selectedPhotos.value = []
       stage.value = 'photos-ready'
       showToast('Semua pose berhasil diambil!')
@@ -521,6 +516,9 @@ export function useKioskCamera({
     clearPoseCountdownTimer()
     countdown.value = 0
     capturedPhotos.value = []
+    // Foto ulang = sesi baru: foto sebelumnya dibuang, semua pose diambil ulang.
+    firstSessionPhotos.value = []
+    selectedPhotos.value = []
     currentPose.value = 1
     currentCapturedPosePhoto.value = null
     isReviewingPose.value = false
@@ -540,7 +538,6 @@ export function useKioskCamera({
     countdown.value = 0
     capturedPhotos.value = []
     firstSessionPhotos.value = []
-    retakeSessionPhotos.value = []
     selectedPhotos.value = []
     resetCaptureFailures()
   }

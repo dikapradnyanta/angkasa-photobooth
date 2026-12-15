@@ -9,12 +9,12 @@ function pool(first, retake) {
 }
 
 describe('pilihan foto otomatis', () => {
-  it('sesi pertama: semua foto terpilih', () => {
+  it('semua foto sesi terpilih', () => {
     const ids = autoPickedIds(pool(['a', 'b', 'c', 'd'], []), 4)
     expect(ids).toEqual(['first-0', 'first-1', 'first-2', 'first-3'])
   })
 
-  it('setelah foto ulang: foto terbaru yang terpilih, bukan sesi lama', () => {
+  it('lewat jumlah foto: yang terbaru yang terpilih', () => {
     const ids = autoPickedIds(pool(['a', 'b', 'c', 'd'], ['e', 'f', 'g', 'h']), 4)
     expect(ids).toEqual(['retake-0', 'retake-1', 'retake-2', 'retake-3'])
   })

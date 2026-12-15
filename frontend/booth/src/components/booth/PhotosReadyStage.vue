@@ -78,7 +78,6 @@ import { autoPickedIds } from '@/utils/photoSelection'
 
 const props = defineProps({
   firstPhotos: { type: Array, default: () => [] },
-  retakePhotos: { type: Array, default: () => [] },
   frameColor: { type: String, default: '#f9f9fb' },
   filterCss: { type: String, default: 'none' },
   decorElements: { type: Array, default: () => [] },
@@ -108,40 +107,23 @@ const previewLabel = computed(() => {
   return canvas === 'full_4r' ? 'Pratinjau 1 lembar 4R' : `Pratinjau ${stripCount.value} strip cetak (4R)`
 })
 
-// Kolase foto: sesi pertama + sesi foto ulang. Identitas per sesi+urutan, bukan src,
-// karena dua jepretan bisa menghasilkan data URL yang sama (kamera statis).
-const pool = computed(() => [
-  ...props.firstPhotos.map((src, index) => ({ id: `first-${index}`, src, label: `Pose ${index + 1}` })),
-  ...props.retakePhotos.map((src, index) => ({ id: `retake-${index}`, src, label: `Pose ulang ${index + 1}` }))
-])
-const groups = computed(() => {
-  const list = []
-  if (props.firstPhotos.length) {
-    list.push({ title: 'Sesi Pertama', items: pool.value.slice(0, props.firstPhotos.length) })
-  }
-  if (props.retakePhotos.length) {
-    list.push({ title: 'Sesi Foto Ulang', items: pool.value.slice(props.firstPhotos.length) })
-  }
-  return list
-})
+// Kolase foto: sesi yang baru saja diambil (foto ulang mengulang sesi dari nol).
+const pool = computed(() =>
+  props.firstPhotos.map((src, index) => ({ id: `photo-${index}`, src, label: `Pose ${index + 1}` }))
+)
+const groups = computed(() => (pool.value.length ? [{ title: 'Hasil Foto', items: pool.value }] : []))
 
 const picked = ref([])
 const initialized = ref(false)
-let lastRetakeCount = 0
 
 watch(pool, (items) => {
-  const retakeCount = props.retakePhotos.length
-  // Sesi foto ulang baru selesai: foto terbaru yang terpilih otomatis, supaya
-  // pratinjau tidak lagi menampilkan foto sesi lama.
-  const newSession = retakeCount !== lastRetakeCount
-  lastRetakeCount = retakeCount
-  if (!initialized.value || newSession) {
-    // Foto terbaru (sesi foto ulang) terpilih otomatis; sesi pertama jadi cadangan.
-    picked.value = autoPickedIds(items, required.value)
-    initialized.value = true
+  if (initialized.value) {
+    // Foto baru masuk: pilihan manual pengguna tetap dipakai.
+    picked.value = picked.value.filter(id => items.some(item => item.id === id))
     return
   }
-  picked.value = picked.value.filter(id => items.some(item => item.id === id))
+  picked.value = autoPickedIds(items, required.value)
+  initialized.value = true
 }, { immediate: true })
 
 watch(picked, (ids) => {
