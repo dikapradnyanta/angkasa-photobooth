@@ -74,7 +74,7 @@
 import { computed, ref, watch } from 'vue'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import { resolveGeometrySlots, normalizePhotoCount } from '@shared/composables/useFrameSlots'
-import { autoPickedIds } from '@/utils/photoSelection'
+import { defaultPickedIds } from '@/utils/photoSelection'
 
 const props = defineProps({
   firstPhotos: { type: Array, default: () => [] },
@@ -131,13 +131,12 @@ let lastRetakeCount = 0
 
 watch(pool, (items) => {
   const retakeCount = props.retakePhotos.length
-  // Sesi foto ulang baru selesai: foto terbaru yang terpilih otomatis, supaya
-  // pratinjau tidak lagi menampilkan foto sesi lama.
+  // Sesi foto ulang baru selesai: pilihan dikembalikan ke foto sesi pertama,
+  // foto sesi ulang tetap tersedia untuk ditukar.
   const newSession = retakeCount !== lastRetakeCount
   lastRetakeCount = retakeCount
   if (!initialized.value || newSession) {
-    // Foto terbaru (sesi foto ulang) terpilih otomatis; sesi pertama jadi cadangan.
-    picked.value = autoPickedIds(items, required.value)
+    picked.value = defaultPickedIds(items, required.value)
     initialized.value = true
     return
   }
