@@ -14,7 +14,7 @@ const KIOSK_MARKER_HIGHLIGHT = `url("data:image/svg+xml,${encodeURIComponent(
   + '<path d="M12 37c34-3 82-2 114 0" stroke="#15102F" stroke-width="1.8" stroke-linecap="round" fill="none"/>'
   + '<path d="M126 3l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#15102F"/>'
   + '</svg>'
-)})`
+)}")`
 
 export const KIOSK_TEXT_PRESETS = [
   {
