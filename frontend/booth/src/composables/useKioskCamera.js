@@ -125,9 +125,11 @@ export function useKioskCamera({
   }
 
   // Aktifkan mode demo: pakai frame placeholder, tidak butuh webcam.
-  function enableDemoMode() {
+  function enableDemoMode({ notify = true } = {}) {
     isDemoMode.value = true
-    showToast('Mode demo aktif: memakai foto contoh (tanpa kamera).', 'info', 2500)
+    // Kamera yang tidak mengirim frame tidak ada gunanya: matikan stream-nya.
+    if (isWebcamActive.value) stopWebcam()
+    if (notify) showToast('Mode demo aktif: memakai foto contoh (tanpa kamera).', 'info', 2500)
     if (stage.value === 'camera' && !isReviewingPose.value) {
       schedulePoseCountdown(800)
     }
@@ -158,7 +160,13 @@ export function useKioskCamera({
 
     // Jangan mulai hitung mundur sebelum frame pertama benar-benar tampil.
     if (source === 'webcam') {
-      await waitForVideoReady(7000)
+      const ready = await waitForVideoReady(5000)
+      if (!ready && stage.value === 'camera' && !isReviewingPose.value) {
+        // Device dibuka tapi tidak mengirim frame (kamera virtual/dummy, atau dipakai app lain):
+        // beralih ke mode demo supaya alur tetap bisa diuji, jangan macet.
+        enableDemoMode({ notify: false })
+        showToast('Kamera tidak mengirim gambar — beralih ke Mode Demo.', 'warning', 3000)
+      }
     }
     // shortcut: jangan hidupkan countdown bila sesi sudah keluar dari stage kamera.
     if (stage.value !== 'camera' || isReviewingPose.value) return
@@ -283,11 +291,15 @@ export function useKioskCamera({
 
     // Potong dengan rasio slot yang sama seperti jepretan webcam.
     const crop = photoCropRect(source.width, source.height, selectedPreset.value?.poses || 4, frameGeometry.value)
+    const cropWidth = crop.width > 0 ? crop.width : source.width
+    const cropHeight = crop.height > 0 ? crop.height : source.height
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(crop.width)
-    canvas.height = Math.round(crop.height)
-    canvas.getContext('2d').drawImage(
-      source, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height
+    canvas.width = Math.round(cropWidth)
+    canvas.height = Math.round(cropHeight)
+    const out = canvas.getContext('2d')
+    if (!out) return null
+    out.drawImage(
+      source, crop.x, crop.y, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height
     )
     return canvas.toDataURL('image/jpeg', 0.95)
   }
@@ -327,6 +339,7 @@ export function useKioskCamera({
         captureFailures = failure.captureFailures
         const video = videoElement.value
         console.warn('Kamera belum siap untuk jepret:', {
+          sumber: source,
           adaVideo: Boolean(video),
           lebar: video?.videoWidth || 0,
           readyState: video?.readyState ?? -1,
@@ -338,7 +351,10 @@ export function useKioskCamera({
         // 1-2 kegagalan pertama: cukup diam-diam restart, toast baru setelah batas.
         if (failure.shouldToast) {
           lastCaptureFailureToastAt = failure.nextToastAt
-          showToast('Kamera belum menghasilkan gambar, mencoba lagi...', 'warning', 1800)
+          showToast(
+            source === 'demo' ? 'Foto contoh gagal dibuat, mencoba lagi...' : 'Kamera belum menghasilkan gambar, mencoba lagi...',
+            'warning', 1800
+          )
         }
 
         if (failure.canRetry) {
@@ -355,7 +371,9 @@ export function useKioskCamera({
             // Timestamp toast tidak di-reset di sini: cooldown harus monotonik supaya
             // satu siklus kegagalan tidak memunculkan toast berulang.
             lastCaptureFailureToastAt = Date.now()
-            showToast('Kamera tidak merespons. Matikan/nyalakan webcam.', 'error', 2200)
+            // Kamera tetap tidak merespons → jangan biarkan pengguna terkunci di sini.
+            enableDemoMode({ notify: false })
+            showToast('Kamera tidak merespons — beralih ke Mode Demo.', 'error', 2500)
           }
           restartCountdownIfCameraStage()
           return
