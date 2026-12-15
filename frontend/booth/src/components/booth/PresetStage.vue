@@ -72,7 +72,7 @@
               <span class="material-symbols-outlined text-[16px]">{{ tab.icon }}</span>
               <span>{{ tab.label }}</span>
             </span>
-            <span class="text-sm font-semibold text-on-surface truncate">{{ tab.value }}</span>
+            <span class="text-sm font-semibold text-on-surface break-words leading-tight">{{ tab.value }}</span>
           </div>
           <span class="material-symbols-outlined text-[18px] shrink-0" :class="tab.active ? 'text-secondary' : 'text-on-surface/70'">
             {{ tab.active ? 'expand_less' : 'expand_more' }}
