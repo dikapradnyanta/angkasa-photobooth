@@ -1,0 +1,75 @@
+﻿import { describe, it, expect } from 'vitest'
+import { canTriggerCapture, planCaptureFailure } from '../utils/captureFlow.js'
+
+describe('captureFlow', () => {
+  it('tidak memicu capture saat busy atau sedang review', () => {
+    expect(canTriggerCapture({ captureBusy: false, isReviewingPose: false })).toBe(true)
+    expect(canTriggerCapture({ captureBusy: true, isReviewingPose: false })).toBe(false)
+    expect(canTriggerCapture({ captureBusy: false, isReviewingPose: true })).toBe(false)
+  })
+
+  it('kegagalan pertama (nilai produksi null): restart countdown, tanpa toast', () => {
+    const plan = planCaptureFailure({
+      captureFailures: 0,
+      isWebcamActive: true,
+      lastFailureToastAt: null,
+      now: 5000
+    })
+    expect(plan.captureFailures).toBe(1)
+    expect(plan.canRetry).toBe(true)
+    expect(plan.shouldRecoverStream).toBe(false)
+    expect(plan.shouldToast).toBe(false)
+  })
+
+  it('kegagalan ke-2 masih retry tanpa toast', () => {
+    const plan = planCaptureFailure({
+      captureFailures: 1,
+      isWebcamActive: true,
+      lastFailureToastAt: null,
+      now: 5000
+    })
+    expect(plan.captureFailures).toBe(2)
+    expect(plan.canRetry).toBe(true)
+    expect(plan.shouldRecoverStream).toBe(false)
+    expect(plan.shouldToast).toBe(false)
+  })
+
+  it('kegagalan ke-3 (batas): recover stream + toast sekali, bukan silent hang', () => {
+    const plan = planCaptureFailure({
+      captureFailures: 2,
+      isWebcamActive: true,
+      lastFailureToastAt: null,
+      now: 5000
+    })
+    expect(plan.captureFailures).toBe(3)
+    expect(plan.canRetry).toBe(false)
+    expect(plan.shouldRecoverStream).toBe(true)
+    expect(plan.shouldToast).toBe(true)
+    expect(plan.nextToastAt).toBe(5000)
+  })
+
+  it('toast di-throttle saat masih dalam cooldown', () => {
+    const plan = planCaptureFailure({
+      captureFailures: 2,
+      isWebcamActive: true,
+      lastFailureToastAt: 4000,
+      now: 7000
+    })
+    expect(plan.shouldToast).toBe(false)
+    expect(plan.shouldRecoverStream).toBe(true)
+    expect(plan.nextToastAt).toBe(4000)
+  })
+
+  it('kamera mati: tidak retry/recover stream, caller bisa tampilkan error aktivasi', () => {
+    const plan = planCaptureFailure({
+      captureFailures: 0,
+      isWebcamActive: false,
+      lastFailureToastAt: null,
+      now: 5000
+    })
+    expect(plan.captureFailures).toBe(1)
+    expect(plan.canRetry).toBe(false)
+    expect(plan.shouldRecoverStream).toBe(false)
+    expect(plan.shouldToast).toBe(false)
+  })
+})

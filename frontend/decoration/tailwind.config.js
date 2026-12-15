@@ -3,6 +3,9 @@ export default {
   content: [
     "./index.html",
     "./src/**/*.{vue,js,ts,jsx,tsx}",
+    // Komponen bersama di frontend/shared ikut discan agar utility class-nya
+    // ikut ter-emit ke CSS setiap app.
+    "../shared/src/**/*.{vue,js,ts,jsx,tsx}",
   ],
   darkMode: "class",
   theme: {

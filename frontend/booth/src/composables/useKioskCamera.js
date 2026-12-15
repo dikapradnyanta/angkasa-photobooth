@@ -1,0 +1,453 @@
+import { ref, computed } from 'vue'
+import { showToast } from '@/composables/usePhotobooth'
+import { photoCropRect, resolveGeometrySlots } from '@/composables/useFrameSlots'
+import {
+  CAPTURE_FAILURE_TOAST_COOLDOWN_MS,
+  canTriggerCapture,
+  planCaptureFailure
+} from '@/utils/captureFlow'
+
+// Jeda sebelum hitung mundur otomatis hidup lagi setelah pengguna menekan Batal.
+const CANCEL_RESTART_DELAY_MS = 3000
+
+export function useKioskCamera({
+  stage,
+  selectedPreset,
+  frameGeometry,
+  captureMode,
+  selectedShutterDuration,
+  shutterDurationOptions,
+  capturedPhotos,
+  firstSessionPhotos,
+  retakeSessionPhotos,
+  selectedPhotos
+}) {
+  const currentPose = ref(1)
+  const countdown = ref(0)
+  const isFlashing = ref(false)
+  const isReviewingPose = ref(false)
+  const currentCapturedPosePhoto = ref(null)
+
+  let poseCountdownInterval = null
+  let poseCountdownTimer = null
+  let autoConfirmTimer = null
+  let captureBusy = false
+  let captureFailures = 0
+  // null = belum pernah toast; throttle harus monotonik supaya tidak reset tiap jepretan sukses.
+  let lastCaptureFailureToastAt = null
+
+  // Real-Time Camera State
+  const videoElement = ref(null)
+  const mediaStream = ref(null)
+  const isWebcamActive = ref(false)
+  let webcamStartPromise = null
+
+  const captureObjectPosition = computed(() => {
+    const focus = resolveGeometrySlots(frameGeometry.value, 100, 150)[0]?.slot?.focal_point || { x: 0.5, y: 0.5 }
+    return `${focus.x * 100}% ${focus.y * 100}%`
+  })
+
+  function setVideoElement(el) {
+    videoElement.value = el
+    if (el && mediaStream.value) {
+      el.srcObject = mediaStream.value
+      el.play?.().catch(() => {})
+    }
+  }
+
+  function startWebcam(options = {}) {
+    // Satu getUserMedia saja: pemanggil kedua menunggu promise yang sama.
+    if (webcamStartPromise) return webcamStartPromise
+    webcamStartPromise = runStartWebcam(options).finally(() => {
+      webcamStartPromise = null
+    })
+    return webcamStartPromise
+  }
+
+  async function runStartWebcam({ silent = false } = {}) {
+    // Track lama selalu dilepas, tapi status aktif tidak dimatikan selama getUserMedia
+    // pending: overlay "kamera belum tersedia" tidak boleh berkedip saat restart/recovery.
+    stopWebcamTracks()
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            facingMode: 'user'
+          },
+          audio: false
+        })
+        mediaStream.value = stream
+        isWebcamActive.value = true
+
+        if (videoElement.value) {
+          videoElement.value.srcObject = stream
+          videoElement.value.play?.().catch(() => {})
+        }
+        if (!silent) showToast('Kamera webcam real-time aktif!')
+        return true
+      }
+    } catch (err) {
+      console.warn('Webcam permission not granted or device not available:', err)
+      isWebcamActive.value = false
+      if (!silent) showToast('Kamera tidak tersedia. Izinkan akses webcam untuk mengambil pose.', 'warning')
+    }
+    return false
+  }
+
+  function stopWebcamTracks() {
+    if (mediaStream.value) {
+      mediaStream.value.getTracks().forEach(track => track.stop())
+      mediaStream.value = null
+    }
+  }
+
+  function stopWebcam() {
+    stopWebcamTracks()
+    // Lepas srcObject supaya video tidak menampilkan frame beku setelah dimatikan.
+    if (videoElement.value) videoElement.value.srcObject = null
+    isWebcamActive.value = false
+  }
+
+  function toggleCameraSource() {
+    if (isWebcamActive.value) {
+      stopWebcam()
+      showToast('Kamera dimatikan.', 'info')
+    } else {
+      startWebcam()
+    }
+  }
+
+  async function startCameraStage() {
+    if (!selectedPreset.value) return
+    stopPoseCountdown()
+    clearAutoConfirm()
+    capturedPhotos.value = []
+    currentPose.value = 1
+    isReviewingPose.value = false
+    currentCapturedPosePhoto.value = null
+    countdown.value = 0
+    resetCaptureFailures()
+    stage.value = 'camera'
+
+    await startWebcam()
+    if (!isWebcamActive.value) {
+      showToast('Kamera belum tersedia. Buka webcam sebelum mengambil pose.', 'warning')
+      return
+    }
+
+    // Jangan mulai hitung mundur sebelum frame pertama benar-benar tampil.
+    await waitForVideoReady(7000)
+    // shortcut: jangan hidupkan countdown bila sesi sudah keluar dari stage kamera.
+    if (stage.value !== 'camera' || isReviewingPose.value) return
+    schedulePoseCountdown(800)
+  }
+
+  function stopPoseCountdown() {
+    if (poseCountdownInterval) {
+      clearInterval(poseCountdownInterval)
+      poseCountdownInterval = null
+    }
+    clearPoseCountdownTimer()
+  }
+
+  function clearPoseCountdownTimer() {
+    if (poseCountdownTimer) {
+      clearTimeout(poseCountdownTimer)
+      poseCountdownTimer = null
+    }
+  }
+
+  function schedulePoseCountdown(delayMs) {
+    clearPoseCountdownTimer()
+    poseCountdownTimer = setTimeout(() => {
+      poseCountdownTimer = null
+      if (stage.value !== 'camera' || isReviewingPose.value) return
+      startPoseCountdown()
+    }, delayMs)
+  }
+
+  // Batalkan hitung mundur jepretan, tapi mode auto tidak boleh mati senyap:
+  // hitung mundur hidup lagi setelah jeda pendek (tombol Jepret tetap tersedia).
+  function cancelPoseCountdown() {
+    stopPoseCountdown()
+    clearAutoConfirm()
+    countdown.value = 0
+    schedulePoseCountdown(CANCEL_RESTART_DELAY_MS)
+  }
+
+  function clearAutoConfirm() {
+    if (autoConfirmTimer) {
+      clearTimeout(autoConfirmTimer)
+      autoConfirmTimer = null
+    }
+  }
+
+  function startPoseCountdown() {
+    stopPoseCountdown()
+    const configured = Number(selectedShutterDuration.value)
+    countdown.value = shutterDurationOptions.some(opt => opt.value === configured) ? configured : 3
+    poseCountdownInterval = setInterval(() => {
+      countdown.value--
+      if (countdown.value <= 0) {
+        stopPoseCountdown()
+        triggerShutterFlash()
+      }
+    }, 1000)
+  }
+
+  // Restart hitung mundur hanya bila view masih di stage kamera dan tidak sedang review.
+  function restartCountdownIfCameraStage() {
+    if (stage.value === 'camera' && !isReviewingPose.value) startPoseCountdown()
+  }
+
+  function resetCaptureFailures() {
+    captureFailures = 0
+    lastCaptureFailureToastAt = null
+  }
+
+  // Tunggu frame kamera siap (videoWidth + readyState) agar jepretan cepat tidak gagal.
+  async function waitForVideoReady(timeoutMs = 3000) {
+    const deadline = Date.now() + timeoutMs
+    while (Date.now() < deadline) {
+      const video = videoElement.value
+      if (video && video.videoWidth > 0 && video.readyState >= 2) return true
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    const video = videoElement.value
+    return Boolean(video && video.videoWidth > 0 && video.readyState >= 2)
+  }
+
+  function captureFrameFromWebcam() {
+    const video = videoElement.value
+    // readyState < 2 berarti belum ada frame yang bisa digambar (hanya metadata).
+    if (isWebcamActive.value && video && video.videoWidth && video.readyState >= 2) {
+      // Potong sumber kamera memakai rasio slot 4R yang sama dengan preview besar & kanvas cetak.
+      const crop = photoCropRect(video.videoWidth, video.videoHeight, selectedPreset.value?.poses || 4, frameGeometry.value)
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(crop.width)
+      canvas.height = Math.round(crop.height)
+      const ctx = canvas.getContext('2d')
+      // Mirror horizontally to match what the user sees on screen
+      ctx.translate(canvas.width, 0)
+      ctx.scale(-1, 1)
+      ctx.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL('image/jpeg', 0.95)
+    }
+    return null
+  }
+
+  async function triggerShutterFlash() {
+    if (captureBusy || isReviewingPose.value) return
+    captureBusy = true
+    stopPoseCountdown()
+    countdown.value = 0
+
+    try {
+      if (!isWebcamActive.value) {
+        const now = Date.now()
+        if (lastCaptureFailureToastAt == null || now - lastCaptureFailureToastAt >= CAPTURE_FAILURE_TOAST_COOLDOWN_MS) {
+          lastCaptureFailureToastAt = now
+          showToast('Kamera belum aktif. Buka webcam dulu.', 'error')
+        }
+        restartCountdownIfCameraStage()
+        return
+      }
+
+      // Kamera bisa belum siap saat pengguna menjepret dengan cepat: tunggu frame
+      // pertama supaya hasil tidak kosong dan mode otomatis tetap jalan.
+      const ready = await waitForVideoReady(1000)
+      const photo = ready ? captureFrameFromWebcam() : null
+      if (!photo) {
+        const failure = planCaptureFailure({
+          captureFailures,
+          isWebcamActive: isWebcamActive.value,
+          lastFailureToastAt: lastCaptureFailureToastAt
+        })
+        captureFailures = failure.captureFailures
+        const video = videoElement.value
+        console.warn('Kamera belum siap untuk jepret:', {
+          adaVideo: Boolean(video),
+          lebar: video?.videoWidth || 0,
+          readyState: video?.readyState ?? -1,
+          webcamAktif: isWebcamActive.value,
+          adaStream: Boolean(mediaStream.value),
+          percobaan: captureFailures
+        })
+
+        // 1-2 kegagalan pertama: cukup diam-diam restart, toast baru setelah batas.
+        if (failure.shouldToast) {
+          lastCaptureFailureToastAt = failure.nextToastAt
+          showToast('Kamera belum menghasilkan gambar, mencoba lagi...', 'warning', 1800)
+        }
+
+        if (failure.canRetry) {
+          restartCountdownIfCameraStage()
+          return
+        }
+
+        if (failure.shouldRecoverStream) {
+          // shortcut: setelah N kegagalan beruntun, coba pulihkan stream sekali lalu mulai siklus hitung baru.
+          const recovered = await startWebcam({ silent: true })
+          const recoveredReady = recovered ? await waitForVideoReady(2000) : false
+          captureFailures = 0
+          lastCaptureFailureToastAt = null
+          if (!recoveredReady) {
+            const now = Date.now()
+            if (lastCaptureFailureToastAt == null || now - lastCaptureFailureToastAt >= CAPTURE_FAILURE_TOAST_COOLDOWN_MS) {
+              lastCaptureFailureToastAt = now
+              showToast('Kamera tidak merespons. Matikan/nyalakan webcam.', 'error', 2200)
+            }
+          }
+          restartCountdownIfCameraStage()
+          return
+        }
+
+        // Kamera bisa jadi nonaktif saat await (reset/dispose); jangan lanjut ke jalur sukses.
+        restartCountdownIfCameraStage()
+        return
+      }
+
+      captureFailures = 0
+      isFlashing.value = true
+      await new Promise(resolve => setTimeout(resolve, 200))
+      isFlashing.value = false
+      currentCapturedPosePhoto.value = photo
+      isReviewingPose.value = true
+      if (captureMode.value === 'auto') {
+        clearAutoConfirm()
+        autoConfirmTimer = setTimeout(() => confirmCurrentPose(), 1200)
+      }
+    } catch (err) {
+      console.warn('Gagal mengambil frame kamera:', err)
+      resetCaptureFailures()
+      showToast('Gagal mengambil foto. Coba jepret lagi.', 'error')
+      restartCountdownIfCameraStage()
+    } finally {
+      captureBusy = false
+    }
+  }
+
+  function takeManualPhoto() {
+    // Jangan bunuh countdown saat capture masih sibuk/review; biarkan state saat ini tetap valid.
+    if (!canTriggerCapture({ captureBusy, isReviewingPose: isReviewingPose.value })) return
+    stopPoseCountdown()
+    countdown.value = 0
+    triggerShutterFlash()
+  }
+
+  function retakeCurrentPose() {
+    clearAutoConfirm()
+    currentCapturedPosePhoto.value = null
+    isReviewingPose.value = false
+    resetCaptureFailures()
+    showToast(`Mengulang pose ${currentPose.value}. Bersiap!`, 'info', 1500)
+    schedulePoseCountdown(600)
+  }
+
+  async function confirmCurrentPose() {
+    if (!currentCapturedPosePhoto.value) return
+    clearAutoConfirm()
+
+    const poseIndex = currentPose.value - 1
+    capturedPhotos.value[poseIndex] = currentCapturedPosePhoto.value
+    currentCapturedPosePhoto.value = null
+    isReviewingPose.value = false
+    resetCaptureFailures()
+
+    if (currentPose.value < selectedPreset.value.poses) {
+      currentPose.value++
+      showToast(`Pose ${currentPose.value - 1} tersimpan! Bersiap pose ${currentPose.value}...`, 'success', 1500)
+      schedulePoseCountdown(1000)
+    } else {
+      // Selesai semua pose — sesi dibuat hanya setelah tombol Lanjutkan.
+      stopWebcam()
+      const shot = capturedPhotos.value.slice()
+      if (firstSessionPhotos.value.length) {
+        retakeSessionPhotos.value = shot
+      } else {
+        firstSessionPhotos.value = shot
+      }
+      selectedPhotos.value = []
+      stage.value = 'photos-ready'
+      showToast('Semua pose berhasil diambil!')
+    }
+  }
+
+  function retakePhotos() {
+    if (poseCountdownInterval) {
+      clearInterval(poseCountdownInterval)
+      poseCountdownInterval = null
+    }
+    clearPoseCountdownTimer()
+    countdown.value = 0
+    capturedPhotos.value = []
+    currentPose.value = 1
+    currentCapturedPosePhoto.value = null
+    isReviewingPose.value = false
+    resetCaptureFailures()
+    startCameraStage()
+    showToast('Mengulang sesi foto. Bersiap untuk pose 1!', 'info', 2500)
+  }
+
+  // Reset milik alur sesi (dipanggil resetSession di useKioskPayment).
+  function resetPoseState() {
+    stopPoseCountdown()
+    clearAutoConfirm()
+    stopWebcam()
+    isReviewingPose.value = false
+    currentCapturedPosePhoto.value = null
+    currentPose.value = 1
+    countdown.value = 0
+    capturedPhotos.value = []
+    firstSessionPhotos.value = []
+    retakeSessionPhotos.value = []
+    selectedPhotos.value = []
+    resetCaptureFailures()
+  }
+
+  function downloadCapturedStrip() {
+    if (capturedPhotos.value.length > 0) {
+      const link = document.createElement('a')
+      link.href = capturedPhotos.value[0]
+      link.download = `angkasa-photobooth-${Date.now()}.jpg`
+      link.click()
+      showToast('Foto digital berhasil diunduh!')
+    }
+  }
+
+  function disposeCamera() {
+    stopPoseCountdown()
+    clearAutoConfirm()
+    stopWebcam()
+  }
+
+  return {
+    // state
+    currentPose,
+    countdown,
+    isFlashing,
+    isReviewingPose,
+    currentCapturedPosePhoto,
+    videoElement,
+    mediaStream,
+    isWebcamActive,
+    captureObjectPosition,
+    // action
+    setVideoElement,
+    startWebcam,
+    stopWebcam,
+    toggleCameraSource,
+    startCameraStage,
+    schedulePoseCountdown,
+    cancelPoseCountdown,
+    takeManualPhoto,
+    retakeCurrentPose,
+    confirmCurrentPose,
+    retakePhotos,
+    resetPoseState,
+    downloadCapturedStrip,
+    disposeCamera
+  }
+}

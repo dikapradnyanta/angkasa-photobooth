@@ -485,14 +485,10 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
 import { TEXT_PRESETS } from '@/composables/textPresets'
-import { migrateDecorationElements } from '@/composables/useFrameSlots'
-import { formatRupiah, showToast } from '@/composables/usePhotobooth'
-import { qrDataUrl, simulatedQrisPayload } from '@shared/composables/qrImage'
-import clientApi from '@/api/clientApi'
+import { formatRupiah } from '@/composables/usePhotobooth'
+import { useMobileEditor } from '@/composables/useMobileEditor'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import InvalidSessionState from '@/components/InvalidSessionState.vue'
 import SessionExpiryTimer from '@/components/SessionExpiryTimer.vue'
@@ -501,588 +497,61 @@ import CopyField from '@shared/components/CopyField.vue'
 const route = useRoute()
 const router = useRouter()
 
-// 1. Session verification & Token handling
-const rawSessionQuery = computed(() => route.query.session || '')
-const exchangedToken = ref('')
-const shareToken = computed(() => exchangedToken.value || route.query.share_token || rawSessionQuery.value || route.query.token || '')
-const hasValidSession = ref(Boolean(shareToken.value || route.query.token))
-const sessionId = ref(route.query.session || 'ANGKASA-SESSION')
-const sessionPackage = computed(() => route.query.package || 'Single Wide Polaroid Frame')
-const frameGeometry = ref(null)
-const frameOptions = ref([])
-const selectedFrameId = ref('')
-const exclusiveStickers = ref([])
-const frameLayout = computed(() => {
-  const geometryLayout = frameGeometry.value?.canvas?.layout || frameGeometry.value?.layout
-  if (geometryLayout === 'full_4r' || geometryLayout === 'sheet') return 'sheet'
-  if (geometryLayout === 'strip_2x6' || geometryLayout === 'single') return 'single'
-  return route.query.frameLayout === 'sheet' ? 'sheet' : 'single'
-})
-const sessionExpiresAt = ref(null)
-
-function handleStartDemo(demoCode) {
-  sessionId.value = demoCode
-  hasValidSession.value = true
-}
-
-function handleSessionResolved(resolvedCode) {
-  sessionId.value = resolvedCode
-  hasValidSession.value = true
-}
-
-function handleSessionExpired() {
-  alert('Waktu sesi dekorasi Anda telah berakhir! Hubungi operator bilik foto.')
-}
-
-// 2. Navigation screens
-const screen = ref('welcome') // welcome, editor, preview, payment, success
-const showCropGuide = ref(true)
-
-const paymentData = ref(null)
-const paymentQrUrl = ref('')
-const paymentQrPayload = computed(() => {
-  const data = paymentData.value
-  if (!data) return ''
-  return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
-})
-const paymentQrUrls = computed(() => [
-  { name: 'generate-qr-code', label: 'Tautan QRIS', url: paymentData.value?.qr_url },
-  { name: 'generate-qr-code-v2', label: 'Tautan QRIS (v2)', url: paymentData.value?.qr_url_v2 }
-].filter((item) => item.url))
-const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_url && !paymentData.value.qr_url_v2))
-const paymentError = ref('')
-const isPaid = ref(false)
-const isLocked = ref(false)
-const isLocking = ref(false)
-const decorationSaved = ref(false)
-const paymentPollingTimer = ref(null)
-const PAYMENT_POLL_BASE_MS = 10000
-const PAYMENT_POLL_MAX_MS = 30000
-let paymentPollErrors = 0
-
-// 3. Editor Tabs
-const activeTab = ref('stiker')
-const editorTabs = [
-  { key: 'stiker', label: 'Stiker', icon: 'sentiment_very_satisfied' },
-  { key: 'teks',   label: 'Teks',   icon: 'title' },
-  { key: 'filter', label: 'Filter', icon: 'auto_fix_high' },
-]
-
-// 4. Photos (fetched from kiosk session API)
-const photos = ref([])
-
-// 5. Single Source of Truth Decoration State (Ternormalisasi % terhadap kanvas)
-const decorElements = ref([])
-const activeStickerCatId = ref('expressions')
-const allStickerCategories = computed(() => [
-  ...STICKER_CATEGORIES,
-  {
-    id: 'exclusive',
-    name: 'Stiker Eksklusif',
-    icon: 'auto_awesome',
-    stickers: exclusiveStickers.value,
-  },
-])
-const currentCategoryObj = computed(() =>
-  allStickerCategories.value.find(c => c.id === activeStickerCatId.value) || allStickerCategories.value[0]
-)
-
-const placedStickersList = computed(() =>
-  decorElements.value.filter(el => el.type === 'sticker')
-)
-
-const selectedTextToPlace = ref(null)
-const selectedElementId = ref('')
-const stickerDrag = ref(null)
-
-function clearPendingDecoration() {
-  selectedTextToPlace.value = null
-}
-
-const clampPercent = value => Math.max(5, Math.min(95, value))
-
-function canvasPoint(event) {
-  const rect = event.currentTarget.getBoundingClientRect()
-  return {
-    x: clampPercent(((event.clientX - rect.left) / rect.width) * 100),
-    y: clampPercent(((event.clientY - rect.top) / rect.height) * 100)
-  }
-}
-
-function addSticker(sticker, point) {
-  const id = 'stk_' + Date.now() + Math.random().toString(36).substr(2, 4)
-  decorElements.value.push({
-    id,
-    type: 'sticker',
-    src: sticker.src,
-    name: sticker.name,
-    ...point,
-    scale: 1,
-    rotation: 0,
-    zIndex: 50 + decorElements.value.length
-  })
-  selectedElementId.value = id
-  clearPendingDecoration()
-}
-
-function handleCanvasClick({ event }) {
-  if (!selectedTextToPlace.value) return
-
-  decorElements.value.push({
-    id: 'txt_' + Date.now(),
-    type: 'text',
-    content: selectedTextToPlace.value.content,
-    ...canvasPoint(event),
-    rotation: 0,
-    fontSize: 13,
-    style: { ...selectedTextToPlace.value.style },
-    zIndex: 50 + decorElements.value.length
-  })
-  clearPendingDecoration()
-}
-
-function handleUpdateElement({ id, patch }) {
-  const targetEl = decorElements.value.find(el => el.id === id)
-  if (targetEl) Object.assign(targetEl, patch)
-}
-
-function startStickerDrag(sticker, event) {
-  if (isLocked.value || event.button > 0) return
-  stickerDrag.value = {
-    sticker,
-    x: event.clientX,
-    y: event.clientY,
-    startX: event.clientX,
-    startY: event.clientY,
-    moved: false
-  }
-  event.currentTarget?.setPointerCapture?.(event.pointerId)
-  event.preventDefault()
-}
-
-function moveStickerDrag(event) {
-  const drag = stickerDrag.value
-  if (!drag) return
-  drag.x = event.clientX
-  drag.y = event.clientY
-  if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 8) drag.moved = true
-}
-
-function finishStickerDrag(event) {
-  const drag = stickerDrag.value
-  if (!drag) return
-  stickerDrag.value = null
-  if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
-    event.currentTarget.releasePointerCapture(event.pointerId)
-  }
-
-  let point = { x: 50, y: 50 }
-  if (drag.moved) {
-    const canvas = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-print-canvas]')
-    if (!canvas) return
-    const rect = canvas.getBoundingClientRect()
-    point = {
-      x: clampPercent(((event.clientX - rect.left) / rect.width) * 100),
-      y: clampPercent(((event.clientY - rect.top) / rect.height) * 100)
-    }
-  }
-  addSticker(drag.sticker, point)
-}
-
-function removeDecorElement(id) {
-  const idx = decorElements.value.findIndex(el => el.id === id)
-  if (idx !== -1) decorElements.value.splice(idx, 1)
-  if (selectedElementId.value === id) selectedElementId.value = ''
-}
-
-function clearAllStickers() {
-  decorElements.value = decorElements.value.filter(el => el.type !== 'sticker')
-  selectedElementId.value = ''
-}
-
-// 6. Teks & CapCut Presets
-const stripText = ref('')
-const customTextInput = ref('')
-const selectedTextPresetId = ref('bold_outline')
-
-function addCapCutText() {
-  if (!customTextInput.value.trim()) return
-  const preset = TEXT_PRESETS.find(p => p.id === selectedTextPresetId.value) || TEXT_PRESETS[0]
-
-  selectedTextToPlace.value = {
-    content: customTextInput.value.trim(),
-    style: { ...preset.style }
-  }
-  selectedElementId.value = ''
-  customTextInput.value = ''
-}
-
-// 7. Filters (frame mengikuti preset aktif dari dashboard)
-const selectedFrame = '#f9f9fb'
-
-const filters = [
-  { name: 'Normal', value: 'none' },
-  { name: 'Vivid', value: 'saturate(1.8) contrast(1.1)' },
-  { name: 'Vintage', value: 'sepia(0.5) contrast(1.1) brightness(0.95)' },
-  { name: 'B&W', value: 'grayscale(1) contrast(1.2)' },
-  { name: 'Dreamy', value: 'brightness(1.08) saturate(1.3) contrast(0.9)' },
-  { name: 'Moody', value: 'brightness(0.85) contrast(1.3) saturate(0.8)' },
-]
-const selectedFilter = ref('none')
-
-async function persistFrameChoice() {
-  if (!shareToken.value || !selectedFrameId.value) return
-  try {
-    const current = await clientApi.getDecoration(shareToken.value)
-    await clientApi.saveDecoration(shareToken.value, {
-      ...(current?.data?.decoration_data || {}),
-      frame_asset_id: selectedFrameId.value
-    })
-  } catch (e) {
-    console.warn('Could not sync frame choice:', e)
-  }
-}
-
-async function selectFrame(option) {
-  selectedFrameId.value = option.asset_id
-  frameGeometry.value = option
-  await persistFrameChoice()
-}
-
-async function saveCurrentDecoration() {
-  if (!shareToken.value) throw new Error('Sesi tidak ditemukan.')
-  await clientApi.saveDecoration(shareToken.value, {
-    decor_elements: decorElements.value,
-    strip_text: stripText.value,
-    filter: selectedFilter.value,
-    frame_asset_id: selectedFrameId.value || undefined
-  })
-  decorationSaved.value = true
-}
-
-async function sendToKiosk() {
-  if (isLocked.value) return
-  try {
-    await saveCurrentDecoration()
-  } catch (e) {
-    console.warn('Could not sync decoration:', e)
-    showToast(e?.message || 'Gagal menyimpan dekorasi. Coba lagi.', 'error')
-    return
-  }
-  screen.value = 'payment'
-}
-
-async function finishDecoration() {
-  if (isLocked.value || isLocking.value) return
-  isLocking.value = true
-  paymentError.value = ''
-  try {
-    if (!decorationSaved.value) await saveCurrentDecoration()
-    await clientApi.lockDecoration(shareToken.value)
-    isLocked.value = true
-    showToast('Dekorasi dikunci. Minta admin booth untuk membuka kembali.', 'success', 5000)
-  } catch (e) {
-    paymentError.value = e?.message || 'Gagal mengunci dekorasi. Coba lagi.'
-    showToast(paymentError.value, 'error')
-  } finally {
-    isLocking.value = false
-  }
-}
-
-function startPaymentPolling() {
-  if (paymentPollingTimer.value) {
-    clearInterval(paymentPollingTimer.value)
-  }
-  const delay = Math.min(PAYMENT_POLL_BASE_MS + paymentPollErrors * PAYMENT_POLL_BASE_MS, PAYMENT_POLL_MAX_MS)
-  paymentPollingTimer.value = setInterval(pollPaymentStatus, delay)
-}
-
-async function pollPaymentStatus() {
-  if (!shareToken.value || isPaid.value) return
-  try {
-    const response = await clientApi.paymentStatus(shareToken.value)
-    paymentPollErrors = 0
-    if (response?.data?.is_paid === true || response?.data?.status === 'PAID') {
-      isPaid.value = true
-      if (paymentPollingTimer.value) {
-        clearInterval(paymentPollingTimer.value)
-        paymentPollingTimer.value = null
-      }
-    } else if (paymentPollingTimer.value) {
-      startPaymentPolling()
-    }
-  } catch (e) {
-    console.warn('Gagal memeriksa status pembayaran:', e)
-    paymentPollErrors += 1
-    if (paymentPollingTimer.value) {
-      startPaymentPolling()
-    }
-  }
-}
-
-watch([() => paymentData.value?.qr_url, paymentQrPayload], async ([url, payload]) => {
-  paymentQrUrl.value = url || (payload ? await qrDataUrl(payload, 224) : '')
-}, { immediate: true })
-
-watch(screen, async (value) => {
-  if (paymentPollingTimer.value) {
-    clearInterval(paymentPollingTimer.value)
-    paymentPollingTimer.value = null
-  }
-  paymentPollErrors = 0
-  if (value !== 'payment') return
-
-  paymentError.value = ''
-  if (!shareToken.value) {
-    paymentError.value = 'Sesi tidak ditemukan.'
-    return
-  }
-
-  if (!paymentData.value) {
-    try {
-      const response = await clientApi.charge(shareToken.value, 'QRIS')
-      paymentData.value = response?.data || null
-    } catch (e) {
-      paymentError.value = e?.message || 'Gagal membuat tagihan QRIS.'
-      showToast(paymentError.value, 'error')
-    }
-  }
-
-  await pollPaymentStatus()
-  if (!isPaid.value) {
-    startPaymentPolling()
-  }
-})
-
-// Anti zoom & mobile gesture prevention
-let lastTouchEnd = 0
-const handleTouchStart = (e) => {
-  if (e.touches && e.touches.length > 1) e.preventDefault()
-}
-const handleTouchMove = (e) => {
-  if (e.touches && e.touches.length > 1) e.preventDefault()
-}
-const handleTouchEnd = (e) => {
-  const now = Date.now()
-  if (now - lastTouchEnd <= 300) e.preventDefault()
-  lastTouchEnd = now
-}
-const preventGesture = (e) => {
-  e.preventDefault()
-}
-
-onMounted(async () => {
-  window.addEventListener('touchstart', handleTouchStart, { passive: false })
-  window.addEventListener('touchmove', handleTouchMove, { passive: false })
-  window.addEventListener('touchend', handleTouchEnd, { passive: false })
-  window.addEventListener('gesturestart', preventGesture, { passive: false })
-  window.addEventListener('gesturechange', preventGesture, { passive: false })
-  window.addEventListener('gestureend', preventGesture, { passive: false })
-
-  if (route.query.handoff_token) {
-    try {
-      const exchange = await clientApi.handoffExchange(route.query.handoff_token)
-      const clientToken = exchange?.data?.client_token || ''
-      if (clientToken) {
-        exchangedToken.value = clientToken
-        router.replace({
-          query: { ...route.query, share_token: clientToken, handoff_token: undefined }
-        })
-      }
-    } catch (e) {
-      console.warn('Handoff exchange failed:', e)
-      showToast('QR handoff tidak valid atau kedaluwarsa. Minta operator untuk sesi baru.', 'error')
-    }
-  }
-
-  let loadedClientPhotos = false
-
-  if (shareToken.value) {
-    try {
-      const sessionRes = await clientApi.getSession(shareToken.value)
-      const data = sessionRes?.data || {}
-      const options = data.preset_snapshot?.frame_options || []
-      if (options.length) {
-        frameOptions.value = options
-        selectedFrameId.value = data.preset_snapshot?.selected_frame_id || options[0].asset_id
-        frameGeometry.value = options.find(option => option.asset_id === selectedFrameId.value) || options[0]
-      } else if (data.preset_snapshot?.frame_geometry) {
-        frameGeometry.value = data.preset_snapshot.frame_geometry
-        selectedFrameId.value = frameGeometry.value.asset_id || ''
-      }
-      exclusiveStickers.value = (data.preset_snapshot?.stickers || []).map((sticker) => ({
-        id: sticker.id,
-        name: sticker.name,
-        src: sticker.src,
-      }))
-      const clientPhotos = (data.photos || [])
-        .map((photo) => typeof photo === 'string' ? photo : (photo.url || photo.thumbnail_url || ''))
-        .filter(Boolean)
-      if (clientPhotos.length) {
-        photos.value = clientPhotos
-        loadedClientPhotos = true
-      }
-      if (data.share_link_expires_at || data.expires_at) {
-        sessionExpiresAt.value = data.share_link_expires_at || data.expires_at
-      }
-      if (data.decoration_locked) isLocked.value = true
-    } catch (e) {
-      console.warn('Could not fetch client session:', e)
-    }
-
-    try {
-      const decorRes = await clientApi.getDecoration(shareToken.value)
-      const decorationData = decorRes?.data?.decoration_data || {}
-      const frameId = decorationData.frame_asset_id
-      if (frameId && frameOptions.value.some(option => option.asset_id === frameId)) {
-        selectedFrameId.value = frameId
-        frameGeometry.value = frameOptions.value.find(option => option.asset_id === frameId)
-      }
-      const elements = decorationData.decor_elements || []
-      decorElements.value = migrateDecorationElements(elements, photos.value.length, frameGeometry.value)
-      stripText.value = decorationData.strip_text || ''
-    } catch (e) {
-      console.warn('Could not fetch decoration:', e)
-    }
-  }
-
-  if (sessionId.value && !loadedClientPhotos) {
-    try {
-      const res = await fetch(`/api/session/${sessionId.value}`)
-      if (res.ok) {
-        const data = await res.json()
-        if (data.photos && data.photos.length > 0) {
-          photos.value = data.photos
-        }
-        if (data.expires_at) {
-          sessionExpiresAt.value = data.expires_at
-        }
-      }
-    } catch (e) {
-      console.warn('Could not fetch session photos from API:', e)
-    }
-  }
-})
-
-onUnmounted(() => {
-  if (paymentPollingTimer.value) clearInterval(paymentPollingTimer.value)
-  window.removeEventListener('touchstart', handleTouchStart)
-  window.removeEventListener('touchmove', handleTouchMove)
-  window.removeEventListener('touchend', handleTouchEnd)
-  window.removeEventListener('gesturestart', preventGesture)
-  window.removeEventListener('gesturechange', preventGesture)
-  window.removeEventListener('gestureend', preventGesture)
-})
+const {
+  hasValidSession,
+  sessionId,
+  sessionPackage,
+  frameGeometry,
+  frameOptions,
+  selectedFrameId,
+  frameLayout,
+  sessionExpiresAt,
+  handleStartDemo,
+  handleSessionResolved,
+  handleSessionExpired,
+  screen,
+  showCropGuide,
+  activeTab,
+  editorTabs,
+  photos,
+  decorElements,
+  activeStickerCatId,
+  allStickerCategories,
+  currentCategoryObj,
+  placedStickersList,
+  selectedTextToPlace,
+  selectedElementId,
+  stickerDrag,
+  clearPendingDecoration,
+  handleCanvasClick,
+  handleUpdateElement,
+  startStickerDrag,
+  moveStickerDrag,
+  finishStickerDrag,
+  removeDecorElement,
+  clearAllStickers,
+  stripText,
+  customTextInput,
+  selectedTextPresetId,
+  addCapCutText,
+  selectedFrame,
+  filters,
+  selectedFilter,
+  selectFrame,
+  sendToKiosk,
+  paymentData,
+  paymentQrUrl,
+  paymentQrPayload,
+  paymentQrUrls,
+  isSimulatedQris,
+  paymentError,
+  isPaid,
+  isLocked,
+  isLocking,
+  finishDecoration
+} = useMobileEditor(route, router)
 </script>
 
-<style scoped>
-* {
-  -webkit-tap-highlight-color: transparent;
-  box-sizing: border-box;
-  touch-action: pan-x pan-y;
-}
 
-.mobile-wrapper {
-  min-height: 100svh;
-  min-height: 100vh;
-  width: 100%;
-  background: #f9f9fb;
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-}
 
-.mobile-shell {
-  min-height: 100svh;
-  min-height: 100vh;
-  width: 100%;
-  max-width: 480px;
-  background: #f9f9fb;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  overflow-x: hidden;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  touch-action: pan-y;
-}
-
-.blob {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  filter: blur(80px);
-  z-index: 0;
-}
-.blob-1 {
-  @apply bg-secondary-container/35;
-  width: 280px; height: 280px;
-  top: -80px; left: -80px;
-}
-.blob-2 {
-  @apply bg-primary-fixed/45;
-  width: 240px; height: 240px;
-  bottom: 60px; right: -60px;
-}
-
-.screen-center {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  z-index: 1;
-}
-
-.glass-card {
-  @apply bg-white border border-black/[0.08];
-  border-radius: 20px;
-  width: 100%;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-}
-
-.btn-primary {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 13px 20px;
-  border-radius: 9999px;
-  @apply text-white bg-primary-container;
-  font-weight: 700; font-size: 13px;
-  border: none; cursor: pointer;
-  transition: all 0.15s;
-  box-shadow: 0 4px 15px rgba(42, 37, 69, 0.25);
-}
-.btn-primary:active { transform: scale(0.97); }
-.btn-primary:disabled, .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.btn-secondary {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 12px 20px;
-  border-radius: 9999px;
-  @apply text-on-surface bg-secondary-fixed border border-black/[0.06];
-  font-weight: 600; font-size: 13px;
-  cursor: pointer; transition: all 0.15s;
-}
-
-.btn-back {
-  display: flex; align-items: center; gap: 6px;
-  padding: 6px 12px;
-  border-radius: 9999px;
-  @apply text-on-surface bg-surface-container border border-black/[0.06];
-  font-size: 11px; font-weight: 600;
-  cursor: pointer;
-}
-
-.input-field {
-  @apply w-full bg-surface-container-low border border-surface-container-highest text-on-surface;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary;
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-size: 12px;
-  min-height: 44px;
-  transition: border-color 0.2s;
-}
-.input-field:focus { @apply border-secondary; }
-</style>
+<style scoped src="../styles/mobile-editor.css"></style>

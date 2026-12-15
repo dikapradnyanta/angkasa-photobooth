@@ -557,7 +557,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
-import Skeleton from '@/components/ui/Skeleton.vue'
+import Skeleton from '@shared/components/ui/Skeleton.vue'
 import {
   kioskStatus,
   boothState,

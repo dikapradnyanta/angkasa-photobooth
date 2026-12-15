@@ -193,13 +193,12 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { presets, kioskStatus, fetchPresets, fetchBoothStatus, formatRupiah, showToast } from '@/composables/usePhotobooth'
+import { presets, kioskStatus, showToast } from '@/composables/usePhotobooth'
 import { useSessionCountdown } from '@/composables/useSessionCountdown'
 import { boothApi } from '@/api/boothApi'
-import { clientApi } from '@/api/clientApi'
-import { appUrl, stripTrailingSlash } from '@/config/urls'
-import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
-import { KIOSK_TEXT_PRESETS } from '@/composables/kioskTextPresets'
+import { useKioskCamera } from '@/composables/useKioskCamera'
+import { useKioskDecoration } from '@/composables/useKioskDecoration'
+import { useKioskPayment } from '@/composables/useKioskPayment'
 import BoothHeader from '@/components/booth/BoothHeader.vue'
 import IdleStage from '@/components/booth/IdleStage.vue'
 import PresetStage from '@/components/booth/PresetStage.vue'
@@ -209,12 +208,6 @@ import QrConnectStage from '@/components/booth/QrConnectStage.vue'
 import DecorStage from '@/components/booth/DecorStage.vue'
 import PaymentStage from '@/components/booth/PaymentStage.vue'
 import PrintStage from '@/components/booth/PrintStage.vue'
-import { qrDataUrl, simulatedQrisPayload } from '@shared/composables/qrImage'
-import {
-  migrateDecorationElements,
-  photoCropRect,
-  resolveGeometrySlots
-} from '@/composables/useFrameSlots'
 
 const stage = ref('idle') // idle, select-preset, camera, photos-ready, qr-connect, live-decor, payment, print-success
 
@@ -232,804 +225,74 @@ const sessionId = ref('')
 const sessionNumber = ref(null)
 const isReleasing = ref(false)
 const isContinuing = ref(false)
-const sessionCode = computed(() => sessionNumber.value ? `ANGKASA-${String(sessionNumber.value).padStart(4, '0')}` : 'ANGKASA--')
-const paymentData = ref(null)
 const authRequired = ref(false)
-const paymentQrUrl = ref('')
-const paymentQrPayload = computed(() => {
-  const data = paymentData.value
-  if (!data) return ''
-  return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
-})
-const paymentQrUrls = computed(() => [
-  { name: 'generate-qr-code', label: 'Tautan QRIS', url: paymentData.value?.qr_url },
-  { name: 'generate-qr-code-v2', label: 'Tautan QRIS (v2)', url: paymentData.value?.qr_url_v2 }
-].filter((item) => item.url))
-const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_url && !paymentData.value.qr_url_v2))
-const paymentStatusLabel = ref('Menunggu')
-const paymentCountdown = computed(() => {
-  if (!paymentData.value?.expired_at) return '--:--'
-  const seconds = Math.max(0, Math.floor((new Date(paymentData.value.expired_at).getTime() - paymentNow.value) / 1000))
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
-})
-const paymentNow = ref(Date.now())
-const isLocalNetwork = computed(() => {
-  const hostnameValue = window.location.hostname
-  return hostnameValue === 'localhost' || hostnameValue === '127.0.0.1' || /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(hostnameValue)
-})
-const networkHost = computed(() => {
-  if (!isLocalNetwork.value) {
-    return window.location.host
-  }
-  const hostnameValue = window.location.hostname
-  return `${hostnameValue === 'localhost' ? '192.168.1.12' : hostnameValue}:5173`
-})
-const mobileEditorUrl = computed(() => {
-  if (!sessionToken.value) return ''
-  const handoff = handoffToken.value ? `&handoff_token=${encodeURIComponent(handoffToken.value)}` : ''
-  return `${decorationOrigin.value}/editor?share_token=${encodeURIComponent(sessionToken.value)}${handoff}&package=${encodeURIComponent(selectedPreset.value?.name || 'Standard')}&frameLayout=${encodeURIComponent(frameLayout.value)}`
-})
-const decorationOrigin = computed(() => {
-  const configured = import.meta.env.VITE_DECORATION_URL
-  if (configured) {
-    return stripTrailingSlash(configured)
-  }
-  if (isLocalNetwork.value) {
-    return `http://${networkHost.value.replace(/:\d+$/, ':5175')}`
-  }
-  return appUrl('decoration')
-})
-const shareUrl = computed(() => sessionToken.value ? `${decorationOrigin.value}/share/${sessionToken.value}` : '#')
-const dashboardOrigin = computed(() => {
-  const configured = import.meta.env.VITE_DASHBOARD_URL
-  if (configured) {
-    return stripTrailingSlash(configured)
-  }
-  if (isLocalNetwork.value) {
-    return `http://${networkHost.value.replace(/:\d+$/, ':5174')}`
-  }
-  return appUrl('dashboard')
-})
-const dashboardUrl = computed(() => `${dashboardOrigin.value}/`)
-const mobileEditorQR = ref('')
+
 const selectedPreset = ref(null)
-const sessionCountdown = useSessionCountdown()
-const selectedFrameId = ref('')
 const selectedShutterDuration = ref(3)
 const shutterDurationOptions = [
-  { label: '3 Detik', value: 3 },
-  { label: '5 Detik', value: 5 },
-  { label: '10 Detik', value: 10 }
+  { label: '3 Detik', value: 3 }, { label: '5 Detik', value: 5 }, { label: '10 Detik', value: 10 }
 ]
 const captureMode = ref('review')
 const captureModeOptions = [
-  { label: 'Review Tiap Pose', value: 'review' },
-  { label: 'Otomatis', value: 'auto' }
+  { label: 'Review Tiap Pose', value: 'review' }, { label: 'Otomatis', value: 'auto' }
 ]
 const configTab = ref('frame')
-const configTabs = computed(() => [
-  {
-    key: 'timer',
-    label: 'Timer',
-    icon: 'timer',
-    value: shutterDurationOptions.find(item => item.value === selectedShutterDuration.value)?.label || '-',
-    active: configTab.value === 'timer'
-  },
-  {
-    key: 'mode',
-    label: 'Mode',
-    icon: 'burst_mode',
-    value: captureModeOptions.find(item => item.value === captureMode.value)?.label || '-',
-    active: configTab.value === 'mode'
-  },
-  {
-    key: 'frame',
-    label: 'Frame',
-    icon: 'filter_frames',
-    value: activeFrameName.value,
-    active: configTab.value === 'frame'
-  }
-])
-const currentPose = ref(1)
-const countdown = ref(0)
-const isFlashing = ref(false)
-const isReviewingPose = ref(false)
-const currentCapturedPosePhoto = ref(null)
-const capturedPhotos = ref([])
+const sessionCountdown = useSessionCountdown()
+
 // Sesi foto pertama & sesi foto ulang (dipakai di layar hasil foto, Booth 07).
+const capturedPhotos = ref([])
 const firstSessionPhotos = ref([])
 const retakeSessionPhotos = ref([])
 const selectedPhotos = ref([])
-const printProgress = ref(0)
-let poseCountdownInterval = null
-let autoConfirmTimer = null
-let captureBusy = false
-
-// Real-Time Camera State
-const videoElement = ref(null)
-const mediaStream = ref(null)
-const isWebcamActive = ref(false)
-
-function setVideoElement(el) {
-  videoElement.value = el
-  if (el && mediaStream.value) {
-    el.srcObject = mediaStream.value
-  }
-}
-
-// Decoration State
-const frameBg = '#f9f9fb'
-const decorElements = ref([])
-const decorTab = ref('stiker')
-const decorTabs = [
-  { key: 'stiker', label: 'Stiker', icon: 'sentiment_satisfied' },
-  { key: 'teks', label: 'Teks', icon: 'title' },
-  { key: 'filter', label: 'Filter', icon: 'auto_fix_high' },
-  { key: 'frame', label: 'Frame', icon: 'filter_frames' }
-]
-// Label kategori mengikuti desain (nama asli aset dipakai di editor lain).
-const KIOSK_STICKER_LABELS = {
-  expressions: 'Ekspresi',
-  characters: 'Karakter',
-  comic_accents: 'Komik',
-  exclusive: 'Eksklusif'
-}
-const exclusiveStickers = computed(() => {
-  return (selectedPreset.value?.stickers || []).map((sticker) => ({
-    id: sticker.id,
-    name: sticker.name,
-    src: sticker.src,
-  }))
-})
-const stickerCategories = computed(() => {
-  const categories = []
-  // Eksklusif selalu di kiri dan jadi pilihan awal mengikuti desain.
-  if (exclusiveStickers.value.length > 0) {
-    categories.push({
-      id: 'exclusive',
-      name: KIOSK_STICKER_LABELS.exclusive,
-      icon: 'auto_awesome',
-      stickers: exclusiveStickers.value,
-    })
-  }
-  for (const category of STICKER_CATEGORIES) {
-    categories.push({
-      ...category,
-      name: KIOSK_STICKER_LABELS[category.id] || category.name
-    })
-  }
-  return categories
-})
-const textPresets = KIOSK_TEXT_PRESETS
-const activeStickerCatId = ref('exclusive')
-
-watch(exclusiveStickers, (list, previous = []) => {
-  // Preset dengan stiker eksklusif langsung menampilkan kategori Eksklusif saat termuat.
-  if (list.length > 0 && previous.length === 0) activeStickerCatId.value = 'exclusive'
-  if (list.length === 0 && activeStickerCatId.value === 'exclusive') activeStickerCatId.value = 'expressions'
-}, { immediate: true })
-const selectedDecorId = ref('')
-const showCutLine = ref(true)
-const textInputValue = ref('Besties! ✨')
-const selectedTextPresetId = ref('marker')
-const stripText = ref('')
-const selectedFilter = ref('none')
-const filters = [
-  { name: 'Normal', value: 'none', desc: 'Warna asli kamera' },
-  { name: 'Vivid', value: 'contrast(1.12) saturate(1.28)', desc: 'Cerah & kontras tajam' },
-  { name: 'Warm', value: 'sepia(0.35) saturate(1.1) brightness(1.04)', desc: 'Nuansa hangat klasik' },
-  { name: 'B&W', value: 'grayscale(1) contrast(1.12)', desc: 'Monokrom abadi' },
-]
-const captionPresets = [
-  { label: 'Tanpa Judul', value: '' },
-  { label: 'ANGKASA', value: 'ANGKASA' },
-  { label: 'OPEN CAMPUS ’26', value: 'OPEN CAMPUS ’26' },
-  { label: 'BESTIES DAY', value: 'BESTIES DAY' }
-]
-const textColors = [
-  { name: 'Gelap', value: '#15102f', swatch: 'bg-on-surface' },
-  { name: 'Ungu', value: '#5854a6', swatch: 'bg-secondary' },
-  { name: 'Putih', value: '#ffffff', swatch: 'bg-surface-container-lowest' }
-]
-const textColor = ref('#15102f')
-
-// Deskripsi frame mengikuti desain; frame tanpa padanan memakai teks bawaan.
-const FRAME_DESCRIPTIONS = {
-  'Open Campus ’26': 'Edisi Resmi',
-  'Angkasa Classic': 'Putih Bersih',
-  'Pastel Lavender': 'Lembut & Ceria',
-  'Midnight Ink': 'Gelap Elegan'
-}
-const frameOptions = computed(() => (selectedPreset.value?.frames || []).map(option => ({
-  ...option,
-  description: option.description || FRAME_DESCRIPTIONS[option.name] || 'Desain Frame'
-})))
-const frameGeometry = computed(() => frameOptions.value.find(option => option.asset_id === selectedFrameId.value) || selectedPreset.value?.frameGeometry || null)
-const activeFrameName = computed(() => frameGeometry.value?.name || selectedPreset.value?.frameName || 'Frame bawaan preset')
-
 const displayPhotos = computed(() => {
   if (selectedPhotos.value.length) return selectedPhotos.value
   if (!selectedPreset.value) return []
   return capturedPhotos.value.slice(0, selectedPreset.value.poses)
 })
 
-const captureObjectPosition = computed(() => {
-  const focus = resolveGeometrySlots(frameGeometry.value, 100, 150)[0]?.slot?.focal_point || { x: 0.5, y: 0.5 }
-  return `${focus.x * 100}% ${focus.y * 100}%`
+const {
+  frameBg, decorElements, decorTab, decorTabs, stickerCategories, textPresets,
+  activeStickerCatId, currentStickerCategory, selectedDecorId, showCutLine, textInputValue,
+  selectedTextPresetId, stripText, selectedFilter, filters, captionPresets, textColors,
+  textColor, selectedFrameId, frameOptions, frameGeometry, activeFrameName, frameLayout,
+  decorFilterCss, stripPreviewWidth, selectPreset, placeSticker, placeStickerAt, addKioskText,
+  applyTextPreset, editTextElement, updateTextInput, updateDecorElement, removeDecorElement,
+  setTextColor, openKioskDecorator, resetDecoration
+} = useKioskDecoration({ selectedPreset, sessionToken, stage, displayPhotos })
+
+const configTabs = computed(() => [
+  { key: 'timer', label: 'Timer', icon: 'timer',
+    value: shutterDurationOptions.find(item => item.value === selectedShutterDuration.value)?.label || '-',
+    active: configTab.value === 'timer' },
+  { key: 'mode', label: 'Mode', icon: 'burst_mode',
+    value: captureModeOptions.find(item => item.value === captureMode.value)?.label || '-',
+    active: configTab.value === 'mode' },
+  { key: 'frame', label: 'Frame', icon: 'filter_frames',
+    value: activeFrameName.value,
+    active: configTab.value === 'frame' }
+])
+
+const {
+  currentPose, countdown, isFlashing, isReviewingPose, currentCapturedPosePhoto, isWebcamActive,
+  captureObjectPosition, setVideoElement, startWebcam, toggleCameraSource, startCameraStage,
+  cancelPoseCountdown, takeManualPhoto, retakeCurrentPose, confirmCurrentPose, retakePhotos,
+  resetPoseState, disposeCamera
+} = useKioskCamera({
+  stage, selectedPreset, frameGeometry, captureMode, selectedShutterDuration,
+  shutterDurationOptions, capturedPhotos, firstSessionPhotos, retakeSessionPhotos, selectedPhotos
 })
 
-const frameLayout = computed(() => selectedPreset.value?.frameLayout || 'single')
-const decorFilterCss = computed(() => selectedFilter.value === 'none' ? 'none' : selectedFilter.value)
-const currentStickerCategory = computed(() =>
-  stickerCategories.value.find(category => category.id === activeStickerCatId.value) || stickerCategories.value[0]
-)
-const selectedDecor = computed(() => decorElements.value.find(element => element.id === selectedDecorId.value) || null)
-const selectedTextDecor = computed(() => selectedDecor.value?.type === 'text' ? selectedDecor.value : null)
-const stripPreviewWidth = 150
-
-async function startWebcam() {
-  try {
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          facingMode: 'user'
-        },
-        audio: false
-      })
-      mediaStream.value = stream
-      isWebcamActive.value = true
-
-      if (videoElement.value) {
-        videoElement.value.srcObject = stream
-      }
-      showToast('Kamera webcam real-time aktif!')
-    }
-  } catch (err) {
-    console.warn('Webcam permission not granted or device not available:', err)
-    isWebcamActive.value = false
-    showToast('Kamera tidak tersedia. Izinkan akses webcam untuk mengambil pose.', 'warning')
-  }
-}
-
-function stopWebcam() {
-  if (mediaStream.value) {
-    mediaStream.value.getTracks().forEach(track => track.stop())
-    mediaStream.value = null
-  }
-  isWebcamActive.value = false
-}
-
-function toggleCameraSource() {
-  if (isWebcamActive.value) {
-    stopWebcam()
-    showToast('Kamera dimatikan.', 'info')
-  } else {
-    startWebcam()
-  }
-}
-
-function selectPreset(item) {
-  selectedPreset.value = item
-  selectedFrameId.value = item.frames?.[0]?.asset_id || ''
-}
-
-async function startCameraStage() {
-  if (!selectedPreset.value) return
-  stopPoseCountdown()
-  clearAutoConfirm()
-  capturedPhotos.value = []
-  currentPose.value = 1
-  isReviewingPose.value = false
-  currentCapturedPosePhoto.value = null
-  stage.value = 'camera'
-
-  await startWebcam()
-  if (!isWebcamActive.value) {
-    showToast('Kamera belum tersedia. Buka webcam sebelum mengambil pose.', 'warning')
-    return
-  }
-
-  // Jangan mulai hitung mundur sebelum frame pertama benar-benar tampil.
-  await waitForVideoReady()
-
-  setTimeout(() => {
-    startPoseCountdown()
-  }, 800)
-}
-
-function stopPoseCountdown() {
-  if (poseCountdownInterval) {
-    clearInterval(poseCountdownInterval)
-    poseCountdownInterval = null
-  }
-}
-
-// Batalkan hitung mundur jepretan: kembali ke mode siap tanpa memotret.
-function cancelPoseCountdown() {
-  stopPoseCountdown()
-  clearAutoConfirm()
-  countdown.value = 0
-}
-
-function clearAutoConfirm() {
-  if (autoConfirmTimer) {
-    clearTimeout(autoConfirmTimer)
-    autoConfirmTimer = null
-  }
-}
-
-function startPoseCountdown() {
-  stopPoseCountdown()
-  const configured = Number(selectedShutterDuration.value)
-  countdown.value = shutterDurationOptions.some(opt => opt.value === configured) ? configured : 3
-  poseCountdownInterval = setInterval(() => {
-    countdown.value--
-    if (countdown.value <= 0) {
-      stopPoseCountdown()
-      triggerShutterFlash()
-    }
-  }, 1000)
-}
-
-// Tunggu frame kamera siap (videoWidth) agar jepretan cepat tidak gagal.
-async function waitForVideoReady(timeoutMs = 3000) {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    const video = videoElement.value
-    if (video && video.videoWidth > 0) return true
-    await new Promise(resolve => setTimeout(resolve, 100))
-  }
-  return false
-}
-
-function captureFrameFromWebcam() {
-  if (isWebcamActive.value && videoElement.value && videoElement.value.videoWidth) {
-    const video = videoElement.value
-    // Potong sumber kamera memakai rasio slot 4R yang sama dengan preview besar & kanvas cetak.
-    const crop = photoCropRect(video.videoWidth, video.videoHeight, selectedPreset.value?.poses || 4, frameGeometry.value)
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(crop.width)
-    canvas.height = Math.round(crop.height)
-    const ctx = canvas.getContext('2d')
-    // Mirror horizontally to match what the user sees on screen
-    ctx.translate(canvas.width, 0)
-    ctx.scale(-1, 1)
-    ctx.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/jpeg', 0.95)
-  }
-  return null
-}
-
-async function triggerShutterFlash() {
-  if (captureBusy) return
-  captureBusy = true
-  stopPoseCountdown()
-  countdown.value = 0
-
-  // Kamera bisa belum siap saat pengguna menjepret dengan cepat: tunggu frame
-  // pertama supaya hasil tidak kosong dan mode otomatis tetap jalan.
-  await waitForVideoReady()
-
-  const photo = captureFrameFromWebcam()
-  if (!photo) {
-    captureBusy = false
-    showToast('Kamera belum siap. Coba jepret lagi.', 'error')
-    startPoseCountdown()
-    return
-  }
-
-  isFlashing.value = true
-
-  setTimeout(() => {
-    isFlashing.value = false
-    currentCapturedPosePhoto.value = photo
-    isReviewingPose.value = true
-    if (captureMode.value === 'auto') {
-      clearAutoConfirm()
-      autoConfirmTimer = setTimeout(() => confirmCurrentPose(), 1200)
-    }
-    captureBusy = false
-  }, 200)
-}
-
-function retakeCurrentPose() {
-  clearAutoConfirm()
-  currentCapturedPosePhoto.value = null
-  isReviewingPose.value = false
-  showToast(`Mengulang pose ${currentPose.value}. Bersiap!`, 'info', 1500)
-  setTimeout(() => {
-    startPoseCountdown()
-  }, 600)
-}
-
-async function confirmCurrentPose() {
-  if (!currentCapturedPosePhoto.value) return
-  clearAutoConfirm()
-
-  const poseIndex = currentPose.value - 1
-  capturedPhotos.value[poseIndex] = currentCapturedPosePhoto.value
-  currentCapturedPosePhoto.value = null
-  isReviewingPose.value = false
-
-  if (currentPose.value < selectedPreset.value.poses) {
-    currentPose.value++
-    showToast(`Pose ${currentPose.value - 1} tersimpan! Bersiap pose ${currentPose.value}...`, 'success', 1500)
-    setTimeout(() => {
-      startPoseCountdown()
-    }, 1000)
-  } else {
-    // Selesai semua pose — sesi dibuat hanya setelah tombol Lanjutkan.
-    stopWebcam()
-    const shot = capturedPhotos.value.slice()
-    if (firstSessionPhotos.value.length) {
-      retakeSessionPhotos.value = shot
-    } else {
-      firstSessionPhotos.value = shot
-    }
-    selectedPhotos.value = []
-    stage.value = 'photos-ready'
-    showToast('Semua pose berhasil diambil!')
-  }
-}
-
-async function continueAfterPhotos() {
-  if (isContinuing.value) return
-  isContinuing.value = true
-
-  try {
-    if (! sessionToken.value) {
-      const response = await boothApi.createSession(selectedPreset.value.id, selectedFrameId.value || null)
-      sessionToken.value = response?.data?.share_token || ''
-      handoffToken.value = response?.data?.handoff_token || ''
-      sessionId.value = response?.data?.id || ''
-      sessionNumber.value = response?.data?.session_number ?? null
-    }
-
-    if (sessionToken.value) {
-      await clientApi.savePhotos(sessionToken.value, {
-        preset: selectedPreset.value?.name,
-        photos: displayPhotos.value
-      })
-    }
-
-    stage.value = 'qr-connect'
-  } catch (e) {
-    console.warn('Failed to create/sync session:', e)
-    showToast('Gagal membuat sesi. Foto masih tersimpan, coba lagi.', 'error')
-  } finally {
-    isContinuing.value = false
-  }
-}
-
-function takeManualPhoto() {
-  if (poseCountdownInterval) {
-    clearInterval(poseCountdownInterval)
-    poseCountdownInterval = null
-  }
-  countdown.value = 0
-  triggerShutterFlash()
-}
-
-function placeSticker(sticker) {
-  placeStickerAt({ sticker, x: 26, y: 38 })
-}
-
-function placeStickerAt({ sticker, x, y }) {
-  const id = `stk_${Date.now()}`
-  decorElements.value.push({
-    id,
-    type: 'sticker',
-    src: sticker.src,
-    name: sticker.name,
-    x,
-    y,
-    scale: 1,
-    rotation: 0,
-    zIndex: 50 + decorElements.value.length
-  })
-  selectedDecorId.value = id
-}
-
-function addTextElement(item, point) {
-  const id = `txt_${Date.now()}`
-  decorElements.value.push({
-    id,
-    type: 'text',
-    content: item.content,
-    ...point,
-    rotation: 0,
-    scale: 1,
-    fontSize: 13,
-    style: { ...item.style },
-    zIndex: 50 + decorElements.value.length
-  })
-  selectedDecorId.value = id
-}
-
-function removeDecorElement(id) {
-  decorElements.value = decorElements.value.filter(element => element.id !== id)
-  if (selectedDecorId.value === id) selectedDecorId.value = ''
-}
-
-// Teks baru langsung menempel di tengah kanvas (menyesuaikan desain editor kiosk).
-function addKioskText() {
-  const content = textInputValue.value.trim()
-  if (!content) return
-  const preset = textPresets.find(item => item.id === selectedTextPresetId.value) || textPresets[0]
-  addTextElement({
-    content,
-    style: { ...preset.style, ...(textColor.value ? { color: textColor.value } : {}) }
-  }, { x: 50, y: 48 })
-}
-
-// Ketuk template: kalau ada teks terpilih, gayanya diganti; kalau tidak, teks baru placed di tengah.
-function applyTextPreset(id) {
-  const preset = textPresets.find(item => item.id === id) || textPresets[0]
-  selectedTextPresetId.value = preset.id
-  if (selectedTextDecor.value) {
-    patchSelectedText({ style: { ...preset.style } })
-    return
-  }
-  addTextElement({ content: preset.previewText, style: { ...preset.style } }, { x: 50, y: 48 })
-}
-
-// Ketuk 2x teks di kanvas: teks terpilih diambil untuk diedit lewat input atas.
-function editTextElement(id) {
-  const element = decorElements.value.find(item => item.id === id)
-  if (!element || element.type !== 'text') return
-  selectedDecorId.value = id
-  decorTab.value = 'teks'
-  textInputValue.value = element.content
-}
-
-// Input atas mengedit teks terpilih secara langsung, atau jadi teks baru bila belum ada yang dipilih.
-function updateTextInput(value) {
-  if (selectedTextDecor.value) {
-    patchSelectedText({ content: value })
-    return
-  }
-  textInputValue.value = value
-}
-
-function updateDecorElement({ id, patch }) {
-  const element = decorElements.value.find(item => item.id === id)
-  if (element) Object.assign(element, patch)
-}
-
-function patchSelectedText(patch) {
-  if (!selectedTextDecor.value) return
-  updateDecorElement({ id: selectedTextDecor.value.id, patch })
-}
-
-// Warna teks chosen di panel: dipakai untuk teks baru dan langsung diterapkan ke teks terpilih.
-function setTextColor(color) {
-  textColor.value = color
-  if (selectedTextDecor.value) {
-    patchSelectedText({ style: { ...selectedTextDecor.value.style, color } })
-  }
-}
-
-async function loadKioskDecoration() {
-  if (!sessionToken.value) return
-  try {
-    const response = await clientApi.getDecoration(sessionToken.value)
-    const decorationData = response?.data?.decoration_data || {}
-    decorElements.value = migrateDecorationElements(decorationData.decor_elements || [], displayPhotos.value.length, frameGeometry.value)
-    stripText.value = decorationData.strip_text || ''
-    if (decorationData.filter) selectedFilter.value = decorationData.filter
-    if (frameOptions.value.some(option => option.asset_id === decorationData.frame_asset_id)) {
-      selectedFrameId.value = decorationData.frame_asset_id
-    }
-  } catch (e) {
-    console.warn('Gagal memuat dekorasi kiosk:', e)
-  }
-}
-
-async function openKioskDecorator() {
-  stage.value = 'live-decor'
-  await loadKioskDecoration()
-}
-
-const printRequestedAt = ref(null)
-
-async function startPayment() {
-  if (!sessionToken.value) {
-    showToast('Sesi belum dibuat di server. Ulangi pengambilan foto.', 'error')
-    return
-  }
-
-  if (paymentData.value) {
-    stage.value = 'payment'
-    return
-  }
-
-  try {
-    const current = await clientApi.getDecoration(sessionToken.value)
-    const currentData = current?.data?.decoration_data || {}
-
-    await clientApi.saveDecoration(sessionToken.value, {
-      ...currentData,
-      decor_elements: decorElements.value,
-      strip_text: stripText.value,
-      filter: selectedFilter.value,
-      frame_asset_id: selectedFrameId.value || currentData.frame_asset_id,
-      photos: capturedPhotos.value
-    })
-
-    const response = await clientApi.charge(sessionToken.value, 'QRIS')
-    paymentData.value = response?.data || null
-    stage.value = 'payment'
-  } catch (e) {
-    console.warn('Failed to start payment:', e)
-    showToast(e?.message || 'Gagal membuat tagihan. Coba lagi.', 'error')
-  }
-}
-
-let isCompletingPayment = false
-
-async function completePaidSession() {
-  if (isCompletingPayment || stage.value !== 'payment') return
-  isCompletingPayment = true
-
-  try {
-    const current = await clientApi.getDecoration(sessionToken.value)
-    const decorationData = current?.data?.decoration_data || {}
-    const editorFrameId = decorationData.frame_asset_id
-
-    if (editorFrameId && frameOptions.value.some(option => option.asset_id === editorFrameId)) {
-      selectedFrameId.value = editorFrameId
-    }
-
-    const elements = decorationData.decor_elements || []
-    decorElements.value = migrateDecorationElements(elements, displayPhotos.value.length, frameGeometry.value)
-    stripText.value = decorationData.strip_text || ''
-    if (decorationData.filter) selectedFilter.value = decorationData.filter
-  } catch (e) {
-    console.warn('Failed to load decoration for print:', e)
-    decorElements.value = []
-  }
-
-  stage.value = 'print-success'
-  isCompletingPayment = false
-  printProgress.value = 10
-  showToast('Pembayaran berhasil diverifikasi!')
-
-  // Catat print_requested_at dan otomatis trigger print dialog/kiosk printing
-  printRequestedAt.value = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  setTimeout(() => {
-    triggerBrowserPrint()
-  }, 600)
-
-  const timer = setInterval(() => {
-    if (printProgress.value < 100) {
-      printProgress.value += 20
-    } else {
-      clearInterval(timer)
-      showToast('Cetak foto selesai!')
-    }
-  }, 400)
-}
-
-function triggerBrowserPrint() {
-  printRequestedAt.value = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  window.print()
-  showToast('Mencetak lembar photostrip fisik (print_requested_at tercatat)...', 'info')
-}
-
-function onBeforePrint() {
-  if (!printRequestedAt.value) {
-    printRequestedAt.value = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  }
-}
-
-function onAfterPrint() {
-  showToast('Sinyal cetak terkirim ke printer hardware!', 'success')
-}
-
-function downloadCapturedStrip() {
-  if (capturedPhotos.value.length > 0) {
-    const link = document.createElement('a')
-    link.href = capturedPhotos.value[0]
-    link.download = `angkasa-photobooth-${Date.now()}.jpg`
-    link.click()
-    showToast('Foto digital berhasil diunduh!')
-  }
-}
-
-function resetSession() {
-  if (poseCountdownInterval) {
-    clearInterval(poseCountdownInterval)
-    poseCountdownInterval = null
-  }
-  clearAutoConfirm()
-  stopWebcam()
-  isReviewingPose.value = false
-  currentCapturedPosePhoto.value = null
-  stage.value = 'idle'
-  printProgress.value = 0
-  printRequestedAt.value = null
-  capturedPhotos.value = []
-  firstSessionPhotos.value = []
-  retakeSessionPhotos.value = []
-  selectedPhotos.value = []
-  decorElements.value = []
-  selectedDecorId.value = ''
-  stripText.value = ''
-  selectedFilter.value = 'none'
-  currentPose.value = 1
-  sessionToken.value = ''
-  handoffToken.value = ''
-  sessionId.value = ''
-  sessionNumber.value = null
-  paymentData.value = null
-  paymentStatusLabel.value = 'Menunggu'
-}
-
-function finishSession() {
-  resetSession()
-}
-
-async function finishAndFreeBooth() {
-  if (!sessionId.value) {
-    showToast('Sesi belum tersinkron ke server. Tunggu sebentar lalu coba lagi.', 'error')
-    return
-  }
-
-  isReleasing.value = true
-  const currentCode = sessionCode.value
-
-  try {
-    await boothApi.releaseSession(sessionId.value)
-    resetSession()
-    showToast(`Sesi ${currentCode} tervalidasi. Bilik kamera siap untuk antrean berikutnya.`, 'success', 6000)
-  } catch (e) {
-    showToast(e?.message || 'Validasi kasir gagal. Coba lagi.', 'error')
-  } finally {
-    isReleasing.value = false
-  }
-}
-
-function retakePhotos() {
-  if (poseCountdownInterval) {
-    clearInterval(poseCountdownInterval)
-    poseCountdownInterval = null
-  }
-  capturedPhotos.value = []
-  currentPose.value = 1
-  currentCapturedPosePhoto.value = null
-  isReviewingPose.value = false
-  startCameraStage()
-  showToast('Mengulang sesi foto. Bersiap untuk pose 1!', 'info', 2500)
-}
-
-async function loadKioskData() {
-  const hasBoothToken = Boolean(localStorage.getItem('angkasa_booth_token'))
-  if (!hasBoothToken) {
-    authRequired.value = true
-    return
-  }
-
-  try {
-    const list = await fetchPresets()
-    if (!selectedPreset.value && list.length) {
-      selectedPreset.value = list[0]
-    }
-  } catch (e) {
-    console.warn('Gagal memuat preset dari API:', e)
-  }
-
-  try {
-    await fetchBoothStatus()
-  } catch (e) {
-    console.warn('Gagal memuat status booth dari API:', e)
-  }
-}
-
-watch(mobileEditorUrl, async (url) => {
-  mobileEditorQR.value = await qrDataUrl(url)
-}, { immediate: true })
+const {
+  sessionCode, paymentQrUrl, paymentQrPayload, paymentQrUrls, isSimulatedQris,
+  paymentStatusLabel, paymentCountdown, mobileEditorQR, shareUrl, dashboardUrl,
+  printProgress, printRequestedAt, continueAfterPhotos, startPayment, triggerBrowserPrint,
+  onBeforePrint, onAfterPrint, loadKioskData, resetSession, finishSession, finishAndFreeBooth
+} = useKioskPayment({
+  stage, selectedPreset, selectedFrameId, frameOptions, frameGeometry, frameLayout,
+  displayPhotos, capturedPhotos, decorElements, stripText, selectedFilter,
+  sessionToken, handoffToken, sessionId, sessionNumber, isContinuing, isReleasing,
+  authRequired, resetPose: resetPoseState, resetDecoration
+})
 
 // Hitung mundur sesi berjalan sejak pengguna masuk tahap pilih paket,
 // dan kembali ke layar siaga saat waktu habis.
@@ -1057,24 +320,6 @@ watch(sessionCountdown.remaining, (value) => {
   }
 })
 
-watch([() => paymentData.value?.qr_url, paymentQrPayload], async ([url, payload]) => {
-  paymentQrUrl.value = url || (payload ? await qrDataUrl(payload) : '')
-}, { immediate: true })
-
-watch([stage, sessionToken], async ([currentStage, token]) => {
-  if (currentStage !== 'qr-connect' || !token || paymentData.value) return
-  try {
-    const response = await clientApi.charge(token, 'QRIS')
-    paymentData.value = response?.data || null
-    paymentStatusLabel.value = 'Menunggu'
-  } catch (e) {
-    console.warn('Gagal membuat tagihan QRIS:', e)
-    showToast('Bayar juga bisa lewat HP', 'info')
-  }
-})
-
-let paymentTimer = null
-let paymentTick = 0
 let heartbeatTimer = null
 
 async function sendHeartbeat() {
@@ -1085,35 +330,6 @@ async function sendHeartbeat() {
     console.warn('Gagal mengirim heartbeat kiosk:', e)
   }
 }
-
-async function pollPaymentStatus() {
-  if (!sessionToken.value) return
-  try {
-    const response = await clientApi.paymentStatus(sessionToken.value)
-    const paid = response?.data?.is_paid === true || response?.data?.status === 'PAID'
-    paymentStatusLabel.value = paid ? 'Lunas' : 'Menunggu'
-    if (paid) await completePaidSession()
-  } catch (e) {
-    console.warn('Gagal memeriksa status pembayaran:', e)
-  }
-}
-
-watch(stage, (value) => {
-  if (paymentTimer) {
-    clearInterval(paymentTimer)
-    paymentTimer = null
-  }
-  paymentTick = 0
-  if (value !== 'payment') return
-
-  paymentNow.value = Date.now()
-  pollPaymentStatus()
-  paymentTimer = setInterval(() => {
-    paymentNow.value = Date.now()
-    paymentTick += 1
-    if (paymentTick % 10 === 0) pollPaymentStatus()
-  }, 1000)
-})
 
 onMounted(() => {
   window.addEventListener('beforeprint', onBeforePrint)
@@ -1131,59 +347,9 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('beforeprint', onBeforePrint)
   window.removeEventListener('afterprint', onAfterPrint)
-  if (paymentTimer) clearInterval(paymentTimer)
   if (heartbeatTimer) clearInterval(heartbeatTimer)
-  if (poseCountdownInterval) clearInterval(poseCountdownInterval)
-  clearAutoConfirm()
-  stopWebcam()
+  disposeCamera()
 })
 </script>
 
-<style>
-@media print {
-  @page {
-    size: 4in 6in;
-    margin: 0;
-  }
-
-  html,
-  body {
-    width: 4in !important;
-    height: 6in !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    background: transparent !important;
-  }
-
-  body {
-    visibility: hidden !important;
-  }
-
-  #printable-photostrip,
-  #printable-photostrip * {
-    visibility: visible !important;
-  }
-
-  #printable-photostrip {
-    position: fixed !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 4in !important;
-    height: 6in !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-    box-shadow: none !important;
-    border: none !important;
-    border-radius: 0 !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-    break-after: avoid !important;
-    page-break-after: avoid !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-}
-</style>
+<style src="../styles/kiosk-print.css"></style>

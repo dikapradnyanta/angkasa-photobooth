@@ -74,8 +74,8 @@
           </button>
         </div>
 
-        <!-- Kontrol cepat kanan-atas selama hitung mundur -->
-        <div v-if="countdown > 0 && !reviewing" class="z-20 absolute top-md right-md flex items-center gap-xs">
+        <!-- Kontrol cepat kanan-atas: Jepret selalu ada saat belum review agar auto/manual tidak deadlock -->
+        <div v-if="!reviewing" class="z-20 absolute top-md right-md flex items-center gap-xs">
           <button
             type="button"
             @click="emit('snap')"
@@ -85,6 +85,7 @@
             Jepret
           </button>
           <button
+            v-if="countdown > 0"
             type="button"
             @click="emit('cancelCountdown')"
             class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-container-lowest/95 text-on-surface border border-rule shadow-soft-sm hover:bg-paper-2 text-xs font-semibold transition-colors"

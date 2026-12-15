@@ -3,6 +3,12 @@ export default {
   content: [
     "./index.html",
     "./src/**/*.{vue,js,ts,jsx,tsx}",
+    // Komponen bersama di frontend/shared ikut discan agar utility class-nya
+    // ikut ter-emit ke CSS setiap app.
+    "../shared/src/**/*.{vue,js,ts,jsx,tsx}",
+    // CSS print dipindah ke file .css (tidak di-scan default) tapi berisi token "visible"
+    // yang harus tetap menghasilkan utility .visible agar output CSS byte-identik.
+    "./src/styles/kiosk-print.css",
   ],
   darkMode: "class",
   theme: {
