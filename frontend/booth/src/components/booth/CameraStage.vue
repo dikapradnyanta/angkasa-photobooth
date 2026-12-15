@@ -12,6 +12,12 @@
         >
           Mirror HD
         </span>
+        <span
+          v-if="demoMode"
+          class="inline-flex items-center px-sm py-2xs rounded-full bg-warning-container border border-warning-container text-xs text-on-warning-container"
+        >
+          Mode Demo
+        </span>
       </div>
       <div class="flex items-center gap-sm">
         <span class="text-sm font-semibold text-secondary tabular-nums">Pose {{ currentPose }} dari {{ poses }}</span>
@@ -59,10 +65,41 @@
           </div>
         </div>
 
-        <div v-if="!active && !reviewing" class="absolute inset-0 flex flex-col items-center justify-center gap-xs text-center px-lg">
+        <div
+          v-if="!active && !reviewing && !demoMode"
+          class="absolute inset-0 flex flex-col items-center justify-center gap-xs text-center px-lg"
+        >
           <span class="material-symbols-outlined text-on-surface-variant/50 text-[44px]">videocam_off</span>
           <p class="text-xs text-on-surface-variant">
             Kamera belum tersedia. Tekan <strong class="text-on-surface">Buka Webcam</strong> untuk mulai mengambil pose.
+          </p>
+          <div class="flex items-center gap-xs">
+            <button
+              type="button"
+              @click="emit('toggleCamera')"
+              class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-secondary-fixed text-on-secondary-fixed text-xs font-semibold hover:bg-secondary-fixed-dim transition-colors"
+            >
+              <span class="material-symbols-outlined text-[16px]">videocam</span>
+              Buka Webcam
+            </button>
+            <button
+              type="button"
+              @click="emit('toggleDemo')"
+              class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-surface-container-lowest text-on-surface border border-rule text-xs font-semibold hover:bg-paper-2 transition-colors"
+            >
+              <span class="material-symbols-outlined text-[16px]">image</span>
+              Mode Demo
+            </button>
+          </div>
+        </div>
+
+        <div
+          v-if="!active && !reviewing && demoMode"
+          class="absolute inset-0 flex flex-col items-center justify-center gap-xs text-center px-lg bg-primary"
+        >
+          <span class="material-symbols-outlined text-on-surface-variant/50 text-[44px]">photo_camera_back</span>
+          <p class="text-xs text-on-surface-variant">
+            Mode demo aktif — jepret memakai foto contoh, tanpa kamera.
           </p>
           <button
             type="button"
@@ -70,7 +107,7 @@
             class="inline-flex items-center gap-xs min-h-10 px-md py-xs rounded-full bg-secondary-fixed text-on-secondary-fixed text-xs font-semibold hover:bg-secondary-fixed-dim transition-colors"
           >
             <span class="material-symbols-outlined text-[16px]">videocam</span>
-            Buka Webcam
+            Coba Webcam
           </button>
         </div>
 
@@ -201,10 +238,11 @@ defineProps({
   frameGeometry: { type: Object, default: null },
   previewWidth: { type: Number, default: 150 },
   objectPosition: { type: String, default: '50% 50%' },
+  demoMode: { type: Boolean, default: false },
   setVideoRef: { type: Function, required: true }
 })
 
-const emit = defineEmits(['toggleCamera', 'retake', 'confirm', 'snap', 'cancelCountdown'])
+const emit = defineEmits(['toggleCamera', 'toggleDemo', 'retake', 'confirm', 'snap', 'cancelCountdown'])
 </script>
 
 <style scoped>

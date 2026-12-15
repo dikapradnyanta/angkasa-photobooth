@@ -4,7 +4,8 @@ import { photoCropRect, resolveGeometrySlots } from '@/composables/useFrameSlots
 import {
   CAPTURE_FAILURE_TOAST_COOLDOWN_MS,
   canTriggerCapture,
-  planCaptureFailure
+  planCaptureFailure,
+  resolveCaptureSource
 } from '@/utils/captureFlow'
 
 // Jeda sebelum hitung mundur otomatis hidup lagi setelah pengguna menekan Batal.
@@ -40,6 +41,8 @@ export function useKioskCamera({
   const videoElement = ref(null)
   const mediaStream = ref(null)
   const isWebcamActive = ref(false)
+  // Fallback untuk komputer tanpa webcam: frame placeholder supaya alur tetap bisa diuji.
+  const isDemoMode = ref(false)
   let webcamStartPromise = null
 
   const captureObjectPosition = computed(() => {
@@ -80,6 +83,8 @@ export function useKioskCamera({
         })
         mediaStream.value = stream
         isWebcamActive.value = true
+        // Webcam hidup → mode demo tidak dipakai lagi.
+        isDemoMode.value = false
 
         if (videoElement.value) {
           videoElement.value.srcObject = stream
@@ -119,6 +124,19 @@ export function useKioskCamera({
     }
   }
 
+  // Aktifkan mode demo: pakai frame placeholder, tidak butuh webcam.
+  function enableDemoMode() {
+    isDemoMode.value = true
+    showToast('Mode demo aktif: memakai foto contoh (tanpa kamera).', 'info', 2500)
+    if (stage.value === 'camera' && !isReviewingPose.value) {
+      schedulePoseCountdown(800)
+    }
+  }
+
+  function disableDemoMode() {
+    isDemoMode.value = false
+  }
+
   async function startCameraStage() {
     if (!selectedPreset.value) return
     stopPoseCountdown()
@@ -132,13 +150,16 @@ export function useKioskCamera({
     stage.value = 'camera'
 
     await startWebcam()
-    if (!isWebcamActive.value) {
-      showToast('Kamera belum tersedia. Buka webcam sebelum mengambil pose.', 'warning')
+    const source = resolveCaptureSource({ isWebcamActive: isWebcamActive.value, isDemoMode: isDemoMode.value })
+    if (!source) {
+      showToast('Kamera belum tersedia. Buka webcam atau pilih Mode Demo untuk lanjut.', 'warning')
       return
     }
 
     // Jangan mulai hitung mundur sebelum frame pertama benar-benar tampil.
-    await waitForVideoReady(7000)
+    if (source === 'webcam') {
+      await waitForVideoReady(7000)
+    }
     // shortcut: jangan hidupkan countdown bila sesi sudah keluar dari stage kamera.
     if (stage.value !== 'camera' || isReviewingPose.value) return
     schedulePoseCountdown(800)
@@ -238,6 +259,43 @@ export function useKioskCamera({
     return null
   }
 
+  // Frame placeholder untuk mode demo (komputer tanpa webcam).
+  function renderDemoFrame() {
+    const source = document.createElement('canvas')
+    source.width = 1200
+    source.height = 800
+    const ctx = source.getContext('2d')
+    if (!ctx) return null
+
+    const gradient = ctx.createLinearGradient(0, 0, source.width, source.height)
+    gradient.addColorStop(0, '#15102f')
+    gradient.addColorStop(1, '#5854a6')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, source.width, source.height)
+
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = 'bold 220px "Plus Jakarta Sans", sans-serif'
+    ctx.fillText(String(currentPose.value), source.width / 2, source.height / 2 - 70)
+    ctx.font = 'bold 40px "Plus Jakarta Sans", sans-serif'
+    ctx.fillText('MODE DEMO — TANPA KAMERA', source.width / 2, source.height / 2 + 120)
+
+    // Potong dengan rasio slot yang sama seperti jepretan webcam.
+    const crop = photoCropRect(source.width, source.height, selectedPreset.value?.poses || 4, frameGeometry.value)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(crop.width)
+    canvas.height = Math.round(crop.height)
+    canvas.getContext('2d').drawImage(
+      source, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height
+    )
+    return canvas.toDataURL('image/jpeg', 0.95)
+  }
+
+  function captureFrame() {
+    return isDemoMode.value ? renderDemoFrame() : captureFrameFromWebcam()
+  }
+
   async function triggerShutterFlash() {
     if (captureBusy || isReviewingPose.value) return
     captureBusy = true
@@ -245,11 +303,12 @@ export function useKioskCamera({
     countdown.value = 0
 
     try {
-      if (!isWebcamActive.value) {
+      const source = resolveCaptureSource({ isWebcamActive: isWebcamActive.value, isDemoMode: isDemoMode.value })
+      if (!source) {
         const now = Date.now()
         if (lastCaptureFailureToastAt == null || now - lastCaptureFailureToastAt >= CAPTURE_FAILURE_TOAST_COOLDOWN_MS) {
           lastCaptureFailureToastAt = now
-          showToast('Kamera belum aktif. Buka webcam dulu.', 'error')
+          showToast('Kamera belum aktif. Buka webcam atau pilih Mode Demo.', 'error')
         }
         restartCountdownIfCameraStage()
         return
@@ -257,12 +316,12 @@ export function useKioskCamera({
 
       // Kamera bisa belum siap saat pengguna menjepret dengan cepat: tunggu frame
       // pertama supaya hasil tidak kosong dan mode otomatis tetap jalan.
-      const ready = await waitForVideoReady(1000)
-      const photo = ready ? captureFrameFromWebcam() : null
+      const ready = source === 'webcam' ? await waitForVideoReady(1000) : true
+      const photo = ready ? captureFrame() : null
       if (!photo) {
         const failure = planCaptureFailure({
           captureFailures,
-          isWebcamActive: isWebcamActive.value,
+          isWebcamActive: Boolean(source),
           lastFailureToastAt: lastCaptureFailureToastAt
         })
         captureFailures = failure.captureFailures
@@ -431,12 +490,15 @@ export function useKioskCamera({
     videoElement,
     mediaStream,
     isWebcamActive,
+    isDemoMode,
     captureObjectPosition,
     // action
     setVideoElement,
     startWebcam,
     stopWebcam,
     toggleCameraSource,
+    enableDemoMode,
+    disableDemoMode,
     startCameraStage,
     schedulePoseCountdown,
     cancelPoseCountdown,

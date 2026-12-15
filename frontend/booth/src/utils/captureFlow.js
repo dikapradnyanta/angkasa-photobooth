@@ -1,5 +1,12 @@
 ﻿export const CAPTURE_FAILURE_TOAST_COOLDOWN_MS = 5000
 
+// Sumber frame untuk jepretan: webcam sungguhan, atau mode demo (komputer tanpa kamera).
+export function resolveCaptureSource({ isWebcamActive, isDemoMode }) {
+  if (isWebcamActive) return 'webcam'
+  if (isDemoMode) return 'demo'
+  return null
+}
+
 export function canTriggerCapture({
   captureBusy,
   isReviewingPose

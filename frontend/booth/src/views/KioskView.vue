@@ -64,8 +64,10 @@
         :frame-geometry="frameGeometry"
         :preview-width="stripPreviewWidth"
         :object-position="captureObjectPosition"
+        :demo-mode="isDemoMode"
         :set-video-ref="setVideoElement"
         @toggle-camera="toggleCameraSource"
+        @toggle-demo="enableDemoMode"
         @retake="retakeCurrentPose"
         @confirm="confirmCurrentPose"
         @snap="takeManualPhoto"
@@ -274,8 +276,8 @@ const configTabs = computed(() => [
 
 const {
   currentPose, countdown, isFlashing, isReviewingPose, currentCapturedPosePhoto, isWebcamActive,
-  captureObjectPosition, setVideoElement, startWebcam, toggleCameraSource, startCameraStage,
-  cancelPoseCountdown, takeManualPhoto, retakeCurrentPose, confirmCurrentPose, retakePhotos,
+  isDemoMode, captureObjectPosition, setVideoElement, startWebcam, toggleCameraSource, enableDemoMode,
+  startCameraStage, cancelPoseCountdown, takeManualPhoto, retakeCurrentPose, confirmCurrentPose, retakePhotos,
   resetPoseState, disposeCamera
 } = useKioskCamera({
   stage, selectedPreset, frameGeometry, captureMode, selectedShutterDuration,
