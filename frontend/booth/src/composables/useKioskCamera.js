@@ -120,9 +120,15 @@ export function useKioskCamera({
     if (isWebcamActive.value) {
       stopWebcam()
       showToast('Kamera dimatikan.', 'info')
-    } else {
-      startWebcam()
+      return
     }
+    startWebcam().then((started) => {
+      // Webcam gagal dibuka: jangan dead-end, pakai Mode Demo supaya alur jalan.
+      if (!started) {
+        enableDemoMode({ notify: false })
+        showToast('Kamera tidak tersedia — memakai Mode Demo (foto contoh).', 'warning', 3000)
+      }
+    })
   }
 
   // Aktifkan mode demo: pakai frame placeholder, tidak butuh webcam.
