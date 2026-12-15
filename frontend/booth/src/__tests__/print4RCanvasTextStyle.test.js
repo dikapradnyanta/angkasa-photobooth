@@ -27,15 +27,19 @@ async function renderCanvas(props) {
 }
 
 describe('teks dekorasi berstyle', () => {
-  it('container elemen & overlay tidak mengulang background teks', async () => {
+  it('gaya template hanya di container teks, span polos, overlay tanpa background', async () => {
     const html = await renderCanvas({ decorElements: [styledText], selectedElementId: 'txt_1' })
-    const containers = html.match(/style="[^"]*"/g) || []
-    // Style teks (background/padding) hanya boleh muncul pada span, bukan pada container.
-    const styledContainers = containers.filter(style => style.includes('background-color:#2f6b4f'))
-    expect(styledContainers).toHaveLength(2) // span teks + span pengukur di overlay
-    expect(styledContainers.every(style => style.includes('padding:4px 10px'))).toBe(true)
-    // Container elemen teks tidak boleh membawa background (kalau iya, teks tertutup).
+
+    // Container elemen teks: gaya template ikut (ukuran template = produksi).
     const elementContainer = html.match(/class="[^"]*absolute select-none[^"]*" style="([^"]*)"/)
-    expect(elementContainer?.[1] || '').not.toContain('background-color')
+    expect(elementContainer?.[1] || '').toContain('background-color:#2f6b4f')
+
+    // Span teks (di dalam container) tidak boleh mengulang style.
+    const textSpan = html.match(/<span class="block whitespace-nowrap"[^>]*>HALO<\/span>/)
+    expect(textSpan?.[0] || '').not.toContain('background-color')
+
+    // Overlay terpilih tidak boleh melukis background di atas teks.
+    const overlay = html.match(/class="absolute z-\[70\] pointer-events-none" style="([^"]*)"/)
+    expect(overlay?.[1] || '').not.toContain('background-color')
   })
 })

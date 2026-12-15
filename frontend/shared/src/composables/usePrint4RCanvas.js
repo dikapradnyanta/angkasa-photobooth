@@ -303,7 +303,7 @@ export function usePrint4RCanvas(props, emit) {
     transform.value = null
   }
 
-  function decorStyle(el) {
+  function decorStyle(el, { plain = false } = {}) {
     const rawZ = Number(el.zIndex) || 0
     // Stiker dan teks wajib berada di layer paling atas mutlak (di atas foreground frame zIndex 20 & text zIndex 30)
     const zIndex = rawZ >= 50 ? rawZ : (50 + rawZ)
@@ -326,10 +326,11 @@ export function usePrint4RCanvas(props, emit) {
       ...base,
       fontSize: fontSize + 'px',
       // max-content menyertakan padding dari preset sehingga overlay resize mengikuti teks sebenarnya.
-      width: 'max-content'
-      // Gaya visual (background, padding, border) hanya di span di dalam templates:
-      // kalau ikut di container, kotak background ikut terduplikasi dan overlay
-      // terpilih menutupi teksnya sendiri.
+      width: 'max-content',
+      // Gaya visual (background marker, padding, border) menempel di container teks supaya
+      // ukuran template sama dengan produksi. Dipakai sekali saja (span di dalamnya polos).
+      // plain dipakai overlay terpilih: kalau overlay ikut membawa background, teks tertutup.
+      ...(plain ? {} : el.style)
     }
   }
 

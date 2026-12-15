@@ -29,12 +29,19 @@ const styledText = {
 }
 
 describe('decorStyle elemen teks', () => {
-  it('container teks tidak membawa gaya visual (background/padding)', () => {
+  it('container teks membawa gaya visual template (ukuran sama dengan produksi)', () => {
     const style = setupCanvas([styledText]).decorStyle(styledText)
+    expect(style.backgroundColor).toBe('#2f6b4f')
+    expect(style.padding).toBe('4px 10px')
+    expect(style.width).toBe('max-content')
+    expect(style.fontSize).toBe('13px')
+  })
+
+  it('overlay terpilih pakai gaya plain supaya tidak menutupi teks', () => {
+    const style = setupCanvas([styledText]).decorStyle(styledText, { plain: true })
     expect(style.backgroundColor).toBeUndefined()
     expect(style.padding).toBeUndefined()
     expect(style.width).toBe('max-content')
-    expect(style.fontSize).toBe('13px')
   })
 
   it('container stiker tetap memakai ukuran piksel', () => {

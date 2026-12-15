@@ -139,14 +139,14 @@
         @dblclick.stop="isInteractive ? (el.type === 'text' ? $emit('edit-text', el.id) : undefined) : undefined"
       >
         <img v-if="el.type === 'sticker'" :src="el.src" class="w-full h-full object-contain pointer-events-none drop-shadow-sm" />
-        <span v-else class="block whitespace-nowrap" :style="el.style">{{ el.content }}</span>
+        <span v-else class="block whitespace-nowrap">{{ el.content }}</span>
       </div>
 
       <!-- Selection overlay: geser untuk pindah, tarik titik sudut untuk skala -->
       <div
         v-if="selectedOverlay"
         class="absolute z-[70] pointer-events-none"
-        :style="decorStyle(selectedOverlay)"
+        :style="decorStyle(selectedOverlay, { plain: true })"
       >
         <span
           v-if="selectedOverlay.type === 'text'"
