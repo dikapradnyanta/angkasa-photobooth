@@ -1,7 +1,34 @@
 ﻿import { describe, it, expect } from 'vitest'
-import { canTriggerCapture, planCaptureFailure, resolveCaptureSource, shouldFallbackToDemo } from '../utils/captureFlow.js'
+import {
+  canTriggerCapture,
+  planCaptureFailure,
+  resolveCaptureSource,
+  runCaptureSequence,
+  shouldFallbackToDemo
+} from '../utils/captureFlow.js'
 
 describe('captureFlow', () => {
+  it('urutan efek jepretan: kunci fokus -> kilat -> foto masuk', async () => {
+    const steps = []
+    await runCaptureSequence({
+      onFocusLock: () => steps.push('lock'),
+      onFocusSnap: () => steps.push('snap'),
+      onFlash: () => steps.push('flash'),
+      onCaptured: () => steps.push('captured')
+    }, { sleep: async () => {} })
+    expect(steps).toEqual(['lock', 'snap', 'flash', 'captured'])
+  })
+
+  it('jeda kunci fokus dan kilat mengikuti desain', async () => {
+    const waits = []
+    await runCaptureSequence({
+      onFocusLock: () => {},
+      onFocusSnap: () => {},
+      onFlash: () => {},
+      onCaptured: () => {}
+    }, { sleep: async (ms) => { waits.push(ms) } })
+    expect(waits).toEqual([320, 180])
+  })
   it('tidak memicu capture saat busy atau sedang review', () => {
     expect(canTriggerCapture({ captureBusy: false, isReviewingPose: false })).toBe(true)
     expect(canTriggerCapture({ captureBusy: true, isReviewingPose: false })).toBe(false)

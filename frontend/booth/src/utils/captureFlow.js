@@ -1,5 +1,29 @@
 ﻿export const CAPTURE_FAILURE_TOAST_COOLDOWN_MS = 5000
 
+// Durasi efek jepretan (desain Booth 06): kunci fokus -> kilat -> foto masuk.
+export const CAPTURE_LOCK_MS = 320
+export const CAPTURE_FLASH_MS = 180
+
+// Urutan efek jepretan: zoom + blur saat mengunci fokus, lalu fokus tajam伴 kilat,
+// lalu foto muncul dan kilat meredup. Steps dipisah supaya urutannya bisa diuji.
+export async function runCaptureSequence({
+  onFocusLock,
+  onFocusSnap,
+  onFlash,
+  onCaptured
+}, {
+  lockMs = CAPTURE_LOCK_MS,
+  flashMs = CAPTURE_FLASH_MS,
+  sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+} = {}) {
+  onFocusLock()
+  await sleep(lockMs)
+  onFocusSnap()
+  onFlash()
+  await sleep(flashMs)
+  onCaptured()
+}
+
 // Sumber frame untuk jepretan: webcam sungguhan, atau mode demo (komputer tanpa kamera).
 export function resolveCaptureSource({ isWebcamActive, isDemoMode }) {
   if (isWebcamActive) return 'webcam'

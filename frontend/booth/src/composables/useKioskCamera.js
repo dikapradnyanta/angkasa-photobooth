@@ -6,6 +6,7 @@ import {
   canTriggerCapture,
   planCaptureFailure,
   resolveCaptureSource,
+  runCaptureSequence,
   shouldFallbackToDemo
 } from '@/utils/captureFlow'
 
@@ -27,6 +28,9 @@ export function useKioskCamera({
   const currentPose = ref(1)
   const countdown = ref(0)
   const isFlashing = ref(false)
+  // Tahap "mengunci fokus": viewfinder zoom + blur, reticle fokus muncul (desain Booth 06).
+  const isFocusLocking = ref(false)
+  const focusZoom = ref(1)
   const isReviewingPose = ref(false)
   const currentCapturedPosePhoto = ref(null)
 
@@ -323,6 +327,30 @@ export function useKioskCamera({
     return isDemoMode.value ? renderDemoFrame() : captureFrameFromWebcam()
   }
 
+  // Efek jepretan sesuai desain Booth 06: zoom + blur saat mengunci fokus,
+  // lalu fokus tajam + kilat, lalu foto masuk ke strip.
+  async function playCaptureSequence(photo) {
+    await runCaptureSequence({
+      onFocusLock: () => {
+        isFocusLocking.value = true
+        focusZoom.value = 1.13
+      },
+      onFocusSnap: () => {
+        focusZoom.value = 1.08
+        isFocusLocking.value = false
+      },
+      onFlash: () => {
+        isFlashing.value = true
+      },
+      onCaptured: () => {
+        currentCapturedPosePhoto.value = photo
+        isFlashing.value = false
+        focusZoom.value = 1
+        isReviewingPose.value = true
+      }
+    })
+  }
+
   async function triggerShutterFlash() {
     if (captureBusy || isReviewingPose.value) return
     captureBusy = true
@@ -352,11 +380,7 @@ export function useKioskCamera({
         const demoPhoto = captureFrame()
         if (demoPhoto) {
           captureFailures = 0
-          isFlashing.value = true
-          await new Promise(resolve => setTimeout(resolve, 200))
-          isFlashing.value = false
-          currentCapturedPosePhoto.value = demoPhoto
-          isReviewingPose.value = true
+          await playCaptureSequence(demoPhoto)
           if (captureMode.value === 'auto') {
             clearAutoConfirm()
             autoConfirmTimer = setTimeout(() => confirmCurrentPose(), 1200)
@@ -425,11 +449,7 @@ export function useKioskCamera({
       }
 
       captureFailures = 0
-      isFlashing.value = true
-      await new Promise(resolve => setTimeout(resolve, 200))
-      isFlashing.value = false
-      currentCapturedPosePhoto.value = photo
-      isReviewingPose.value = true
+      await playCaptureSequence(photo)
       if (captureMode.value === 'auto') {
         clearAutoConfirm()
         autoConfirmTimer = setTimeout(() => confirmCurrentPose(), 1200)
@@ -441,6 +461,9 @@ export function useKioskCamera({
       restartCountdownIfCameraStage()
     } finally {
       captureBusy = false
+      // Efek fokus tidak boleh menggantung kalau urutan jepretan terputus.
+      isFocusLocking.value = false
+      focusZoom.value = 1
     }
   }
 
@@ -543,6 +566,8 @@ export function useKioskCamera({
     currentPose,
     countdown,
     isFlashing,
+    isFocusLocking,
+    focusZoom,
     isReviewingPose,
     currentCapturedPosePhoto,
     videoElement,

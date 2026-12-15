@@ -56,6 +56,8 @@
         :poses="selectedPreset?.poses || 0"
         :countdown="countdown"
         :flashing="isFlashing"
+        :focus-locking="isFocusLocking"
+        :focus-zoom="focusZoom"
         :capture-mode="captureMode"
         :photos="displayPhotos"
         :frame-color="frameBg"
@@ -275,7 +277,8 @@ const configTabs = computed(() => [
 ])
 
 const {
-  currentPose, countdown, isFlashing, isReviewingPose, currentCapturedPosePhoto, isWebcamActive,
+  currentPose, countdown, isFlashing, isFocusLocking, focusZoom, isReviewingPose, currentCapturedPosePhoto,
+  isWebcamActive,
   isDemoMode, captureObjectPosition, setVideoElement, startWebcam, toggleCameraSource, enableDemoMode,
   startCameraStage, cancelPoseCountdown, takeManualPhoto, retakeCurrentPose, confirmCurrentPose, retakePhotos,
   resetPoseState, disposeCamera

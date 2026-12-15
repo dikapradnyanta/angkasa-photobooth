@@ -42,8 +42,13 @@
           autoplay
           playsinline
           muted
-          class="w-full h-full object-cover transform -scale-x-100"
-          :style="{ objectPosition }"
+          class="w-full h-full object-cover"
+          :style="{
+            objectPosition,
+            transform: `scaleX(-1) scale(${focusZoom})`,
+            filter: focusLocking ? 'blur(3.5px)' : 'none',
+            transition: 'transform 320ms ease-out, filter 240ms ease-out'
+          }"
         ></video>
 
         <div
@@ -51,7 +56,7 @@
           class="z-20 absolute top-md left-md inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-container/90 backdrop-blur-sm text-on-primary-container shadow-soft-sm text-xs font-medium"
         >
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
-          <span>{{ countdown > 0 ? `Bersiap Pose ${currentPose}` : `Siap Pose ${currentPose}` }}</span>
+          <span>{{ focusLocking ? `Pose ${currentPose} · Mengunci fokus` : (countdown > 0 ? `Bersiap Pose ${currentPose}` : `Siap Pose ${currentPose}`) }}</span>
         </div>
 
         <div
@@ -132,10 +137,10 @@
           </button>
         </div>
 
-        <!-- Indikator fokus kamera: muncul sesaat sebelum jepret (desain Stitch: reticle hidden by default) -->
+        <!-- Indikator fokus kamera: muncul saat mengunci fokus sebelum jepret (desain Booth 06) -->
         <div
-          v-if="countdown === 0 && !flashing && !reviewing && active"
-          class="pointer-events-none absolute w-24 h-24 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center" aria-hidden="true"
+          v-if="focusLocking"
+          class="pointer-events-none absolute w-24 h-24 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center animate-focus-lock" aria-hidden="true"
         >
           <span class="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-secondary-fixed rounded-tl-xs"></span>
           <span class="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-secondary-fixed rounded-tr-xs"></span>
@@ -165,7 +170,7 @@
         </div>
 
         <div
-          v-if="countdown === 0 && !flashing && !reviewing && active"
+          v-if="countdown === 0 && !flashing && !reviewing && !focusLocking && active"
           class="absolute bottom-md px-md py-xs rounded-full bg-primary-container/85 text-on-primary-container text-xs font-medium backdrop-blur-sm"
         >
           Bersiap untuk jepretan... Senyum ke arah lensa!
@@ -233,6 +238,8 @@ defineProps({
   poses: { type: Number, default: 0 },
   countdown: { type: Number, default: 0 },
   flashing: { type: Boolean, default: false },
+  focusLocking: { type: Boolean, default: false },
+  focusZoom: { type: Number, default: 1 },
   captureMode: { type: String, default: 'review' },
   photos: { type: Array, default: () => [] },
   frameColor: { type: String, default: '#f9f9fb' },
@@ -266,5 +273,24 @@ const emit = defineEmits(['toggleCamera', 'toggleDemo', 'retake', 'confirm', 'sn
 
 .animate-countdown-bounce {
   animation: countdown-bounce 1s ease-out infinite;
+}
+
+/* Reticle fokus yang mengekang saat jepretan (desain Booth 06). */
+@keyframes focus-lock {
+  0% {
+    transform: translate(-50%, -50%) scale(1.35);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-focus-lock {
+  animation: focus-lock 320ms ease-out forwards;
 }
 </style>
