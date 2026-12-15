@@ -154,7 +154,9 @@
                 class="kiosk-text-template"
                 :class="selectedTextPresetId === preset.id ? 'kiosk-text-template--on' : 'kiosk-text-template--off'"
               >
-                <span :style="preset.style">{{ preset.previewText }}</span>
+                <span class="inline-flex items-center justify-center" :style="presetBoxStyle(preset)">
+                  <span :style="presetTextStyle(preset)">{{ preset.previewText }}</span>
+                </span>
                 <span class="text-[10px] text-on-surface-variant">{{ preset.name }}</span>
               </button>
             </div>
@@ -283,6 +285,18 @@
 <script setup>
 import { ref } from 'vue'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
+import { splitTextStyle } from '@/composables/usePrint4RCanvas'
+
+// Pratinjau template mengikuti desain: kotak (background/padding) di span luar,
+// gaya teks (warna/ketebalan) di span dalam.
+function presetBoxStyle(preset) {
+  const { box } = splitTextStyle(preset.style)
+  return preset.style.transform ? { ...box, transform: preset.style.transform } : box
+}
+
+function presetTextStyle(preset) {
+  return splitTextStyle(preset.style).text
+}
 
 defineProps({
   photos: { type: Array, default: () => [] },

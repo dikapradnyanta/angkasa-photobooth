@@ -25,22 +25,40 @@ const styledText = {
   x: 50,
   y: 48,
   fontSize: 13,
-  style: { backgroundColor: '#2f6b4f', padding: '4px 10px', color: '#ffffff' }
+  style: {
+    color: '#ffffff',
+    fontWeight: '800',
+    backgroundColor: '#2f6b4f',
+    padding: '8px 16px',
+    transform: 'rotate(-2deg)'
+  }
 }
 
 describe('decorStyle elemen teks', () => {
-  it('container teks membawa gaya visual template (ukuran sama dengan produksi)', () => {
+  it('container teks membawa gaya kotak template (background + padding)', () => {
     const style = setupCanvas([styledText]).decorStyle(styledText)
     expect(style.backgroundColor).toBe('#2f6b4f')
-    expect(style.padding).toBe('4px 10px')
+    expect(style.padding).toBe('8px 16px')
     expect(style.width).toBe('max-content')
     expect(style.fontSize).toBe('13px')
+  })
+
+  it('gaya teks (warna/ketebalan) jadi gaya span, bukan container', () => {
+    const { decorStyle, decorTextStyle } = setupCanvas([styledText])
+    expect(decorStyle(styledText).color).toBeUndefined()
+    expect(decorTextStyle(styledText)).toMatchObject({ color: '#ffffff', fontWeight: '800' })
+  })
+
+  it('rotasi preset digabung ke transform posisi (tetap di tengah kanvas)', () => {
+    const style = setupCanvas([styledText]).decorStyle(styledText)
+    expect(style.transform).toBe('translate(-50%, -50%) rotate(0deg) rotate(-2deg)')
   })
 
   it('overlay terpilih pakai gaya plain supaya tidak menutupi teks', () => {
     const style = setupCanvas([styledText]).decorStyle(styledText, { plain: true })
     expect(style.backgroundColor).toBeUndefined()
-    expect(style.padding).toBeUndefined()
+    // Padding tetap dipakai supaya kotak resize pas dengan teks.
+    expect(style.padding).toBe('8px 16px')
     expect(style.width).toBe('max-content')
   })
 

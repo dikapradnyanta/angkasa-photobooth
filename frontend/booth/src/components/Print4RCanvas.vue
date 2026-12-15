@@ -139,7 +139,7 @@
         @dblclick.stop="isInteractive ? (el.type === 'text' ? $emit('edit-text', el.id) : undefined) : undefined"
       >
         <img v-if="el.type === 'sticker'" :src="el.src" class="w-full h-full object-contain pointer-events-none drop-shadow-sm" />
-        <span v-else class="block whitespace-nowrap">{{ el.content }}</span>
+        <span v-else class="block whitespace-nowrap" :style="decorTextStyle(el)">{{ el.content }}</span>
       </div>
 
       <!-- Selection overlay: geser untuk pindah, tarik titik sudut untuk skala -->
@@ -152,7 +152,7 @@
           v-if="selectedOverlay.type === 'text'"
           aria-hidden="true"
           class="invisible block whitespace-nowrap"
-          :style="selectedOverlay.style"
+          :style="decorTextStyle(selectedOverlay)"
         >{{ selectedOverlay.content }}</span>
 
         <div
@@ -322,6 +322,7 @@ const {
   onTransformMove,
   endTransform,
   decorStyle,
+  decorTextStyle,
   slotBoxStyle,
   photoImageStyle,
   slotInteractionClass,

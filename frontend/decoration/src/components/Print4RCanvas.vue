@@ -128,7 +128,7 @@
         @dblclick.stop="isInteractive ? $emit('remove-sticker', el.id) : undefined"
       >
         <img v-if="el.type === 'sticker'" :src="el.src" width="100" height="100" loading="lazy" decoding="async" :alt="el.name || 'Stiker dekorasi'" class="w-full h-full object-contain pointer-events-none drop-shadow-sm" />
-        <span v-else class="block whitespace-nowrap">{{ el.content }}</span>
+        <span v-else class="block whitespace-nowrap" :style="decorTextStyle(el)">{{ el.content }}</span>
       </div>
 
       <!-- Selection box: Figma-style move / resize / rotate for stickers -->
@@ -141,7 +141,7 @@
           v-if="selectedOverlay.type === 'text'"
           aria-hidden="true"
           class="invisible block whitespace-nowrap"
-          :style="selectedOverlay.style"
+          :style="decorTextStyle(selectedOverlay)"
         >{{ selectedOverlay.content }}</span>
         <div
           class="absolute inset-0 rounded-lg border-2 border-secondary pointer-events-auto touch-none"
@@ -267,6 +267,7 @@ const {
   onTransformMove,
   endTransform,
   decorStyle,
+  decorTextStyle,
   slotBoxStyle,
   photoImageStyle,
   slotInteractionClass,

@@ -13,6 +13,35 @@ import {
   shapeStyle
 } from './useFrameSlots'
 
+// Gaya teks dipisah dua bagian, mengikuti desain Stitch: "kotak" (background,
+// padding, border) menempel di container, "teks" (warna, ketebalan, outline)
+// menempel di span di dalamnya. Kalau digabung, background ikut memotong
+// huruf dan overlay seleksi menutupi teksnya sendiri.
+const TEXT_STYLE_KEYS = [
+  'color', 'fontFamily', 'fontWeight', 'fontStyle', 'fontVariant', 'letterSpacing',
+  'lineHeight', 'textTransform', 'textShadow', 'textDecoration', 'textDecorationColor',
+  'fontVariantNumeric'
+]
+
+// Overlay terpilih memakai gaya "polos": hanya jarak & radius, tanpa isian
+// supaya teks di bawahnya tetap terlihat.
+const PLAIN_DROP_KEYS = [
+  'backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundRepeat',
+  'backgroundPosition', 'backgroundClip', 'backgroundOrigin', 'boxShadow',
+  'clipPath', 'border', 'borderWidth', 'borderStyle', 'borderColor'
+]
+
+export function splitTextStyle(style) {
+  const box = {}
+  const text = {}
+  Object.entries(style || {}).forEach(([key, value]) => {
+    if (key === 'transform') return
+    if (TEXT_STYLE_KEYS.includes(key)) text[key] = value
+    else box[key] = value
+  })
+  return { box, text }
+}
+
 export function usePrint4RCanvas(props, emit) {
   const geometry = computed(() => props.frameGeometry)
   const hasGeometrySlots = computed(() => Array.isArray(geometry.value?.slots) && geometry.value.slots.length > 0)
@@ -309,10 +338,13 @@ export function usePrint4RCanvas(props, emit) {
     const zIndex = rawZ >= 50 ? rawZ : (50 + rawZ)
 
     const scale = Number(el.scale) || 1
+    // Rotasi preset digabung ke transform posisi; kalauoverride, teks kehilangan
+    // translate(-50%, -50%) dan tidak lagi berada di tengah.
+    const presetTransform = el.style?.transform ? ' ' + el.style.transform : ''
     const base = {
       left: `${el.x}%`,
       top: `${el.y}%`,
-      transform: `translate(-50%, -50%) rotate(${Number(el.rotation) || 0}deg)`,
+      transform: `translate(-50%, -50%) rotate(${Number(el.rotation) || 0}deg)${presetTransform}`,
       zIndex
     }
 
@@ -322,16 +354,23 @@ export function usePrint4RCanvas(props, emit) {
     }
 
     const fontSize = Math.round((Number(el.fontSize) || 12) * scale)
-    return {
+    const { box } = splitTextStyle(el.style)
+    const style = {
       ...base,
       fontSize: fontSize + 'px',
       // max-content menyertakan padding dari preset sehingga overlay resize mengikuti teks sebenarnya.
-      width: 'max-content',
-      // Gaya visual (background marker, padding, border) menempel di container teks supaya
-      // ukuran template sama dengan produksi. Dipakai sekali saja (span di dalamnya polos).
-      // plain dipakai overlay terpilih: kalau overlay ikut membawa background, teks tertutup.
-      ...(plain ? {} : el.style)
+      width: 'max-content'
     }
+    Object.entries(box).forEach(([key, value]) => {
+      if (plain && PLAIN_DROP_KEYS.includes(key)) return
+      style[key] = value
+    })
+    return style
+  }
+
+  // Gaya teks (warna, ketebalan, outline) untuk span di dalam container.
+  function decorTextStyle(el) {
+    return splitTextStyle(el.style).text
   }
 
   function slotBoxStyle(rect) {
@@ -390,6 +429,7 @@ export function usePrint4RCanvas(props, emit) {
     onTransformMove,
     endTransform,
     decorStyle,
+    decorTextStyle,
     slotBoxStyle,
     photoImageStyle,
     slotInteractionClass,

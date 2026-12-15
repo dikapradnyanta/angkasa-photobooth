@@ -10,7 +10,12 @@ const styledText = {
   x: 50,
   y: 48,
   fontSize: 13,
-  style: { backgroundColor: '#2f6b4f', padding: '4px 10px', color: '#ffffff' }
+  style: {
+    color: '#ffffff',
+    fontWeight: '800',
+    backgroundColor: '#2f6b4f',
+    padding: '8px 16px'
+  }
 }
 
 async function renderCanvas(props) {
@@ -27,15 +32,17 @@ async function renderCanvas(props) {
 }
 
 describe('teks dekorasi berstyle', () => {
-  it('gaya template hanya di container teks, span polos, overlay tanpa background', async () => {
+  it('kotak template di container, gaya teks di span, overlay tanpa background', async () => {
     const html = await renderCanvas({ decorElements: [styledText], selectedElementId: 'txt_1' })
 
-    // Container elemen teks: gaya template ikut (ukuran template = produksi).
+    // Container elemen teks: gaya kotak template ikut (background + padding).
     const elementContainer = html.match(/class="[^"]*absolute select-none[^"]*" style="([^"]*)"/)
     expect(elementContainer?.[1] || '').toContain('background-color:#2f6b4f')
+    expect(elementContainer?.[1] || '').toContain('padding:8px 16px')
 
-    // Span teks (di dalam container) tidak boleh mengulang style.
+    // Span teks: gaya warna/teks, tanpa background.
     const textSpan = html.match(/<span class="block whitespace-nowrap"[^>]*>HALO<\/span>/)
+    expect(textSpan?.[0] || '').toContain('color:#ffffff')
     expect(textSpan?.[0] || '').not.toContain('background-color')
 
     // Overlay terpilih tidak boleh melukis background di atas teks.

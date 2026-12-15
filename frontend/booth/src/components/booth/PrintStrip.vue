@@ -74,7 +74,7 @@
 
     <div v-for="el in decorElements" :key="'print-decor-' + el.id" class="absolute select-none" :style="decorStyle(el)">
       <img v-if="el.type === 'sticker'" :src="el.src" class="w-full h-auto object-contain drop-shadow-sm" />
-      <span v-else class="block whitespace-nowrap" :style="el.style">{{ el.content }}</span>
+      <span v-else class="block whitespace-nowrap" :style="decorTextStyle(el)">{{ el.content }}</span>
     </div>
   </div>
 </template>
@@ -82,6 +82,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { photoFitStyle, photoSlotAspect, resolveGeometrySlots, shapeStyle } from '@/composables/useFrameSlots'
+import { splitTextStyle } from '@/composables/usePrint4RCanvas'
 
 const props = defineProps({
   photos: { type: Array, default: () => [] },
@@ -147,10 +148,12 @@ function decorStyle(el) {
   const rawZ = Number(el.zIndex) || 0
   // Stiker dan teks harus di atas frame foreground (zIndex 20)
   const zIndex = rawZ >= 50 ? rawZ : 50 + rawZ
+  // Rotasi preset digabung ke transform posisi supaya teks tetap di tengah.
+  const presetTransform = el.style?.transform ? ' ' + el.style.transform : ''
   const base = {
     left: `${el.x}%`,
     top: `${el.y}%`,
-    transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
+    transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)${presetTransform}`,
     zIndex
   }
 
@@ -159,6 +162,11 @@ function decorStyle(el) {
   }
 
   const fontSize = Math.round((Number(el.fontSize) || 12) * (Number(el.scale) || 1))
-  return { ...base, fontSize: fontSize + 'px', ...el.style }
+  // Gaya kotak template (background/padding) di container, gaya teks di span.
+  return { ...base, fontSize: fontSize + 'px', ...splitTextStyle(el.style).box }
+}
+
+function decorTextStyle(el) {
+  return splitTextStyle(el.style).text
 }
 </script>
