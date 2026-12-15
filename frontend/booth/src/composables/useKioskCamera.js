@@ -53,8 +53,11 @@ export function useKioskCamera({
 
   function setVideoElement(el) {
     videoElement.value = el
-    if (el && mediaStream.value) {
-      el.srcObject = mediaStream.value
+    const stream = mediaStream.value
+    // Assign srcObject hanya kalau stream-nya beda: assignment ulang mereset decoding
+    // video (readyState kembali 0) dan callback ref ini dipanggil ulang tiap render.
+    if (el && stream && el.srcObject !== stream) {
+      el.srcObject = stream
       el.play?.().catch(() => {})
     }
   }
@@ -370,15 +373,20 @@ export function useKioskCamera({
         })
         captureFailures = failure.captureFailures
         const video = videoElement.value
-        console.warn('Kamera belum siap untuk jepret:', {
+        console.warn('Kamera belum siap untuk jepret:', JSON.stringify({
           sumber: source,
+          ready,
+          demo: isDemoMode.value,
           adaVideo: Boolean(video),
           lebar: video?.videoWidth || 0,
+          tinggi: video?.videoHeight || 0,
           readyState: video?.readyState ?? -1,
+          paused: video?.paused ?? null,
+          currentTime: video?.currentTime ?? null,
           webcamAktif: isWebcamActive.value,
           adaStream: Boolean(mediaStream.value),
           percobaan: captureFailures
-        })
+        }))
 
         // 1-2 kegagalan pertama: cukup diam-diam restart, toast baru setelah batas.
         if (failure.shouldToast) {
