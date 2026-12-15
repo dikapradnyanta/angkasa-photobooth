@@ -52,4 +52,13 @@ describe('geometry template frame cetak', () => {
     expect(normalizePhotoCount(9)).toBe(4)
     expect(normalizePhotoCount(0)).toBe(4)
   })
+
+  // Lubang foto artwork frame 4R: kiri x=57..540, kanan x=655..1134 (dari 1200x1800).
+  // Foto tidak boleh menutupi pita tengah frame, itu yang bikin jarak kolom hilang.
+  it('template 4 pose menyisakan pita tengah frame', () => {
+    const template = FRAME_TEMPLATES[4]
+    const [left, right] = template.columns
+    expect(left + template.width).toBeLessThanOrEqual(0.46)
+    expect(right).toBeGreaterThanOrEqual(0.54)
+  })
 })

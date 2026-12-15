@@ -31,7 +31,7 @@ function customGeometry() {
 
 describe('photoSlotAspect', () => {
   it('4 pose memakai rasio template 4R', () => {
-    expect(photoSlotAspect(4)).toBeCloseTo(1.5075, 4)
+    expect(photoSlotAspect(4)).toBeCloseTo(1.4758, 4)
     const template = FRAME_TEMPLATES[4]
     expect(photoSlotAspect(4)).toBeCloseTo(
       (template.width * template.canvas.width) / (template.height * template.canvas.height),
@@ -54,7 +54,7 @@ describe('photoSlotAspect', () => {
 
   it('fallback ke template bila semua slot geometry tidak valid', () => {
     const geometry = { canvas: { width: 1200, height: 1800 }, slots: [{ x: 0, y: 0, w: 0, h: 0 }] }
-    expect(photoSlotAspect(4, geometry)).toBeCloseTo(1.5075, 4)
+    expect(photoSlotAspect(4, geometry)).toBeCloseTo(1.4758, 4)
   })
 })
 
@@ -73,7 +73,7 @@ describe('photoCropRect', () => {
     expect(crop.height).toBeLessThanOrEqual(sourceH)
     expect(crop.x + crop.width).toBeLessThanOrEqual(sourceW)
     expect(crop.y + crop.height).toBeLessThanOrEqual(sourceH)
-    expect(crop.width / crop.height).toBeCloseTo(1.5075, 2)
+    expect(crop.width / crop.height).toBeCloseTo(1.4758, 2)
   })
 
   it('center-crop simetris untuk focus default 0.5', () => {

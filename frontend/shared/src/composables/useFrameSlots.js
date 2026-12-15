@@ -15,10 +15,10 @@ export const FRAME_TEMPLATES = {
   },
   4: {
     canvas: { width: 1204, height: 1795 },
-    columns: [0.0434, 0.5434],
-    rows: [0.0265, 0.2354, 0.4443, 0.6532],
-    width: 0.4133,
-    height: 0.1839
+    columns: [0.0475, 0.5458],
+    rows: [0.0250, 0.2333, 0.4417, 0.6517],
+    width: 0.4033,
+    height: 0.1833
   }
 }
 
