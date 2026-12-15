@@ -132,8 +132,11 @@
           </button>
         </div>
 
-        <!-- Indikator fokus kamera -->
-        <div class="pointer-events-none absolute w-24 h-24 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center" aria-hidden="true">
+        <!-- Indikator fokus kamera: muncul sesaat sebelum jepret (desain Stitch: reticle hidden by default) -->
+        <div
+          v-if="countdown === 0 && !flashing && !reviewing && active"
+          class="pointer-events-none absolute w-24 h-24 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center" aria-hidden="true"
+        >
           <span class="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-secondary-fixed rounded-tl-xs"></span>
           <span class="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-secondary-fixed rounded-tr-xs"></span>
           <span class="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-secondary-fixed rounded-bl-xs"></span>
