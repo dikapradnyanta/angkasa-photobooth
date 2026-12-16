@@ -1,12 +1,15 @@
 <script setup>
-import { ref, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 
 const props = defineProps({
   value: { type: String, required: true },
 })
 
 const copied = ref(false)
+const textEl = ref(null)
+const truncated = ref(false)
 let timer = null
+let observer = null
 
 async function copy() {
   try {
@@ -27,14 +30,29 @@ async function copy() {
   timer = setTimeout(() => (copied.value = false), 1500)
 }
 
-onBeforeUnmount(() => clearTimeout(timer))
+onMounted(() => {
+  const el = textEl.value
+  if (!el) return
+  const check = () => {
+    truncated.value = el.scrollWidth > el.clientWidth + 1
+  }
+  check()
+  observer = new ResizeObserver(check)
+  observer.observe(el)
+})
+
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  observer?.disconnect()
+})
 </script>
 
 <template>
   <div class="copy-field">
     <div class="copy-field__row">
       <div class="copy-field__box">
-        <code class="copy-field__text">{{ value }}</code>
+        <code ref="textEl" class="copy-field__text" :class="{ 'is-truncated': truncated }">{{ value }}</code>
+        <span v-if="truncated" class="copy-field__more" aria-hidden="true">...</span>
       </div>
 
       <button
@@ -67,6 +85,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .copy-field__box {
   flex: 1;
   min-width: 0;
+  position: relative;
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -77,11 +96,34 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 
 .copy-field__text {
+  flex: 1;
+  min-width: 0;
   font-size: 14px;
   line-height: 1.5;
   color: var(--color-muted);
-  word-break: break-all; /* URL panjang tetap wrap */
+  /* URL panjang dipotong jadi satu baris; nilai penuh tetap tersalin utuh. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
   user-select: all;
+}
+
+/* Beri ruang buat penanda "..." di ujung teks yang terpotong. */
+.copy-field__text.is-truncated {
+  padding-right: 22px;
+}
+
+/* Penanda "..." menumpuk di ujung teks yang terpotong, bukan memakan lebar. */
+.copy-field__more {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding-left: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-muted);
+  background: var(--color-paper-2);
 }
 
 .copy-field__btn {
