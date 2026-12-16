@@ -186,6 +186,17 @@ export const dashboardApi = {
     return request(`/admin/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }, API_ROOT_URL)
   },
 
+  // Lepas bilik paksa untuk sesi yang nyangkut (AB-79).
+  forceRelease(sessionId, reason) {
+    return withIdempotency(`session:force-release:${sessionId}`, (idempotencyKey) =>
+      request(`/admin/sessions/${encodeURIComponent(sessionId)}/force-release`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+        idempotencyKey
+      }, API_ROOT_URL)
+    )
+  },
+
   markInvoicePaid(id) {
     return withIdempotency(`invoice:paid:${id}`, (idempotencyKey) =>
       request(`/admin/invoices/${encodeURIComponent(id)}/mark-paid`, {
