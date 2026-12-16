@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Booth;
 
+use App\Events\SessionStatusChanged;
 use App\Http\Controllers\Contract\DashboardController;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\Counter;
 use App\Models\Kiosk;
+use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
+use App\Services\PaymentStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -38,6 +41,7 @@ class BoothController extends Controller
             ->get();
 
         $data = Preset::query()
+            ->visibleForKiosk($request->user()->scopedKioskId())
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->get()
@@ -134,6 +138,13 @@ class BoothController extends Controller
             ], 404);
         }
 
+        // Preset hanya bisa dipakai oleh booth pemiliknya (AB-79).
+        if (! $preset->isVisibleForKiosk($request->user()->scopedKioskId())) {
+            return response()->json([
+                'error' => ['code' => 'PRESET_NOT_FOUND', 'message' => 'Preset tidak tersedia untuk booth ini.'],
+            ], 404);
+        }
+
         $selectedFrameId = $validated['frame_id'] ?? null;
         $frameIds = array_map('strval', (array) ($preset->layout['active_frame_ids'] ?? []));
         $compatibleFrameIds = $this->compatibleFrameIds($frameIds, (int) $preset->photo_count);
@@ -189,10 +200,61 @@ class BoothController extends Controller
     }
 
     /**
+     * GET /api/booth/sessions/current
+     *
+     * Sesi aktif milik kiosk — dipakai layar kiosk untuk melanjutkan sesi yang
+     * tertinggal (mis. setelah refresh / timeout) alih-alih membuat sesi baru
+     * yang akan ditolak dengan KIOSK_BUSY (AB-79).
+     */
+    public function currentSession(Request $request): JsonResponse
+    {
+        $kiosk = Kiosk::forAdmin($request->user());
+
+        if (! $kiosk) {
+            return response()->json([
+                'error' => ['code' => 'KIOSK_NOT_FOUND', 'message' => 'Kiosk belum terdaftar.'],
+            ], 404);
+        }
+
+        $session = Session::activeForKiosk((string) $kiosk->_id)->first();
+
+        if (! $session) {
+            return response()->json(['status' => 'success', 'data' => null]);
+        }
+
+        // Token handoff hanya berlaku 5 menit; sesi yang tertinggal lama
+        // butuh token baru supaya QR di layar kiosk tetap bisa discan.
+        if (! $session->handoff_used_at && (! $session->handoff_expires_at || $session->handoff_expires_at->isPast())) {
+            $session->handoff_token = Str::random(32);
+            $session->handoff_expires_at = now()->addMinutes(5);
+            $session->save();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'id' => (string) $session->_id,
+                'session_number' => $session->session_number,
+                'share_token' => $session->share_token,
+                'handoff_token' => $session->handoff_used_at ? null : $session->handoff_token,
+                'status' => $session->status,
+                'amount_idr' => (int) $session->amount_idr,
+                'preset' => $session->preset_snapshot,
+                'photo_count' => count($session->photos ?? []),
+                'created_at' => $session->created_at?->toISOString(),
+            ],
+        ]);
+    }
+
+    /**
      * POST /api/booth/sessions/{session}/release
      * Validasi pembayaran + handoff sebelum bilik dibebaskan untuk antrean berikutnya.
+     *
+     * Body `force: true` melepas bilik tanpa syarat QR discan — untuk sesi
+     * terlantar (pengunjung tidak.scan/membayar). Sesi dibatalkan supaya
+     * pengunjung tidak bisa melanjutkan pembayaran (AB-79).
      */
-    public function releaseSession(Request $request, string $session): JsonResponse
+    public function releaseSession(Request $request, string $session, PaymentStateService $payments): JsonResponse
     {
         $kiosk = Kiosk::forAdmin($request->user());
 
@@ -223,13 +285,17 @@ class BoothController extends Controller
             ]);
         }
 
-        if (! $boothSession->handoff_used_at) {
+        if (! $boothSession->handoff_used_at && ! $request->boolean('force')) {
             return response()->json([
                 'error' => [
                     'code' => 'HANDOFF_REQUIRED',
                     'message' => 'QR sesi belum di-scan di HP pengunjung.',
                 ],
             ], 422);
+        }
+
+        if (! $boothSession->handoff_used_at) {
+            return $this->abandonSession($boothSession, $payments);
         }
 
         $boothSession->booth_released_at = now();
@@ -242,6 +308,42 @@ class BoothController extends Controller
                 'booth_released_at' => $boothSession->booth_released_at?->toISOString(),
             ],
             'message' => 'Pembayaran tervalidasi. Bilik siap untuk antrean berikutnya.',
+        ]);
+    }
+
+    /**
+     * Lepas bilik paksa untuk sesi terlantar: batalkan sesi, tandai
+     * pembayaran yang belum lunas sebagai FAILED, lalu bebaskan bilik.
+     */
+    private function abandonSession(Session $boothSession, PaymentStateService $payments): JsonResponse
+    {
+        $oldStatus = $boothSession->status;
+
+        if ($boothSession->canTransitionTo('CANCELLED')) {
+            $boothSession->transitionTo('CANCELLED');
+        } else {
+            $boothSession->booth_released_at = now();
+        }
+
+        $boothSession->save();
+
+        foreach (Payment::forSession((string) $boothSession->_id)->where('status', 'PENDING')->get() as $payment) {
+            $payments->markUnsettled($payment, 'FAILED', [
+                'cancelled_at' => now(),
+                'cancel_reason' => 'Sesi dibatalkan dari kiosk',
+            ]);
+        }
+
+        SessionStatusChanged::dispatch($boothSession, $oldStatus, $boothSession->status);
+
+        return response()->json([
+            'data' => [
+                'session_id' => (string) $boothSession->_id,
+                'session_number' => $boothSession->session_number,
+                'status' => $boothSession->status,
+                'booth_released_at' => $boothSession->booth_released_at?->toISOString(),
+            ],
+            'message' => 'Sesi dibatalkan. Bilik siap untuk antrean berikutnya.',
         ]);
     }
 

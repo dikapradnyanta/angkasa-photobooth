@@ -430,9 +430,11 @@ class SessionController extends Controller
 
     /**
      * POST /api/admin/sessions/{id}/force-release
-     * Lepaskan bilik secara paksa saat sesi DONE tetapi belum di-release kasir.
+     * Lepaskan bilik secara paksa: sesi belum dibayar dibatalkan, sesi yang
+     * sudah lunas hanya dilepas (AB-79: dashboard harus bisa freeing bilik
+     * yang tersesesi terlantar).
      */
-    public function forceRelease(string $id, Request $request): JsonResponse
+    public function forceRelease(string $id, Request $request, PaymentStateService $payments): JsonResponse
     {
         $session = $this->resolveSession($request, $id);
 
@@ -464,17 +466,25 @@ class SessionController extends Controller
             ->where('status', 'PAID')
             ->exists();
 
-        if (! $paymentPaid) {
-            return response()->json([
-                'error' => [
-                    'code' => 'PAYMENT_NOT_PAID',
-                    'message' => 'Pembayaran untuk sesi ini belum lunas.',
-                ],
-            ], 422);
+        $oldStatus = $session->status;
+
+        if (! $paymentPaid && ! $session->isTerminal()) {
+            // Sesi belum dibayar: batalkan agar pengunjung tidak bisa
+            // melanjutkan pembayaran pada sesi yang sudah ditinggalkan.
+            $session->transitionTo('CANCELLED');
+
+            foreach (Payment::forSession((string) $session->_id)->where('status', 'PENDING')->get() as $payment) {
+                $payments->markUnsettled($payment, 'FAILED', [
+                    'cancelled_at' => now(),
+                    'cancel_reason' => 'Sesi dibatalkan dari dashboard',
+                ]);
+            }
         }
 
         $session->booth_released_at = now();
         $session->save();
+
+        SessionStatusChanged::dispatch($session, $oldStatus, $session->status);
 
         AuditLogger::record(
             $request,

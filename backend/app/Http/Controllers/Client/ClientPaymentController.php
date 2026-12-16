@@ -180,21 +180,7 @@ class ClientPaymentController extends Controller
 
     private function paymentPayload(Payment $payment, bool $isPaid, array $gateway = []): array
     {
-        $actions = $gateway['actions'] ?? $payment->midtrans_payload['actions'] ?? [];
-        $qrUrl = null;
-        $qrUrlV2 = null;
-
-        foreach ($actions as $action) {
-            $name = $action['name'] ?? '';
-
-            if ($name === 'generate-qr-code') {
-                $qrUrl = $action['url'] ?? null;
-            }
-
-            if ($name === 'generate-qr-code-v2') {
-                $qrUrlV2 = $action['url'] ?? null;
-            }
-        }
+        $qr = $payment->qrInfo($gateway['actions'] ?? null);
 
         return [
             'has_invoice' => true,
@@ -206,9 +192,9 @@ class ClientPaymentController extends Controller
             'amount_idr' => (int) $payment->amount_idr,
             'formatted_amount' => $payment->formattedAmount(),
             'method' => $payment->method,
-            'qr_string' => ($payment->midtrans_payload ?? [])['qr_string'] ?? $gateway['qr_string'] ?? null,
-            'qr_url' => $qrUrl,
-            'qr_url_v2' => $qrUrlV2,
+            'qr_string' => $gateway['qr_string'] ?? $qr['qr_string'],
+            'qr_url' => $qr['qr_url'],
+            'qr_url_v2' => $qr['qr_url_v2'],
             'expired_at' => $payment->expired_at?->toIso8601String(),
             'paid_at' => $payment->paid_at?->toIso8601String(),
         ];

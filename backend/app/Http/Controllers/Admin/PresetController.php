@@ -30,7 +30,10 @@ class PresetController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Preset::query()->orderBy('sort_order')->orderBy('created_at');
+        $query = Preset::query()
+            ->visibleForKiosk($request->user()->scopedKioskId())
+            ->orderBy('sort_order')
+            ->orderBy('created_at');
 
         // Filter: is_active
         if ($request->has('active')) {
@@ -85,6 +88,10 @@ class PresetController extends Controller
             (int) $validated['photo_count']
         );
 
+        // Preset dibuat untuk booth operator ini; superadmin (tanpa kiosk)
+        // membuat preset katalog bersama (kiosk_id null).
+        $validated['kiosk_id'] = $request->user()->scopedKioskId();
+
         $preset = Preset::create($validated);
 
         AuditLogger::record($request, 'preset.create', 'Preset', (string) $preset->_id, [], $this->auditSnapshot($preset));
@@ -117,6 +124,10 @@ class PresetController extends Controller
 
         if (! $preset) {
             return $this->notFound();
+        }
+
+        if ($forbidden = $this->guardOwnership($request, $preset)) {
+            return $forbidden;
         }
 
         $validated = $request->validate([
@@ -176,6 +187,10 @@ class PresetController extends Controller
             return $this->notFound();
         }
 
+        if ($forbidden = $this->guardOwnership($request, $preset)) {
+            return $forbidden;
+        }
+
         $snapshot = $this->auditSnapshot($preset);
 
         $preset->delete();
@@ -205,6 +220,8 @@ class PresetController extends Controller
         $copy->slug = $this->generateUniqueSlug($original->name.' Copy');
         $copy->is_active = false;   // draft dulu
         $copy->sort_order = $original->sort_order + 1;
+        // Salinan menjadi milik booth pemohon (preset katalog bersama → preset booth).
+        $copy->kiosk_id = $request->user()->scopedKioskId();
 
         // Unset _id agar MongoDB assign ID baru
         unset($copy->_id);
@@ -253,6 +270,30 @@ class PresetController extends Controller
                 'message' => 'Preset tidak ditemukan.',
             ],
         ], 404);
+    }
+
+    /**
+     * Preset milik booth lain tidak boleh diubah operator.
+     * Preset katalog bersama (kiosk_id null) tetap boleh disunting siapa saja.
+     */
+    private function guardOwnership(Request $request, Preset $preset): ?JsonResponse
+    {
+        $owner = $preset->kiosk_id;
+
+        if ($owner === null || $owner === '') {
+            return null;
+        }
+
+        if ($request->user()->canAccessKiosk((string) $owner)) {
+            return null;
+        }
+
+        return response()->json([
+            'error' => [
+                'code' => 'FORBIDDEN',
+                'message' => 'Preset ini milik booth lain.',
+            ],
+        ], 403);
     }
 
     /**
