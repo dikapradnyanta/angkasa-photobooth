@@ -274,13 +274,53 @@ export function useKioskPayment({
     const currentCode = sessionCode.value
 
     try {
-      await boothApi.releaseSession(sessionId.value)
+      // force: true — kalau pengunjung belum scan QR, sesi dibatalkan dan
+      // bilik tetap bisa dipakai untuk antrean berikutnya (AB-79).
+      await boothApi.releaseSession(sessionId.value, { force: true })
       resetSession()
       showToast(`Sesi ${currentCode} tervalidasi. Bilik kamera siap untuk antrean berikutnya.`, 'success', 6000)
     } catch (e) {
       showToast(e?.message || 'Validasi kasir gagal. Coba lagi.', 'error')
     } finally {
       isReleasing.value = false
+    }
+  }
+
+  /**
+   * Lanjutkan sesi yang tertinggal (mis. setelah refresh / timeout layar).
+   * Backend mengembalikan sesi aktif milik kiosk; QR sesi ditampilkan lagi
+   * supaya pengunjung bisa melanjutkan di HP (AB-79).
+   */
+  async function resumeSession() {
+    try {
+      const response = await boothApi.getCurrentSession()
+      const data = response?.data
+
+      if (!data) return false
+
+      const snapshot = data.preset || {}
+
+      sessionToken.value = data.share_token || ''
+      handoffToken.value = data.handoff_token || ''
+      sessionId.value = data.id || ''
+      sessionNumber.value = data.session_number ?? null
+      selectedPreset.value = {
+        id: '',
+        name: snapshot.name || 'Paket Foto',
+        price: Number(snapshot.price_idr || 0),
+        poses: Number(snapshot.photo_count || 0),
+        frameLayout: snapshot.layout?.frame_layout || 'single',
+        frameGeometry: snapshot.frame_geometry || null,
+      }
+      selectedFrameId.value = snapshot.selected_frame_id || ''
+      stage.value = 'qr-connect'
+
+      showToast(`Sesi ${sessionCode.value} dilanjutkan.`, 'info', 4000)
+
+      return true
+    } catch (e) {
+      console.warn('Gagal melanjutkan sesi terakhir:', e)
+      return false
     }
   }
 
@@ -358,6 +398,7 @@ export function useKioskPayment({
     pollPaymentStatus,
     resetSession,
     finishSession,
-    finishAndFreeBooth
+    finishAndFreeBooth,
+    resumeSession
   }
 }

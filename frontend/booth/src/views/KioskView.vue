@@ -291,7 +291,8 @@ const {
   sessionCode, paymentQrUrl, paymentQrPayload, paymentQrUrls, isSimulatedQris,
   paymentStatusLabel, paymentCountdown, mobileEditorQR, shareUrl, dashboardUrl,
   printProgress, printRequestedAt, continueAfterPhotos, startPayment, triggerBrowserPrint,
-  onBeforePrint, onAfterPrint, loadKioskData, resetSession, finishSession, finishAndFreeBooth
+  onBeforePrint, onAfterPrint, loadKioskData, resetSession, finishSession, finishAndFreeBooth,
+  resumeSession
 } = useKioskPayment({
   stage, selectedPreset, selectedFrameId, frameOptions, frameGeometry, frameLayout,
   displayPhotos, capturedPhotos, decorElements, stripText, selectedFilter,
@@ -336,10 +337,14 @@ async function sendHeartbeat() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('beforeprint', onBeforePrint)
   window.addEventListener('afterprint', onAfterPrint)
-  loadKioskData()
+  await loadKioskData()
+  // Sesi yang tertinggal (refresh / timeout) dilanjutkan, bukan digagalkan.
+  if (!authRequired.value) {
+    await resumeSession()
+  }
   sendHeartbeat()
   heartbeatTimer = setInterval(sendHeartbeat, 30000)
 
