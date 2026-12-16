@@ -46,13 +46,16 @@ class ShareController extends Controller
             ], 404);
         }
 
-        // Sesi masih berlangsung — belum bisa diunduh, tapi beri info
+        // Sesi masih berlangsung — foto yang sudah tersimpan tetap ditampilkan
+        // ke pemegang share_token (dashboard/booth memakai tautan ini sebagai QR sesi).
         if ($session->isAccessible()) {
             return response()->json([
                 'data' => [
                     'status' => 'in_progress',
                     'message' => 'Sesi foto sedang berlangsung. Tautan unduh akan tersedia setelah sesi selesai.',
                     'session_status' => $session->status,
+                    'photos' => $session->photos ?? [],
+                    'photo_count' => $session->photoCount(),
                 ],
             ], 202);
         }

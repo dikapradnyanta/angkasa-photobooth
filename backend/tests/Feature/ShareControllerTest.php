@@ -215,6 +215,24 @@ class ShareControllerTest extends TestCase
     }
 
     #[Test]
+    public function in_progress_response_includes_saved_photos(): void
+    {
+        $token = Str::random(32);
+        Session::factory()->decorating()->withToken($token)->create([
+            'photos' => [
+                ['cloudinary_id' => 'local-1-1', 'url' => 'data:image/jpeg;base64,AAAA', 'thumbnail_url' => 'data:image/jpeg;base64,AAAA'],
+            ],
+        ]);
+
+        $response = $this->getJson("/api/share/{$token}");
+
+        $response->assertStatus(202)
+            ->assertJsonPath('data.session_status', 'DECORATING')
+            ->assertJsonPath('data.photo_count', 1)
+            ->assertJsonPath('data.photos.0.url', 'data:image/jpeg;base64,AAAA');
+    }
+
+    #[Test]
     public function returns_202_for_decorating_session(): void
     {
         $token = Str::random(32);
