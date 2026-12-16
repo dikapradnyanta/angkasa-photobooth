@@ -3,9 +3,6 @@ export default {
   content: [
     "./index.html",
     "./src/**/*.{vue,js,ts,jsx,tsx}",
-    // Komponen bersama di frontend/shared ikut discan agar utility class-nya
-    // ikut ter-emit ke CSS setiap app.
-    "../shared/src/**/*.{vue,js,ts,jsx,tsx}",
   ],
   darkMode: "class",
   theme: {
@@ -30,7 +27,8 @@ export default {
         "primary": "#15102f",
         "on-primary": "#ffffff",
         "primary-container": "#2a2545",
-        "on-primary-container": "#938cb2",
+        // primary-container gelap -> teksnya harus terang (CTA "Selesai", pill aktif).
+        "on-primary-container": "#fbf9ff",
         "inverse-primary": "#c9c1ea",
         "secondary": "#5854a6",
         "on-secondary": "#ffffff",
@@ -62,6 +60,15 @@ export default {
         "ink-2": "#2a2545",
         "muted": "#5c5773",
         "rule": "#d8d3e6",
+        // Alias brand dari Stitch "Angkasa Digital Design System" (paper / ink / accent).
+        "paper": "#f7f5fb",
+        "paper-2": "#efecf7",
+        "paper-3": "#e4dff2",
+        "accent": "#5854a6",
+        "on-accent": "#fbf9ff",
+        "focus": "#5854a6",
+        "on-warning": "#fbf9ff",
+        "on-success": "#fbf9ff",
         "success": "#2f6b4f",
         "success-container": "#dcefe3",
         "on-success-container": "#1d4a35",
@@ -70,12 +77,15 @@ export default {
         "on-warning-container": "#5f3d09",
       },
       borderRadius: {
-        'sm': '0.5rem',
-        'DEFAULT': '1rem',
-        'md': '1.5rem',
-        'lg': '2rem',
-        'xl': '3rem',
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '32px',
+        'xl': '48px',
         'full': '9999px',
+        // Alias Stitch: card = 20px, pill = 9999px.
+        'card': '20px',
+        'pill': '9999px',
       },
       spacing: {
         'margin': '2.5rem',
@@ -85,9 +95,30 @@ export default {
         'space-md': '1rem',
         'space-lg': '1.5rem',
         'space-xl': '2.25rem',
+        // Skala spacing Stitch (Angkasa Digital Design System).
+        '3xs': '2px',
+        '2xs': '4px',
+        'xs': '8px',
+        'sm': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '40px',
+        '2xl': '64px',
+        '3xl': '96px',
+        '4xl': '144px',
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'sans-serif'],
+        sm: ['"Plus Jakarta Sans"', 'sans-serif'],
+        xs: ['"Plus Jakarta Sans"', 'sans-serif'],
+        md: ['"Plus Jakarta Sans"', 'sans-serif'],
+        lg: ['"Plus Jakarta Sans"', 'sans-serif'],
+        xl: ['"Plus Jakarta Sans"', 'sans-serif'],
+        '2xl': ['"Plus Jakarta Sans"', 'sans-serif'],
+        section: ['"Plus Jakarta Sans"', 'sans-serif'],
+        title: ['"Plus Jakarta Sans"', 'sans-serif'],
+        lead: ['"Plus Jakarta Sans"', 'sans-serif'],
       },
       boxShadow: {
         'soft-sm': '0 4px 16px rgba(42, 37, 69, 0.04)',

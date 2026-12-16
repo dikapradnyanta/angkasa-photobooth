@@ -78,7 +78,7 @@
 </template>
 
 <script setup>
-import AngkasaLogo from '@/components/AngkasaLogo.vue'
+import AngkasaLogo from '@shared/components/AngkasaLogo.vue'
 
 defineProps({
   idle: { type: Boolean, default: false },
