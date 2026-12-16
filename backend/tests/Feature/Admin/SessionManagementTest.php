@@ -995,9 +995,11 @@ class SessionManagementTest extends TestCase
     }
 
     #[Test]
-    public function force_release_returns_422_without_paid_payment(): void
+    public function force_release_cancels_unpaid_session_instead_of_rejecting_it(): void
     {
-        $session = Session::factory()->done()->create([
+        // AB-79: dashboard harus bisa membebaskan bilik yang macet even kalau
+        // sesi belum dibayar — sesi dibatalkan, bukan ditolak.
+        $session = Session::factory()->active()->create([
             'kiosk_id' => (string) $this->kiosk->_id,
             'booth_release_pending_at' => now(),
         ]);
@@ -1008,16 +1010,11 @@ class SessionManagementTest extends TestCase
 
         $this->postJson("/api/admin/sessions/{$session->_id}/force-release", [
             'reason' => 'Perlu dibersihkan',
-        ])
-            ->assertUnprocessable()
-            ->assertJson([
-                'error' => [
-                    'code' => 'PAYMENT_NOT_PAID',
-                    'message' => 'Pembayaran untuk sesi ini belum lunas.',
-                ],
-            ]);
+        ])->assertOk();
 
-        $this->assertNull($session->fresh()->booth_released_at);
+        $session->refresh();
+        $this->assertSame('CANCELLED', $session->status);
+        $this->assertNotNull($session->booth_released_at);
     }
 
     #[Test]

@@ -219,6 +219,7 @@ class DashboardController extends Controller
         $preset = $session->preset_id ? Preset::where('_id', $session->preset_id)->first() : null;
         $payment = $session->payment_id ? Payment::where('_id', $session->payment_id)->first() : null;
         $payment ??= Payment::where('session_id', (string) $session->_id)->first();
+        $qr = $payment?->qrInfo();
         $photos = collect($session->photos ?? [])->map(fn (array $photo, int $index): array => [
             'id' => (string) ($photo['id'] ?? $index + 1),
             'pose_index' => (int) ($photo['pose_index'] ?? $index + 1),
@@ -247,6 +248,14 @@ class DashboardController extends Controller
                     'status' => $payment->status,
                     'paid_at' => $payment->paid_at?->toIso8601String(),
                     'invoice_ref' => $payment->invoice_ref,
+                    'order_id' => $payment->midtrans_order_id,
+                    'amount_idr' => (int) $payment->amount_idr,
+                    'expired_at' => $payment->expired_at?->toIso8601String(),
+                    // QR bayar + link QRIS (dari payload Midtrans) supaya operator
+                    // bisa menampilkan dan menyalinnya dari dashboard.
+                    'qr_url' => $qr['qr_url'] ?? null,
+                    'qr_url_v2' => $qr['qr_url_v2'] ?? null,
+                    'qr_string' => $qr['qr_string'] ?? null,
                 ] : null,
                 'print_job' => [
                     'status' => $session->status === 'DONE' ? 'Tercetak' : 'Menunggu',
@@ -265,30 +274,33 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function presets(): JsonResponse
+    public function presets(Request $request): JsonResponse
     {
-        $data = Preset::query()->orderBy('sort_order')->get()->map(function (Preset $preset): array {
-            $layout = $preset->layout ?? [];
+        $data = Preset::query()
+            ->visibleForKiosk($this->kioskIdFor($request))
+            ->orderBy('sort_order')
+            ->get()->map(function (Preset $preset): array {
+                $layout = $preset->layout ?? [];
 
-            return [
-                'id' => (string) $preset->_id,
-                'code' => $preset->slug,
-                'name' => $preset->name,
-                'category' => $layout['category'] ?? 'Photostrip',
-                'description' => $preset->description,
-                'active' => (bool) $preset->is_active,
-                'badge' => $layout['badge'] ?? null,
-                'accent_color' => $layout['accent_color'] ?? '#8E8AE0',
-                'layout_config' => $layout,
-                'pricing_config' => [
-                    'session_price' => (int) $preset->price_idr,
-                    'print_price_per_copy' => (int) ($layout['print_price_per_copy'] ?? 0),
-                    'free_prints_included' => (int) ($layout['free_prints_included'] ?? 0),
-                ],
-                'active_frame_ids' => $layout['active_frame_ids'] ?? [],
-                'active_sticker_ids' => $layout['active_sticker_ids'] ?? [],
-            ];
-        })->values()->all();
+                return [
+                    'id' => (string) $preset->_id,
+                    'code' => $preset->slug,
+                    'name' => $preset->name,
+                    'category' => $layout['category'] ?? 'Photostrip',
+                    'description' => $preset->description,
+                    'active' => (bool) $preset->is_active,
+                    'badge' => $layout['badge'] ?? null,
+                    'accent_color' => $layout['accent_color'] ?? '#8E8AE0',
+                    'layout_config' => $layout,
+                    'pricing_config' => [
+                        'session_price' => (int) $preset->price_idr,
+                        'print_price_per_copy' => (int) ($layout['print_price_per_copy'] ?? 0),
+                        'free_prints_included' => (int) ($layout['free_prints_included'] ?? 0),
+                    ],
+                    'active_frame_ids' => $layout['active_frame_ids'] ?? [],
+                    'active_sticker_ids' => $layout['active_sticker_ids'] ?? [],
+                ];
+            })->values()->all();
 
         return response()->json(['status' => 'success', 'data' => $data]);
     }
