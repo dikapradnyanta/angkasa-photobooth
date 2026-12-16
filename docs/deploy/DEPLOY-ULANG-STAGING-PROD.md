@@ -43,7 +43,7 @@ dig +short staging-api.angkasa.digital     # 217.216.146.14
 |-----------|--------|
 | Akses repo | `git push` ke `dikapradnyanta/angkasa-photobooth` |
 | Akses GitHub | `gh` CLI sudah login (`gh auth status`) |
-| Akses VPS | SSH ke `root@217.216.146.14 -p 20335` (VPS **hanya menerima publickey**, password tidak aktif) |
+| Akses VPS | SSH ke `deploy@217.216.146.14 -p 20335` (user `deploy` accepts password **dan** key `~/.ssh/angkasabooth_vps`; `root` hanya boleh publickey) |
 | Akses Vercel | Login ke dashboard Vercel (project `decoration`, `booth`, `dashboard`) |
 | Node.js | v20 (versi yang dipakai CI) |
 
@@ -151,8 +151,15 @@ Yang **tidak** disentuh: `frontend/`, `docs/`, `deploy/` selain script yang dipa
 ssh -p 20335 deploy@217.216.146.14
 # WAJIB sebagai user `deploy` — alias SSH `github-angkasa` ada di
 # /home/deploy/.ssh/config dan hanya resolve untuk user tersebut.
-sudo -u deploy /opt/angkasabooth-deploy/deploy.sh staging
+sudo -u deploy -H bash -c 'set -a; . /etc/angkasabooth-deploy.env; set +a; \
+  /opt/angkasabooth-deploy/deploy.sh staging'
 ```
+
+> **Penting:** `deploy.sh` membaca konfigurasi dari *environment* (`REPO_DIR`,
+> `BRANCH_*`, `HEALTH_URL_*`, `COMPOSE_FILE_*`). File `/etc/angkasabooth-deploy.env`
+> hanya di-`export` oleh systemd saat agent berjalan. Kalau dijalankan manual
+> tanpa memuat file itu, script gagal di baris pertama:
+> `REPO_DIR: REPO_DIR belum diisi`. Jadi **wajib** `set -a; . /etc/angkasabooth-deploy.env; set +a`.
 
 Contoh output sukses:
 
@@ -173,12 +180,22 @@ Health check OK (percobaan 1)
 
 ```bash
 ssh -p 20335 deploy@217.216.146.14
-sudo -u deploy /opt/angkasabooth-deploy/deploy.sh production
+sudo -u deploy -H bash -c 'set -a; . /etc/angkasabooth-deploy.env; set +a; \
+  /opt/angkasabooth-deploy/deploy.sh production'
 ```
 
-> Production memakai `BRANCH_PRODUCTION` (default `main`). **Pastikan nilainya `main`**
+> Production memakai `BRANCH_PRODUCTION`. **Pastikan nilainya `main`**
 > di `/etc/angkasabooth-deploy.env` — kalau masih `staging`, production akan ikut
 > deploy isi staging.
+>
+> ⚠️ **Kondisi server saat ini: `BRANCH_PRODUCTION=staging`.** Kalau production
+> di-deploy sebelum nilainya diubah ke `main`, container production akan memakai
+> build dari branch `staging`. Perbaiki dulu:
+>
+> ```bash
+> sudo sed -i 's/^BRANCH_PRODUCTION=.*/BRANCH_PRODUCTION=main/' /etc/angkasabooth-deploy.env
+> sudo systemctl restart angkasabooth-deploy.service
+> ```
 
 ### 4.4 Deploy via Telegram Bot (Deploy Agent)
 
@@ -261,7 +278,8 @@ curl -sI https://staging-deco.angkasa.digital/ | grep -i x-vercel-id
 ### Backend → staging
 
 ```bash
-ssh -p 20335 deploy@217.216.146.14 "sudo -u deploy /opt/angkasabooth-deploy/deploy.sh staging"
+ssh -p 20335 deploy@217.216.146.14 \
+  "sudo -u deploy -H bash -c 'set -a; . /etc/angkasabooth-deploy.env; set +a; /opt/angkasabooth-deploy/deploy.sh staging'"
 ```
 
 ### Release staging → production
@@ -275,7 +293,8 @@ curl -s https://deco.angkasa.digital/ | grep -o 'assets/index-[^"]*\.js'
 ### Backend → production
 
 ```bash
-ssh -p 20335 deploy@217.216.146.14 "sudo -u deploy /opt/angkasabooth-deploy/deploy.sh production"
+ssh -p 20335 deploy@217.216.146.14 \
+  "sudo -u deploy -H bash -c 'set -a; . /etc/angkasabooth-deploy.env; set +a; /opt/angkasabooth-deploy/deploy.sh production'"
 ```
 
 ---
@@ -287,10 +306,11 @@ ssh -p 20335 deploy@217.216.146.14 "sudo -u deploy /opt/angkasabooth-deploy/depl
 | Frontend masih versi lama setelah merge | Vercel belum selesai build / cache | cek `x-vercel-id` berubah; redeploy manual dari dashboard Vercel |
 | Client PWA masih tampil UI lama | Service worker masih pakai cache lama | unregister SW + hapus Cache Storage di DevTools; naikkan `VERSION` di `sw.js` |
 | `deploy.sh` gagal di `git fetch` | Dijalankan sebagai `root` (alias `github-angkasa` tidak resolve) | jalankan sebagai `deploy` |
+| `deploy.sh` keluar: `REPO_DIR: REPO_DIR belum diisi` | Env dari `/etc/angkasabooth-deploy.env` tidak di-load (systemd yang biasanya meng-export) | bungkus: `set -a; . /etc/angkasabooth-deploy.env; set +a;` |
 | `deploy.sh` exit 3 "deploy lain sedang berjalan" | Lock file `/var/lock/angkasabooth-deploy.lock` masih dipegang | tunggu job sebelumnya selesai |
-| Health check gagal 10x | Container belum siap / env salah | `docker logs angkasabooth_app_staging`; cek `.env` di `/home/deploy/angkasa-photobooth/backend/` |
+| Health check gagal 10x | Container belum siap / env salah | `docker logs angkasabooth_app_staging`; cek `.env` di `/home/deploy/angkasabooth-photobooth/backend/` |
 | Production ikut deploy isi staging | `BRANCH_PRODUCTION=staging` di env | ubah ke `main` di `/etc/angkasabooth-deploy.env`, restart agent |
-| SSH `Permission denied (publickey)` | Password root dinonaktifkan di VPS | pakai key SSH (deploy user), bukan password |
+| SSH `Permission denied (publickey)` | Login `root` hanya boleh publickey (`Match User root` di `sshd_config.d/angkasabooth-hardening.conf`) | pakai user `deploy` (password + key) atau key untuk root |
 | `404` saat buka `/editor?share_token=…` | SPA fallback nginx/Vercel tidak rewrite | pastikan rewrite `/(.*) → /index.html` (lihat `frontend/*/vercel.json`) |
 
 ---

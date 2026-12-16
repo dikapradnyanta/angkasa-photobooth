@@ -45,10 +45,21 @@ sudo usermod -aG 999 deploy
 ## Deploy manual
 
 ```bash
-sudo -u deploy /opt/angkasabooth-deploy/deploy.sh staging
-sudo -u deploy /opt/angkasabooth-deploy/deploy.sh production
+sudo -u deploy -H bash -c 'set -a; . /etc/angkasabooth-deploy.env; set +a; \
+  /opt/angkasabooth-deploy/deploy.sh staging'
+sudo -u deploy -H bash -c 'set -a; . /etc/angkasabooth-deploy.env; set +a; \
+  /opt/angkasabooth-deploy/deploy.sh production'
 ```
 
 `deploy.sh` butuh `git fetch` sebagai user `deploy` (alias SSH `github-angkasa`
 didefinisikan di `/home/deploy/.ssh/config`) — jalankan sebagai `deploy`, bukan `root`,
 agar alias tersebut resolve.
+
+`deploy.sh` juga membaca konfigurasi dari *environment* (`REPO_DIR`, `BRANCH_*`,
+`HEALTH_URL_*`, `COMPOSE_FILE_*`). File `/etc/angkasabooth-deploy.env` biasanya
+di-`export` oleh systemd saat agent berjalan; kalau dijalankan manual, file itu
+wajib di-load (`set -a; . /etc/angkasabooth-deploy.env; set +a`) atau script berhenti
+dengan `REPO_DIR: REPO_DIR belum diisi`.
+
+> ⚠️ Pastikan `BRANCH_PRODUCTION=main` di `/etc/angkasabooth-deploy.env`. Kalau
+> nilainya `staging`, deploy production memakai isi branch `staging`.
