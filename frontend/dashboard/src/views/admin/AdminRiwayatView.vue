@@ -254,7 +254,13 @@
 
             <div class="rounded-md bg-surface border border-rule p-md flex items-center gap-md">
               <div class="w-20 h-20 rounded-sm bg-surface-container-lowest border border-rule p-xs flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[40px] text-on-surface" aria-hidden="true">qr_code_2</span>
+                <img
+                  v-if="qrImageSrc"
+                  :src="qrImageSrc"
+                  :alt="qrMode === 'bayar' ? 'QR pembayaran QRIS' : 'QR sesi tamu'"
+                  class="w-full h-full object-contain"
+                />
+                <span v-else class="material-symbols-outlined text-[40px] text-on-surface" aria-hidden="true">qr_code_2</span>
               </div>
               <div class="min-w-0 flex-1 flex flex-col gap-xs">
                 <div>
@@ -332,13 +338,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import AdminLayout from '@/components/AdminLayout.vue'
 import Badge from '@/components/ui/Badge.vue'
 import { useRiwayat } from '@/composables/useRiwayat'
 import { formatRupiah, showToast } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
 import { shareUrl } from '@/config/urls'
+import { qrDataUrl } from '@shared/composables/qrImage'
 
 const {
   sessions,
@@ -359,13 +366,21 @@ const {
 
 const selectedSession = ref(null)
 const shareLink = ref('')
+const paymentQrValue = ref('')
+const qrImageSrc = ref('')
 const qrMode = ref('bayar')
 const copiedLabel = ref('Salin')
 
+// QR Bayar memakai data Midtrans (link QRIS / string QRIS) — sama dengan
+// yang ditampilkan di layar booth.
 const qrValue = computed(() => {
   if (!selectedSession.value) return ''
-  if (qrMode.value === 'sesi') return shareLink.value || 'Tautan belum tersedia'
-  return selectedSession.value.invoiceId || 'Invoice belum tersedia'
+  if (qrMode.value === 'sesi') return shareLink.value || ''
+  return paymentQrValue.value || ''
+})
+
+watch(qrValue, async (value) => {
+  qrImageSrc.value = value ? await qrDataUrl(value, 160) : ''
 })
 
 const statusFilters = [
@@ -430,12 +445,17 @@ async function markPaid(item) {
 async function openDetail(item) {
   selectedSession.value = item
   shareLink.value = ''
+  paymentQrValue.value = ''
+  qrImageSrc.value = ''
   qrMode.value = 'bayar'
   copiedLabel.value = 'Salin'
   try {
     const res = await dashboardApi.getSessionDetail(item.rawId || item.id)
     const token = res?.data?.tokens?.share_token
     shareLink.value = token ? shareUrl(token) : ''
+
+    const payment = res?.data?.payment
+    paymentQrValue.value = payment?.qr_url || payment?.qr_url_v2 || payment?.qr_string || ''
   } catch (err) {
     showToast(err.message || 'Gagal memuat tautan unduh.', 'error')
   }
@@ -443,7 +463,7 @@ async function openDetail(item) {
 
 async function copyQrValue() {
   const value = qrValue.value
-  if (!value || value.includes('belum tersedia')) {
+  if (!value) {
     showToast('Data QR belum tersedia.', 'error')
     return
   }
