@@ -56,6 +56,8 @@ class ShareController extends Controller
                     'session_status' => $session->status,
                     'photos' => $session->photos ?? [],
                     'photo_count' => $session->photoCount(),
+                    // Bingkai yang dipilih — dipakai halaman unduh untuk menggambar frame.
+                    'frame_geometry' => $session->preset_snapshot['frame_geometry'] ?? null,
                 ],
             ], 202);
         }
@@ -92,6 +94,8 @@ class ShareController extends Controller
                 'completed_at' => $session->completed_at?->toIso8601String(),
                 'share_link_expires_at' => $session->share_link_expires_at?->toIso8601String(),
                 'hours_remaining' => max(0, (int) now()->diffInHours($session->share_link_expires_at, false)),
+                // Bingkai yang dipilih — dipakai halaman unduh untuk menggambar frame.
+                'frame_geometry' => $session->preset_snapshot['frame_geometry'] ?? null,
             ],
         ]);
     }

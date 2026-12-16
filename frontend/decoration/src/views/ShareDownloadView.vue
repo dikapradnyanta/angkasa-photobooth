@@ -109,90 +109,15 @@
             </button>
           </div>
 
-          <!-- VISUAL PREVIEW: 4R DUA STRIP KEMBAR (2 STRIP IDENTIK BERDAMPINGAN) -->
-          <div v-if="activeViewMode === 'twin4r'" class="relative mb-6 overflow-x-auto">
-            <div 
-              class="p-md rounded-md border border-rule bg-surface-container-lowest flex gap-3 min-w-max"
-              style="box-shadow: 0 16px 45px rgba(21, 16, 47, 0.09);"
-            >
-              <!-- Strip Kiri -->
-              <div class="w-36 sm:w-40 p-2.5 pb-4 rounded-sm bg-surface-container-lowest border border-rule flex flex-col items-center">
-                <div class="w-full space-y-2">
-                  <div 
-                    v-for="(img, idx) in sessionPhotos" 
-                    :key="'left-' + idx" 
-                    class="w-full rounded-xs overflow-hidden bg-surface-container relative border border-rule"
-                    :style="{ aspectRatio: slotAspect }"
-                  >
-                    <img :src="img" :alt="photoAlt(img, idx + 1)" class="w-full h-full object-cover" />
-                    <span class="absolute top-1 left-1.5 text-[7px] bg-primary/75 text-on-primary px-1 rounded font-bold">0{{ idx + 1 }}</span>
-                  </div>
-                </div>
-                <!-- Strip Footer -->
-                <div class="mt-3 text-center">
-                  <p class="font-xs text-[10px] font-bold text-on-surface">ANGKASA PHOTOBOOTH</p>
-                  <p class="text-[7px] text-on-surface-variant mt-0.5">{{ formattedDate }}, STRIP A</p>
-                </div>
-              </div>
-
-              <!-- Garis Potong Tengah 4R (Cut Guide) -->
-              <div class="flex flex-col items-center justify-center px-0.5">
-                <div class="h-full border-r-2 border-dashed border-secondary/30 relative">
-                  <span class="material-symbols-outlined absolute top-1/2 -left-2 -translate-y-1/2 text-[14px] text-secondary/60 bg-surface-container-lowest p-0.5 rounded-full">content_cut</span>
-                </div>
-              </div>
-
-              <!-- Strip Kanan (Identik / Kembar) -->
-              <div class="w-36 sm:w-40 p-2.5 pb-4 rounded-sm bg-surface-container-lowest border border-rule flex flex-col items-center">
-                <div class="w-full space-y-2">
-                  <div 
-                    v-for="(img, idx) in sessionPhotos" 
-                    :key="'right-' + idx" 
-                    class="w-full rounded-xs overflow-hidden bg-surface-container relative border border-rule"
-                    :style="{ aspectRatio: slotAspect }"
-                  >
-                    <img :src="img" :alt="photoAlt(img, idx + 1)" class="w-full h-full object-cover" />
-                    <span class="absolute top-1 left-1.5 text-[7px] bg-primary/75 text-on-primary px-1 rounded font-bold">0{{ idx + 1 }}</span>
-                  </div>
-                </div>
-                <!-- Strip Footer -->
-                <div class="mt-3 text-center">
-                  <p class="font-xs text-[10px] font-bold text-on-surface">ANGKASA PHOTOBOOTH</p>
-                  <p class="text-[7px] text-on-surface-variant mt-0.5">{{ formattedDate }}, STRIP B</p>
-                </div>
-              </div>
+          <!-- Pratinjau: bingkai (frame) terpilih + foto pada slotnya -->
+          <div class="w-full mb-6">
+            <div class="w-full max-w-[320px] mx-auto">
+              <ShareFramePreview :photos="sessionPhotos" :geometry="shareGeometry" :mode="activeViewMode" />
             </div>
             <p class="text-center font-xs text-xs text-on-surface-variant mt-2">
-              Format Kertas Cetak 4R (4x6"), 2 Strip Identik Siap Potong
-            </p>
-          </div>
-
-          <!-- VISUAL PREVIEW: SINGLE STRIP -->
-          <div v-else class="relative mb-6">
-            <div 
-              class="w-48 p-3.5 pb-6 rounded-md relative transition-transform hover:scale-[1.02] duration-300 border border-rule bg-surface-container-lowest shadow-[0_16px_45px_rgba(21,16,47,0.09)]"
-              style="box-shadow: 0 16px 45px rgba(21, 16, 47, 0.09);"
-            >
-              <div class="space-y-2.5">
-                <div 
-                  v-for="(img, idx) in sessionPhotos" 
-                  :key="'single-' + idx" 
-                  class="w-full rounded-xs overflow-hidden bg-surface-container relative border border-rule"
-                  :style="{ aspectRatio: slotAspect }"
-                >
-                  <img :src="img" :alt="photoAlt(img, idx + 1)" class="w-full h-full object-cover" />
-                  <span class="absolute top-1 left-1.5 text-[8px] bg-primary/75 text-on-primary px-1.5 py-0.5 rounded font-bold">0{{ idx + 1 }}</span>
-                </div>
-              </div>
-
-              <!-- Strip Footer Branding -->
-              <div class="mt-4 text-center">
-                <p class="font-xs text-xs font-bold text-on-surface">ANGKASA PHOTOBOOTH</p>
-                <p class="text-[9px] text-on-surface-variant mt-0.5">{{ formattedDate }}, BOOTH #01</p>
-              </div>
-            </div>
-            <p class="text-center font-xs text-xs text-on-surface-variant mt-2">
-              Pratinjau 1 Strip Photostrip Digital
+              {{ activeViewMode === 'twin4r'
+                ? 'Format Kertas Cetak 4R (4x6"), 2 Strip Identik Siap Potong'
+                : 'Pratinjau 1 Strip Photostrip Digital' }}
             </p>
           </div>
 
@@ -266,8 +191,9 @@ import { useRoute } from 'vue-router'
 import { showToast } from '@/composables/usePhotobooth'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
-import { photoCropRect, photoSlotAspect } from '@shared/composables/useFrameSlots'
+import { photoCropRect, photoSlotAspect, resolveGeometrySlots } from '@shared/composables/useFrameSlots'
 import AngkasaLogo from '@shared/components/AngkasaLogo.vue'
+import ShareFramePreview from '@/components/ShareFramePreview.vue'
 
 const route = useRoute()
 const token = computed(() => route.params.token || '')
@@ -374,6 +300,62 @@ onMounted(async () => {
   await loadShareData()
 })
 
+// Render lembar 4R sesuai bingkai terpilih: gambar frame + foto pada slotnya.
+async function downloadFramedSheet(images) {
+  const geometry = shareGeometry.value
+  const sheetWidth = Number(geometry.canvas?.width) || 1200
+  const sheetHeight = Number(geometry.canvas?.height) || 1800
+  const twin = activeViewMode.value === 'twin4r'
+  const scale = 2 // Ultra HD: 2x dari ukuran geometry
+
+  const frame = await new Promise((resolve, reject) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('Gagal memuat frame'))
+    img.src = geometry.url
+  })
+
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round((twin ? sheetWidth : sheetWidth / 2) * scale)
+  canvas.height = Math.round(sheetHeight * scale)
+  const ctx = canvas.getContext('2d')
+
+  if (twin) {
+    ctx.drawImage(frame, 0, 0, canvas.width, canvas.height)
+  } else {
+    // Mode single: potong kolom kiri dari lembar utuh.
+    ctx.drawImage(frame, 0, 0, frame.naturalWidth / 2, frame.naturalHeight, 0, 0, canvas.width, canvas.height)
+  }
+
+  resolveGeometrySlots(geometry, sheetWidth, sheetHeight).forEach(rect => {
+    if (!twin && rect.stripIndex !== 0) return
+    const img = images[rect.photoIndex]
+    if (!img) return
+    const crop = photoCropRect(img.naturalWidth, img.naturalHeight, images.length, geometry)
+    ctx.drawImage(
+      img,
+      crop.x, crop.y, crop.width, crop.height,
+      rect.left * scale, rect.top * scale, rect.width * scale, rect.height * scale
+    )
+  })
+
+  const blob = await new Promise((resolve, reject) => {
+    try {
+      canvas.toBlob(result => (result ? resolve(result) : reject(new Error('Canvas kosong'))), 'image/png')
+    } catch (error) {
+      reject(error)
+    }
+  })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `angkasa-photostrip-${activeViewMode.value}-${token.value || 'download'}.png`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  showToast('Mengunduh Photostrip Ultra HD...')
+}
+
 async function downloadFullStrip() {
   if (!sessionPhotos.value.length) return
 
@@ -386,6 +368,12 @@ async function downloadFullStrip() {
       img.onerror = () => reject(new Error('Gagal memuat foto'))
       img.src = src
     })))
+
+    // Ada bingkai terpilih: render lembar 4R asli (frame + foto pada slotnya).
+    if (shareGeometry.value?.url && Array.isArray(shareGeometry.value?.slots)) {
+      await downloadFramedSheet(images)
+      return
+    }
 
     const pad = 24
     const gap = 10
