@@ -9,6 +9,11 @@ RETENTION_DAYS="${RETENTION_DAYS:-14}"
 MONGO_IMAGE="${MONGO_IMAGE:-mongo:7}"
 
 mkdir -p "$BACKUP_DIR"
+# Image mongo menjalankan perintah mongo* sebagai user 'mongodb' (uid 999),
+# jadi folder backup harus milik uid itu, kalau tidak dump gagal
+# "permission denied".
+chown 999:999 "$BACKUP_DIR" 2>/dev/null || true
+chmod 0750 "$BACKUP_DIR"
 stamp="$(date -u +%Y%m%d-%H%M%S)"
 
 dump_env() {

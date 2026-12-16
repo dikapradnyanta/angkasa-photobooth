@@ -11,6 +11,10 @@ dan `/home/deploy` di VPS, jadi perubahan tidak pernah ter-review).
 | `angkasabooth-deploy.env.example` | `/etc/angkasabooth-deploy.env` (isi manual, jangan di-commit) | Konfigurasi agent + deploy.sh |
 | `docker-compose.staging.yml` | `/home/deploy/docker-compose.staging.yml` | Compose untuk container staging (build context = `/home/deploy/builds/staging/backend`) |
 | `docker-compose.production.yml` | `/home/deploy/docker-compose.production.yml` | Compose untuk container production |
+| `backup-mongodb.sh` | `/opt/angkasabooth-deploy/backup-mongodb.sh` | Dump MongoDB Atlas staging + produksi ke `/home/deploy/backups` (retensi 14 hari) |
+| `health-check.sh` | `/opt/angkasabooth-deploy/health-check.sh` | Cek API, disk, memori, container → `/var/log/angkasabooth-health.log` |
+| `angkasabooth-backup.timer` / `.service` | `/etc/systemd/system/` | Timer harian backup (02:30 UTC) |
+| `angkasabooth-health.timer` / `.service` | `/etc/systemd/system/` | Timer harian health check (03:15 UTC) |
 
 ##pasang di VPS
 
@@ -27,6 +31,15 @@ sudo nano /etc/angkasabooth-deploy.env   # isi DEPLOY_TOKEN, dsb.
 # 3. jalankan ulang agent
 sudo systemctl daemon-reload
 sudo systemctl restart angkasabooth-deploy
+sudo systemctl enable --now angkasabooth-backup.timer angkasabooth-health.timer
+```
+
+Folder backup MongoDB dimiliki uid `999` (user `mongodb` di image mongo) karena
+`mongodump` di dalam container berjalan sebagai user tersebut. User `deploy`
+perlu masuk grup itu agar bisa membaca arsip:
+
+```bash
+sudo usermod -aG 999 deploy
 ```
 
 ## Deploy manual
