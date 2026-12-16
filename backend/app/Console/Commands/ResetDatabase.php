@@ -63,7 +63,7 @@ class ResetDatabase extends Command
 
         $collections = $connection->getMongoDB()->listCollectionNames();
         $connection->getMongoDB()->drop();
-        $this->info("✔ Database dikosongkan (".count($collections).' koleksi dihapus).');
+        $this->info('✔ Database dikosongkan ('.count($collections).' koleksi dihapus).');
 
         Artisan::call('migrate', ['--force' => true]);
         $this->info('✔ Migration dijalankan ulang (index koleksi dibuat ulang).');
