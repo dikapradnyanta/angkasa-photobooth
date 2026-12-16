@@ -22,6 +22,11 @@ fi
 REPO_DIR="${REPO_DIR:?REPO_DIR belum diisi}"
 BUILD_ROOT="${BUILD_ROOT:?BUILD_ROOT belum diisi}"
 
+# Alias git (github-angkasa) hanya ada di ssh config user deploy, jadi git
+# selalu diarahkan ke sana supaya fetch jalan siapa pun yang memanggil.
+export GIT_SSH_COMMAND="ssh -F /home/deploy/.ssh/config -o IdentitiesOnly=yes"
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-angkasabooth-photobooth}"
+
 if [ "$ENVIRONMENT" = "production" ]; then
   BRANCH="${BRANCH_PRODUCTION:-main}"
   HEALTH_URL="${HEALTH_URL_PRODUCTION:?HEALTH_URL_PRODUCTION belum diisi}"
@@ -35,6 +40,8 @@ else
 fi
 
 echo "[1/6] Fetch branch $BRANCH"
+# docker compose memakai direktori berkas compose sebagai project directory.
+cd "$(dirname "$COMPOSE_FILE")"
 git -C "$REPO_DIR" fetch --prune origin "$BRANCH"
 COMMIT_FULL="$(git -C "$REPO_DIR" rev-parse FETCH_HEAD)"
 COMMIT="${COMMIT_FULL:0:7}"
