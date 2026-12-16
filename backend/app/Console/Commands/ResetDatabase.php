@@ -62,7 +62,11 @@ class ResetDatabase extends Command
         }
 
         $collections = $connection->getMongoDB()->listCollectionNames();
-        $connection->getMongoDB()->drop();
+
+        // User Atlas production tidak punya izin dropDatabase — drop per koleksi.
+        foreach ($collections as $name) {
+            $connection->getMongoDB()->dropCollection($name);
+        }
         $this->info('✔ Database dikosongkan ('.count($collections).' koleksi dihapus).');
 
         Artisan::call('migrate', ['--force' => true]);
