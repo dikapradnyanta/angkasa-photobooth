@@ -83,9 +83,6 @@ export function useAssetUpload({ onUploaded } = {}) {
     }
 
     uploadWarning.value = issues.join(' ')
-    if (uploadWarning.value) {
-      showToast(uploadWarning.value, 'warning', 6000)
-    }
   }
 
   function onLayoutChange() {

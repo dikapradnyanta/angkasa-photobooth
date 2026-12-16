@@ -3,7 +3,7 @@
     <div
       v-if="toast.show"
       tabindex="0"
-      class="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-full shadow-soft-xl border backdrop-blur-md transition-colors duration-300"
+      class="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-full shadow-soft-xl border backdrop-blur-md transition-colors duration-300 pointer-events-none"
       :class="toastClasses"
       @mouseenter="pointerOver = true; syncHold()"
       @mouseleave="pointerOver = false; syncHold()"
@@ -14,7 +14,7 @@
       <span class="text-sm font-medium tracking-tight">{{ toast.message }}</span>
       <button 
         @click="closeToast" 
-        class="relative ml-2 hover:opacity-75 transition-opacity"
+        class="relative ml-2 hover:opacity-75 transition-opacity pointer-events-auto"
         aria-label="Tutup notifikasi"
       >
         <span class="absolute -inset-3.5" aria-hidden="true"></span>
