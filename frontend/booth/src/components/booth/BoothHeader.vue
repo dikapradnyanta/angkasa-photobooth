@@ -62,9 +62,9 @@
       <span
         v-if="remainingSeconds > 0"
         class="text-xl text-on-surface-variant tabular-nums font-medium"
-        :aria-label="`Sisa waktu ${remainingSeconds} detik`"
+        :aria-label="remainingAriaLabel"
       >
-        {{ remainingSeconds }}
+        {{ remainingLabel }}
       </span>
 
       <a
@@ -78,14 +78,30 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import AngkasaLogo from '@shared/components/AngkasaLogo.vue'
 
-defineProps({
+const props = defineProps({
   idle: { type: Boolean, default: false },
   boothLabel: { type: String, default: '' },
   isOnline: { type: Boolean, default: false },
   dashboardUrl: { type: String, default: '/' },
   // Sisa waktu sesi (detik). 0 = sembunyikan.
   remainingSeconds: { type: Number, default: 0 }
+})
+
+// Timer sesi ditampilkan sebagai menit:detik (contoh 4:50).
+const remainingLabel = computed(() => {
+  const total = Number(props.remainingSeconds) || 0
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+})
+
+const remainingAriaLabel = computed(() => {
+  const total = Number(props.remainingSeconds) || 0
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  return `Sisa waktu ${minutes} menit ${seconds} detik`
 })
 </script>
