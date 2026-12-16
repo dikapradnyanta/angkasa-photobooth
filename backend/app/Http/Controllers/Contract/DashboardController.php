@@ -233,6 +233,8 @@ class DashboardController extends Controller
                 'customer_name' => $session->customer_name ?? '-',
                 'status' => $session->status,
                 'status_label' => $this->statusLabel($session->status),
+                // Sesi yang masih menahan bilik → dashboard bisa lepas paksa (AB-79).
+                'booth_held' => (bool) ($session->booth_release_pending_at && ! $session->booth_released_at),
                 'preset_snapshot' => $preset ? [
                     'id' => (string) $preset->_id,
                     'name' => $preset->name,
@@ -664,6 +666,8 @@ class DashboardController extends Controller
             ],
             'status' => $session->status,
             'status_label' => $this->statusLabel($session->status),
+            // Sesi yang masih menahan bilik → dashboard bisa lepas paksa (AB-79).
+            'booth_held' => (bool) ($session->booth_release_pending_at && ! $session->booth_released_at),
             'print_status' => $session->status === 'DONE' ? 'Tercetak' : 'Menunggu',
             'download_count' => (int) ($session->download_count ?? 0),
             'preview_image_url' => $preview,

@@ -46,6 +46,7 @@ export function useRiwayat() {
         amount: item.amount || 0,
         status: item.status_label || (item.status === 'COMPLETED' ? 'Lunas' : item.status === 'EXPIRED' ? 'Kedaluwarsa' : 'Menunggu'),
         statusCode: item.status,
+        boothHeld: !!item.booth_held,
         printStatus: item.print_status || '-',
         downloadCount: item.download_count ?? 0,
         preview: item.preview_image_url || '',

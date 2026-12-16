@@ -283,6 +283,23 @@
 
           <!-- Aksi Operator -->
           <div
+            v-if="selectedSession.boothHeld"
+            class="rounded-md border border-error-container bg-error-container/10 p-md flex flex-wrap items-center gap-xs"
+          >
+            <span class="text-xs text-on-error-container">
+              Sesi ini masih menahan bilik. Lepas paksa agar kiosk bisa dipakai antrean berikutnya.
+            </span>
+            <button
+              type="button"
+              @click="releaseBooth(selectedSession)"
+              :disabled="isReleasingBooth"
+              class="min-h-10 px-md py-xs rounded-full bg-error-container text-on-error-container text-xs font-medium transition-colors disabled:opacity-50"
+            >
+              {{ isReleasingBooth ? 'Melepas...' : 'Lepas Bilik' }}
+            </button>
+          </div>
+
+          <div
             v-if="!isTerminalStatus(selectedSession.statusCode) || (selectedSession.invoiceId && selectedSession.paymentStatus !== 'PAID')"
             class="flex flex-wrap items-center gap-xs"
           >
@@ -361,6 +378,7 @@ const selectedSession = ref(null)
 const shareLink = ref('')
 const qrMode = ref('bayar')
 const copiedLabel = ref('Salin')
+const isReleasingBooth = ref(false)
 
 const qrValue = computed(() => {
   if (!selectedSession.value) return ''
@@ -414,6 +432,25 @@ async function cancelSelectedSession() {
     showToast(`Sesi ${cancelled.id} berhasil dibatalkan.`, 'success')
   } catch (err) {
     showToast(err.message || 'Gagal membatalkan sesi.', 'error')
+  }
+}
+
+async function releaseBooth(item) {
+  if (!item) return
+
+  const reason = window.prompt('Alasan melepas bilik (opsional):', 'Sesi macet, dibersihkan dari dashboard')
+  if (reason === null) return
+
+  isReleasingBooth.value = true
+  try {
+    await dashboardApi.forceRelease(item.rawId || item.id, reason)
+    selectedSession.value = null
+    showToast(`Bilik untuk sesi ${item.id} berhasil dilepas.`, 'success')
+    await fetchSessions(pagination.value.currentPage)
+  } catch (err) {
+    showToast(err.message || 'Gagal melepas bilik.', 'error')
+  } finally {
+    isReleasingBooth.value = false
   }
 }
 
