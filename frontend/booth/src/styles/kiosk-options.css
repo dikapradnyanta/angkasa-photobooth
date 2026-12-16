@@ -1,0 +1,172 @@
+/* Opsi booth yang bisa dipilih — preset, filter, frame, template teks, dan tab alat. */
+@layer components {
+  /* Opsi grid (filter/frame) */
+  .kiosk-tile {
+    @apply p-sm rounded-md text-left flex flex-col gap-xs transition-colors;
+  }
+
+  .kiosk-tile--on {
+    @apply border-2 border-secondary bg-surface;
+  }
+
+  .kiosk-tile--off {
+    @apply border border-rule bg-surface-container-lowest hover:bg-paper-2;
+  }
+
+  /* Tab alat dekorasi */
+  .kiosk-tabs {
+    @apply grid grid-cols-4 gap-2xs p-2xs rounded-full bg-paper-2 border border-rule;
+  }
+
+  .kiosk-tab {
+    @apply min-h-11 px-xs rounded-full text-xs flex items-center justify-center gap-2xs transition-colors;
+  }
+
+  .kiosk-tab--on {
+    @apply bg-secondary-fixed text-on-secondary-fixed font-semibold;
+  }
+
+  .kiosk-tab--off {
+    @apply text-on-surface-variant font-medium hover:bg-surface;
+  }
+
+  /* Template stiker & teks */
+  .kiosk-sticker-tile {
+    @apply aspect-square rounded-md bg-paper-2 border border-rule p-sm flex items-center justify-center transition-transform hover:bg-secondary-fixed/50 active:scale-95 cursor-grab;
+  }
+
+  .kiosk-text-template {
+    @apply flex touch-none flex-col items-center justify-center gap-2xs min-h-16 p-sm rounded-md bg-paper-2 transition-colors hover:bg-secondary-fixed/30;
+  }
+
+  .kiosk-text-template--on {
+    @apply border-2 border-secondary;
+  }
+
+  .kiosk-text-template--off {
+    @apply border border-rule;
+  }
+
+  /* Pratinjau kecil filter/frame */
+  .kiosk-preview-frame {
+    @apply overflow-hidden border border-rule bg-paper-2 flex items-center justify-center;
+  }
+
+  .kiosk-preview-frame--photo {
+    @apply w-full aspect-[4/3] rounded-2xs;
+  }
+
+  .kiosk-preview-frame--frame {
+    @apply w-16 aspect-[2/3] rounded-2xs;
+  }
+
+  /* Kartu paket Booth 03 */
+  .kiosk-package-card {
+    @apply flex-1 min-w-0 text-left bg-surface-container-lowest rounded-md p-md flex flex-col justify-between gap-sm transition-all;
+  }
+
+  .kiosk-package-card--on {
+    @apply border-2 border-secondary shadow-[0_8px_24px_rgba(21,16,47,0.08)];
+  }
+
+  .kiosk-package-card--off {
+    @apply border border-rule shadow-soft-sm hover:border-secondary/50;
+  }
+
+  .kiosk-package-icon {
+    @apply w-10 h-10 rounded-md flex items-center justify-center shrink-0;
+  }
+
+  .kiosk-package-icon--on {
+    @apply bg-secondary-fixed text-secondary;
+  }
+
+  .kiosk-package-icon--off {
+    @apply bg-surface-container text-on-surface-variant;
+  }
+
+  .kiosk-package-check {
+    @apply w-7 h-7 rounded-full flex items-center justify-center shrink-0;
+  }
+
+  .kiosk-package-check--on {
+    @apply bg-secondary text-on-secondary;
+  }
+
+  .kiosk-package-check--off {
+    @apply bg-surface-container text-on-surface-variant;
+  }
+
+  /* Kartu pilihan Timer/Mode Booth 03 */
+  .kiosk-choice-card {
+    @apply relative text-center bg-surface-container-lowest rounded-md p-md flex flex-col items-center justify-between gap-sm transition-all;
+  }
+
+  .kiosk-choice-card--on {
+    @apply border-2 border-secondary shadow-[0_6px_20px_rgba(21,16,47,0.08)];
+  }
+
+  .kiosk-choice-card--off {
+    @apply border border-rule hover:border-secondary/50;
+  }
+
+  .kiosk-choice-check {
+    @apply absolute top-3 right-3 w-6 h-6 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow-soft-sm;
+  }
+
+  .kiosk-choice-body {
+    @apply flex-1 flex items-center justify-center w-full;
+  }
+
+  .kiosk-choice-label {
+    @apply text-sm text-on-surface font-semibold leading-snug;
+  }
+
+  /* Buble hitung mundur pada pilihan timer */
+  .kiosk-timer-bubble {
+    @apply w-28 h-28 rounded-full flex items-center justify-center text-section font-bold tabular-nums;
+  }
+
+  .kiosk-timer-bubble--on {
+    @apply bg-secondary-fixed border-2 border-secondary/30 text-secondary;
+  }
+
+  .kiosk-timer-bubble--off {
+    @apply bg-surface-container-low border border-rule text-on-surface;
+  }
+
+  /* Wireframe mini layar kamera pada pilihan mode */
+  .kiosk-mode-wire {
+    @apply w-44 rounded-sm bg-surface-container-low border border-rule p-xs flex flex-col gap-xs;
+  }
+
+  .kiosk-mode-screen {
+    @apply relative h-20 rounded-2xs bg-surface-container-lowest border border-rule flex items-center justify-center;
+  }
+
+  .kiosk-mode-counter {
+    @apply absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-2xs bg-surface-container text-on-surface/80 text-[9px] font-semibold tabular-nums leading-none;
+  }
+
+  /* Pratinjau mini frame di panel pengaturan */
+  .kiosk-frame-thumb {
+    @apply relative w-full h-44 rounded-sm bg-surface-container-low overflow-hidden flex items-center justify-center p-xs;
+  }
+
+  /* Kolase foto pada layar hasil foto (Booth 07) */
+  .kiosk-photo-tile {
+    @apply relative aspect-[4/3] rounded-md overflow-hidden transition-all;
+  }
+
+  .kiosk-photo-tile--on {
+    @apply border-[3px] border-secondary shadow-[0_6px_18px_rgba(21,16,47,0.1)];
+  }
+
+  .kiosk-photo-tile--off {
+    @apply border border-rule opacity-80 hover:opacity-100;
+  }
+
+  .kiosk-photo-badge {
+    @apply absolute top-2 right-2 w-6 h-6 rounded-full bg-secondary text-on-secondary text-xs font-semibold flex items-center justify-center shadow-soft-sm;
+  }
+}

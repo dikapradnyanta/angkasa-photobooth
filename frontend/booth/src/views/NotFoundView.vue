@@ -1,22 +1,27 @@
 <template>
-  <div class="min-h-screen bg-surface flex items-center justify-center p-6 relative overflow-hidden">
-
-    <div class="w-full max-w-md rounded-3xl bg-surface-container-lowest/90 backdrop-blur-xl border border-surface-container-high/70 shadow-soft-xl p-8 text-center relative z-10">
-      <div class="w-16 h-16 rounded-2xl bg-surface-container text-on-surface-variant flex items-center justify-center mx-auto mb-5">
-        <span class="material-symbols-outlined text-[32px]">explore_off</span>
+  <main class="kiosk-page-center">
+    <article
+      class="kiosk-card kiosk-card--flat w-full max-w-[480px] p-xl flex flex-col items-center text-center gap-lg"
+    >
+      <div class="w-12 h-12 rounded-md bg-surface-container text-on-surface-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">explore_off</span>
       </div>
-      <p class="text-[11px] font-bold text-secondary mb-2">Error 404</p>
-      <h1 class="text-2xl font-light text-primary tracking-tight mb-2">Halaman Kiosk Tidak Ditemukan</h1>
-      <p class="text-xs text-on-surface-variant leading-relaxed mb-7">
-        Halaman yang kamu buka tidak tersedia. Kembali ke halaman utama untuk memulai sesi baru.
-      </p>
+
+      <div class="flex flex-col gap-xs">
+        <span class="text-xs font-semibold text-secondary">Error 404</span>
+        <h1 class="text-2xl font-semibold text-on-surface">Halaman Kiosk Tidak Ditemukan</h1>
+        <p class="text-sm text-on-surface-variant max-w-prose">
+          Halaman yang kamu buka tidak tersedia. Kembali ke halaman utama untuk memulai sesi baru.
+        </p>
+      </div>
+
       <router-link
         to="/"
-        class="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-[1.01] transition-colors"
+        class="kiosk-btn kiosk-btn--primary kiosk-btn--md"
       >
-        <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
         <span>Kembali ke Halaman Utama</span>
       </router-link>
-    </div>
-  </div>
+    </article>
+  </main>
 </template>

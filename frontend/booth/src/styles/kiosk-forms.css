@@ -1,0 +1,53 @@
+/* Form booth — input, label, chip, pill, dan swatch warna. */
+@layer components {
+  .kiosk-input {
+    @apply w-full min-h-11 px-md rounded-md bg-paper-2 border border-rule text-sm text-on-surface outline-none focus:ring-2 focus:ring-primary;
+  }
+
+  .kiosk-input--on-surface {
+    @apply bg-surface-container-lowest;
+  }
+
+  .kiosk-field-label {
+    @apply text-xs text-on-surface-variant font-medium;
+  }
+
+  /* Chip & pill */
+  .kiosk-chip {
+    @apply inline-flex items-center gap-xs rounded-full px-sm py-2xs text-xs;
+  }
+
+  .kiosk-chip-toggle {
+    @apply inline-flex items-center justify-center min-h-10 px-sm rounded-full text-xs font-medium transition-colors;
+  }
+
+  .kiosk-chip--on {
+    @apply bg-secondary-fixed text-on-secondary-fixed border border-secondary/30 font-semibold;
+  }
+
+  .kiosk-chip--off {
+    @apply bg-surface border border-rule text-on-surface-variant font-medium hover:bg-paper-2;
+  }
+
+  .kiosk-pill {
+    @apply inline-flex items-center gap-xs rounded-full bg-surface-container-lowest border border-rule px-lg py-xs text-sm text-on-surface-variant;
+  }
+
+  /* Swatch warna teks */
+  .kiosk-swatch {
+    @apply w-9 h-9 rounded-full border border-rule transition-colors;
+  }
+
+  .kiosk-swatch--on {
+    @apply border-2 border-secondary;
+  }
+
+  /* Label booth & tombol status koneksi pada header */
+  .kiosk-chip-label {
+    @apply inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface border border-rule text-xs text-on-surface-variant;
+  }
+
+  .kiosk-status-toggle {
+    @apply w-9 h-9 rounded-full bg-surface border border-rule flex items-center justify-center hover:bg-paper-2 transition-colors;
+  }
+}

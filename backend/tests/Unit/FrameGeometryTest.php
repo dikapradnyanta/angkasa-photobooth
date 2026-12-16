@@ -15,8 +15,9 @@ class FrameGeometryTest extends TestCase
             $slots = Asset::defaultFrameSlots($photoCount, 'strip_2x6');
 
             $this->assertCount($slotCount, $slots);
-            $this->assertSame($slotCount === 6 ? 0.0436 : 0.0434, $slots[0]['x']);
-            $this->assertSame($slotCount === 6 ? 0.0905 : 0.0265, $slots[0]['y']);
+            // Slot 4 pose diukur dari lubang artwork (kiri x=57..540, baris y=45..374).
+            $this->assertSame($slotCount === 6 ? 0.0436 : 0.0475, $slots[0]['x']);
+            $this->assertSame($slotCount === 6 ? 0.0905 : 0.0250, $slots[0]['y']);
 
             foreach ($slots as $slot) {
                 $this->assertGreaterThanOrEqual(0, $slot['x']);

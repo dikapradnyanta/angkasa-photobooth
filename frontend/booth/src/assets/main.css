@@ -5,6 +5,10 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, the screens shared one soft-card template; replaced ambient blobs with real photostrips */
 @import url("../../../shared/src/styles/tokens.css");
 @import url("../../../shared/src/styles/base.css");
+@import "../styles/kiosk-layout.css";
+@import "../styles/kiosk-buttons.css";
+@import "../styles/kiosk-forms.css";
+@import "../styles/kiosk-options.css";
 
 @tailwind base;
 @tailwind components;
@@ -19,6 +23,8 @@
     -webkit-text-size-adjust: 100%;
   }
 }
+
+/* Kelas komponen (kiosk-*) ada di components.css */
 
 .fade-enter-active,
 .fade-leave-active {
@@ -39,3 +45,4 @@
 .material-symbols-outlined.fill-1 {
   font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
+
