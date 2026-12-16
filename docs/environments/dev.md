@@ -52,7 +52,7 @@ Environment yang digunakan developer saat mengerjakan fitur di branch `feature/*
 
 ## Setup Frontend (Vue.js)
 
-Setiap frontend mempunyai `.env.local` sendiri:
+Setiap frontend mempunyai `.env.local` sendiri (boleh juga `.env`):
 
 ```bash
 # frontend/booth/.env.local
@@ -68,12 +68,20 @@ VITE_REVERB_HOST=localhost
 VITE_REVERB_PORT=8080
 ```
 
+> Kalau `VITE_API_URL` tidak di-set, `frontend/shared/src/config/urls.js` memilih
+> URL sendiri berdasarkan hostname: `localhost` → lokal, `staging-*` → staging,
+> selain itu → production.
+
 Jalankan:
 ```bash
 cd frontend/booth && npm run dev     # http://localhost:5173
 cd frontend/dashboard && npm run dev # http://localhost:5174
 cd frontend/decoration && npm run dev # http://localhost:5175
 ```
+
+> Service worker **tidak** aktif di mode dev (`registerServiceWorker()` melewati
+> `import.meta.env.DEV`). Untuk menguji perilaku PWA/offline, gunakan
+> `npm run build && npm run preview`. Detail: [`docs/decoration/pwa-canvas-editor.md`](../decoration/pwa-canvas-editor.md).
 
 ## Git Flow untuk Developer
 
