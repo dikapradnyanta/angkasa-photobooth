@@ -1,0 +1,30 @@
+services:
+  app_production:
+    build:
+      context: /home/deploy/builds/production/backend
+      dockerfile: Dockerfile
+      target: production
+    image: angkasa-photobooth-app:production
+    container_name: angkasabooth_app_production
+    restart: always
+    working_dir: /var/www/html
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - PHP_OPCACHE_ENABLE=1
+    env_file:
+      - /home/deploy/angkasa-photobooth/backend/.env.production
+    volumes:
+      - vendor_production_data:/var/www/html/vendor
+    networks:
+      - angkasabooth_network
+
+volumes:
+  vendor_production_data:
+    external: true
+    name: angkasa-photobooth_vendor_production_data
+
+networks:
+  angkasabooth_network:
+    external: true
+    name: angkasa-photobooth_angkasabooth_network

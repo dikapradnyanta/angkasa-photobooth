@@ -1,0 +1,16 @@
+[Unit]
+Description=AngkasaBooth Deploy Agent
+After=network.target docker.service
+
+[Service]
+User=deploy
+EnvironmentFile=/etc/angkasabooth-deploy.env
+ExecStart=/usr/bin/python3 /opt/angkasabooth-deploy/deploy_agent.py
+Environment=DEPLOY_SCRIPT=/opt/angkasabooth-deploy/deploy.sh
+Restart=always
+RestartSec=3
+# Deploy yang sedang berjalan tidak ikut mati saat agent di-restart.
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

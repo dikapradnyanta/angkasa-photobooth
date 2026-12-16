@@ -1,0 +1,7 @@
+[Unit]
+Description=Backup MongoDB AngkasaBooth (staging + production) ke /home/deploy/backups
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/angkasabooth-deploy/backup-mongodb.sh

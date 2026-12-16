@@ -56,12 +56,15 @@ COPY . .
 
 # Install production dependencies only
 # storage/ tidak ikut saat deploy (di-exclude rsync), jadi buat dulu sebelum view:cache.
+# config cache dibuang: kalau ikut terbawa, image froze konfigurasi lama
+# (mis. Midtrans server key) dan container memakai key usang sampai cache di-rebuild.
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
     && composer install \
         --no-dev \
         --no-interaction \
         --no-progress \
         --optimize-autoloader \
+    && rm -f bootstrap/cache/config.php \
     && php artisan view:cache
 
 # Fix permissions
