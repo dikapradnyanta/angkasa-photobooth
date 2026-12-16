@@ -104,6 +104,33 @@ php artisan key:generate --show
 
 ---
 
+## 🖥️ Secret di VPS (bukan GitHub Secrets)
+
+Konfigurasi deploy agent & `deploy.sh` ada di server, **tidak** di GitHub Secrets
+dan **tidak** di-commit:
+
+| File | Isi | Akses |
+|------|-----|--------|
+| `/etc/angkasabooth-deploy.env` | `DEPLOY_TOKEN`, `ALLOWED_CHAT_IDS`, `BRANCH_*`, `HEALTH_URL_*`, `COMPOSE_FILE_*`, `REPO_DIR` | `root:deploy` mode `640` |
+| `/home/deploy/angkasa-photobooth/backend/.env` | `APP_KEY`, `MONGODB_URI`, `CLOUDINARY_*`, `MIDTRANS_*` | deploy |
+| `/home/deploy/angkasa-photobooth/backend/.env.production` | sama, untuk production | deploy |
+| `/opt/angkasabooth-deploy/deploy.sh` | script deploy (root, mode `755`) | root |
+
+Contoh memuat nilainya (sebagai user `deploy`):
+
+```bash
+sudo grep -E 'BRANCH|HEALTH_URL' /etc/angkasabooth-deploy.env
+```
+
+> `DEPLOY_TOKEN` Minimal 32 karakter dan **jangan** pernah ditulis ke dokumen,
+> issue, atau commit. Rotate: `openssl rand -hex 32` lalu update file env +
+> `systemctl restart angkasabooth-deploy.service`.
+
+> **`BRANCH_PRODUCTION` harus `main`.** Kalau nilainya `staging`, deploy
+> production memakai isi branch staging.
+
+---
+
 ## 🔑 MongoDB Atlas — Setup Database User
 
 ### User dev (local):

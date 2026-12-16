@@ -11,16 +11,16 @@ Environment live yang digunakan end user. Auto-deploy setiap merge ke branch `ma
 - **Dashboard:** `https://dashboard.angkasa.digital`
 - **Decoration Client:** `https://deco.angkasa.digital`
 
-## Stack Infrastruktur (Rencana)
+## Stack Infrastruktur (Aktual)
 
 | Komponen | Layanan |
 |----------|---------|
-| Backend | VPS Ubuntu 22.04 + Nginx + PHP 8.3-FPM |
-| Frontend | Vercel / Netlify (static hosting) |
-| Database | MongoDB Atlas (M10 Cluster) |
-| Storage | Cloudinary (plan berbayar) |
+| Backend | VPS Ubuntu (Docker + Nginx + PHP 8.4-FPM), domain `api.angkasa.digital` |
+| Frontend | Vercel (static hosting), domain `*-angkasa.digital` |
+| Database | MongoDB Atlas |
+| Storage | Cloudinary |
 | SSL | Let's Encrypt via Certbot |
-| CDN | Cloudflare |
+| Deploy backend | `deploy/deploy.sh` (image Docker → restart container → `artisan optimize` → health check) |
 
 ## Variabel Environment Production
 
@@ -37,21 +37,41 @@ Semua disimpan sebagai **GitHub Secrets** dan **tidak pernah** ditulis di kode a
 
 ## Rollback Procedure
 
-Jika deployment production bermasalah:
+Production dijalankan sebagai container Docker (`angkasabooth_app_production`), bukan
+PHP-FPM host. Cara rollback yang aman: **deploy ulang commit sebelumnya**.
+
 ```bash
-# Di server production
-cd /var/www/angkasabooth/backend
-git log --oneline -5    # Lihat commit terakhir
-git revert HEAD         # Revert commit terakhir
-php artisan migrate:rollback --step=1  # Jika ada migrasi baru
-php artisan optimize
-sudo systemctl restart php8.3-fpm
+# 1. Lihat commit yang sedang berjalan
+ssh -p 20335 deploy@217.216.146.14 \
+  "git -C /home/deploy/angkasa-photobooth log --oneline -5 origin/main"
+
+# 2. Pastikan BRANCH_PRODUCTION=main di /etc/angkasabooth-deploy.env
+#    (kalau masih staging, production ikut deploy isi staging)
+
+# 3. Deploy ulang commit yang benar
+ssh -p 20335 deploy@217.216.146.14 \
+  "sudo -u deploy -H bash -c 'set -a; . /etc/angkasabooth-deploy.env; set +a; \
+     /opt/angkasabooth-deploy/deploy.sh production'"
 ```
 
-Atau via GitHub: buat PR dari commit sebelumnya ke `main`.
+Alternatif (disarankan): revert di GitHub — `git revert <commit>` → PR ke `main` →
+merge. Setelah merge, jalankan deploy production di atas.
+
+Cek cepat tanpa deploy:
+
+```bash
+docker logs angkasabooth_app_production --tail 100
+curl -s https://api.angkasa.digital/api/health
+```
+
+> Kalau ada migrasi database baru, `deploy.sh` tidak menjalankan `artisan migrate`
+> otomatis — jalankan manual di dalam container:
+> `docker exec -it angkasabooth_app_production php artisan migrate --force`.
 
 ## Monitoring
 
-- Server logs: `/var/log/nginx/angkasabooth-error.log`
-- Laravel logs: `backend/storage/logs/laravel.log`
-- Uptime monitoring: UptimeRobot (ping setiap 5 menit)
+- Deploy log: `/var/log/angkasabooth-deploy.log`
+- Health log: `/var/log/angkasabooth-health.log` (timer systemd harian)
+- Container: `docker logs angkasabooth_app_production --tail 100`
+- Laravel logs: `docker exec angkasabooth_app_production tail -100 storage/logs/laravel.log`
+- Health endpoint: `curl -s https://api.angkasa.digital/api/health`
