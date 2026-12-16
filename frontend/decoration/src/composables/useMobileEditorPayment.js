@@ -17,10 +17,11 @@ export function useMobileEditorPayment({ clientApi, shareToken, screen }) {
     if (!data) return ''
     return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
   })
-  const paymentQrUrls = computed(() => [
-    { name: 'generate-qr-code', label: 'Tautan QRIS', url: paymentData.value?.qr_url },
-    { name: 'generate-qr-code-v2', label: 'Tautan QRIS (v2)', url: paymentData.value?.qr_url_v2 }
-  ].filter((item) => item.url))
+  // Cuma 1 tautan yang dipakai: QR dari aksi "generate-qr-code" (v2 dicadangkan).
+  const paymentQrUrls = computed(() => {
+    const url = paymentData.value?.qr_url || paymentData.value?.qr_url_v2
+    return url ? [{ name: 'generate-qr-code', label: 'Tautan QRIS', url }] : []
+  })
   const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_url && !paymentData.value.qr_url_v2))
   const paymentError = ref('')
   const isPaid = ref(false)
