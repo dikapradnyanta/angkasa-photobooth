@@ -3,7 +3,7 @@
     class="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 backdrop-blur-sm p-md"
     @click.self="$emit('close')"
   >
-    <div class="bg-surface-container-lowest w-full max-w-md rounded-md p-lg shadow-soft-xl border border-rule">
+    <div class="bg-surface-container-lowest w-full max-w-md rounded-md p-lg shadow-soft-xl border border-rule max-h-[90vh] overflow-y-auto">
       <h3 class="adm-title">Unggah Aset</h3>
       <p class="text-sm text-on-surface-variant mt-2xs">Berkas tersimpan di storage dan langsung dipakai booth.</p>
 
