@@ -68,9 +68,10 @@
         <div class="bg-warning-container border border-warning-container/80 rounded-md px-sm py-2.5 flex items-center justify-between text-xs">
           <div class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-warning text-[18px]" aria-hidden="true">timer</span>
-            <span class="text-on-warning-container">Foto akan disimpan aman selama <strong class="font-bold">{{ timeRemaining }}</strong></span>
+            <span v-if="isInProgress" class="text-on-warning-container">Sesi masih berlangsung. Foto di bawah pratinjau sementara.</span>
+            <span v-else class="text-on-warning-container">Foto akan disimpan aman selama <strong class="font-bold">{{ timeRemaining }}</strong></span>
           </div>
-          <span class="text-[11px] bg-warning text-on-warning font-bold px-2 py-0.5 rounded-full">Cloud 24 Jam</span>
+          <span class="text-[11px] bg-warning text-on-warning font-bold px-2 py-0.5 rounded-full">{{ isInProgress ? 'Proses' : 'Cloud 24 Jam' }}</span>
         </div>
 
         <!-- Photostrip Display Card -->
@@ -79,7 +80,7 @@
             <div>
               <div class="flex items-center gap-2">
                 <h2 class="font-sm text-sm text-on-surface font-semibold">Photostrip Digital</h2>
-                <span class="px-sm py-2xs rounded-full bg-success-container text-on-success-container font-xs text-xs font-semibold">Siap Unduh</span>
+                <span class="px-sm py-2xs rounded-full bg-success-container text-on-success-container font-xs text-xs font-semibold">{{ isInProgress ? 'Sedang Berlangsung' : 'Siap Unduh' }}</span>
               </div>
               <p class="font-xs text-xs text-on-surface-variant mt-0.5">Format Cetak 4R & Photostrip Ultra HD</p>
             </div>
@@ -274,6 +275,7 @@ const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('bo
 
 const activeViewMode = ref('twin4r') // 'twin4r' | 'single'
 const isLoading = ref(false)
+const isInProgress = ref(false)
 const isExpired = ref(false)
 const timeRemaining = ref('23 Jam 58 Menit')
 const expiredAt = ref('')
@@ -317,6 +319,7 @@ const badgeDotClass = computed(() => {
 
 const badgeText = computed(() => {
   if (isExpired.value) return 'Tautan Kedaluwarsa'
+  if (isInProgress.value) return 'Sedang Berlangsung'
   return `Aktif, ${timeRemaining.value}`
 })
 
@@ -338,6 +341,7 @@ async function loadShareData() {
   try {
     const response = await clientApi.shareData(token.value)
     const detail = response?.data || null
+    isInProgress.value = detail?.status === 'in_progress'
     shareGeometry.value = detail?.frame_geometry || detail?.preset_snapshot?.frame_geometry || null
     const raw = detail?.photos
     
