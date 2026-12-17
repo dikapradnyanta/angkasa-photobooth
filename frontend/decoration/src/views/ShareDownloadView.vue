@@ -189,7 +189,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { showToast } from '@/composables/usePhotobooth'
 import { clientApi } from '@/api/clientApi'
@@ -197,6 +197,7 @@ import { clientApi } from '@/api/clientApi'
 import { photoCropRect, photoSlotAspect } from '@shared/composables/useFrameSlots'
 import { resolveFrameSheet } from '@shared/composables/useFrameSheet'
 import { useShareFrameSheet } from '@/composables/useShareFrameSheet'
+import { formatRemaining, shareBadgeText, shareStatusBadge } from '@/composables/useShareMeta'
 import AngkasaLogo from '@shared/components/AngkasaLogo.vue'
 import ShareFramePreview from '@/components/ShareFramePreview.vue'
 
@@ -209,9 +210,11 @@ const isInProgress = ref(false)
 const isExpired = ref(false)
 const loadError = ref('')
 const timeRemaining = ref('')
+const shareExpiresAt = ref('')
 const expiredAt = ref('')
 const copied = ref(false)
 const shareGeometry = ref(null)
+let countdownTimer = null
 
 const hasFrame = computed(() => Boolean(shareGeometry.value?.url) && Array.isArray(shareGeometry.value?.slots) && shareGeometry.value.slots.length > 0)
 
@@ -253,30 +256,18 @@ const badgeDotClass = computed(() => {
   return 'bg-success '
 })
 
-const badgeText = computed(() => {
-  if (isExpired.value) return 'Tautan Kedaluwarsa'
-  if (loadError.value) return 'Gagal Dimuat'
-  if (isInProgress.value) return 'Sedang Berlangsung'
-  return timeRemaining.value ? `Aktif, ${timeRemaining.value}` : 'Aktif'
-})
+const badgeText = computed(() => shareBadgeText({
+  isExpired: isExpired.value,
+  loadError: loadError.value,
+  isInProgress: isInProgress.value,
+  timeRemaining: timeRemaining.value
+}))
 
-const statusBadge = computed(() => {
-  if (loadError.value) return 'Gagal Dimuat'
-  if (isInProgress.value) return 'Sedang Berlangsung'
-  return sessionPhotos.value.length ? 'Siap Unduh' : 'Belum Ada Foto'
-})
-
-function formatRemaining(expiresAt) {
-  const diff = new Date(expiresAt).getTime() - Date.now()
-  if (!Number.isFinite(diff)) return ''
-  if (diff <= 0) return '0 Menit'
-  const hours = Math.floor(diff / 3600000)
-  const minutes = Math.floor((diff % 3600000) / 60000)
-  if (hours > 0) {
-    return `${hours} Jam ${minutes} Menit`
-  }
-  return `${minutes} Menit`
-}
+const statusBadge = computed(() => shareStatusBadge({
+  loadError: loadError.value,
+  isInProgress: isInProgress.value,
+  photoCount: sessionPhotos.value.length
+}))
 
 async function loadShareData() {
   if (!token.value) return
@@ -298,6 +289,7 @@ async function loadShareData() {
     }
 
     const expiresAt = detail?.share_link_expires_at
+    shareExpiresAt.value = expiresAt || ''
     if (expiresAt) {
       expiredAt.value = new Date(expiresAt).toLocaleString('id-ID')
       timeRemaining.value = formatRemaining(expiresAt)
@@ -329,7 +321,13 @@ function testActiveMode() {
 
 onMounted(async () => {
   await loadShareData()
+  // Countdown disegarkan tiap menit supaya badge tidak basi.
+  countdownTimer = setInterval(() => {
+    if (shareExpiresAt.value) timeRemaining.value = formatRemaining(shareExpiresAt.value)
+  }, 60000)
 })
+
+onUnmounted(() => clearInterval(countdownTimer))
 
 // Render lembar 4R sesuai bingkai terpilih: gambar frame + foto pada slotnya.
 async function downloadFramedSheet(images) {
