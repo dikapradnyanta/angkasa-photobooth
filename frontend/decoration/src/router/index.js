@@ -1,9 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import MobileEditorView from '@/views/MobileEditorView.vue'
 import ShareDownloadView from '@/views/ShareDownloadView.vue'
+import MasukView from '@/views/MasukView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 
 const routes = [
+  { path: '/masuk', name: 'masuk', component: MasukView },
   { path: '/', name: 'mobile-editor', component: MobileEditorView },
   { path: '/editor', name: 'editor-direct', component: MobileEditorView },
   { path: '/share/:token?', name: 'share-download', component: ShareDownloadView },
@@ -26,11 +28,13 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   if (to.name === 'decoration-not-found') return true
+  if (to.name === 'masuk') return true
 
   const needsSession = to.name === 'mobile-editor' || to.name === 'editor-direct'
   const hasSession = typeof to.query.share_token === 'string' && to.query.share_token.trim().length > 0
   if (needsSession && !hasSession) {
-    return { name: 'decoration-not-found' }
+    // Tanpa token tidak ada yang bisa diedit → arahkan ke entry point.
+    return { name: 'masuk' }
   }
 
   if (to.name === 'share-download') {
