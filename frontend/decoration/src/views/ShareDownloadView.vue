@@ -49,13 +49,6 @@
         </div>
 
         <div class="space-y-2">
-          <a
-            :href="boothUrl"
-            class="w-full inline-flex items-center justify-center gap-2xs min-h-11 px-md rounded-full bg-primary-container text-on-primary-container font-xs text-xs font-semibold hover:bg-primary transition-colors"
-          >
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-            <span>Kembali ke Booth</span>
-          </a>
           <button
             @click="testActiveMode"
             class="block w-full text-center py-2 text-[11px] font-medium text-on-surface-variant hover:underline transition-colors"
@@ -200,7 +193,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { showToast } from '@/composables/usePhotobooth'
 import { clientApi } from '@/api/clientApi'
-import { appUrl, stripTrailingSlash } from '@/config/urls'
+
 import { photoCropRect, photoSlotAspect } from '@shared/composables/useFrameSlots'
 import { resolveFrameSheet } from '@shared/composables/useFrameSheet'
 import { useShareFrameSheet } from '@/composables/useShareFrameSheet'
@@ -209,7 +202,6 @@ import ShareFramePreview from '@/components/ShareFramePreview.vue'
 
 const route = useRoute()
 const token = computed(() => route.params.token || '')
-const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
 
 const activeViewMode = ref('twin4r') // 'twin4r' | 'single'
 const isLoading = ref(false)
@@ -330,7 +322,8 @@ async function loadShareData() {
 function testActiveMode() {
   isExpired.value = false
   loadError.value = ''
-  timeRemaining.value = '23 Jam 45 Menit'
+  // Countdown dihitung dari waktu sekarang, bukan angka statis.
+  timeRemaining.value = formatRemaining(new Date(Date.now() + 23 * 3600000 + 45 * 60000).toISOString())
   sessionPhotos.value = [...DEFAULT_SAMPLE_PHOTOS]
 }
 
