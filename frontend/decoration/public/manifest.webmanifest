@@ -4,7 +4,8 @@
   "description": "Editor dekorasi foto dan halaman berbagi/unduh hasil photobooth.",
   "lang": "id-ID",
   "dir": "ltr",
-  "start_url": "/?share_token=",
+  "start_url": "/masuk",
+  "id": "/masuk",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -33,9 +34,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Editor Dekorasi",
-      "short_name": "Editor",
-      "url": "/?share_token="
+      "name": "Buka Tautan Unduhan",
+      "short_name": "Unduhan",
+      "url": "/masuk"
     }
   ]
 }
