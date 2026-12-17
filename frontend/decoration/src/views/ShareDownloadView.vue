@@ -98,10 +98,10 @@
               :class="activeViewMode === 'twin4r' ? 'bg-surface-container-lowest text-on-surface' : 'text-on-surface-variant hover:text-on-surface'"
             >
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_column</span>
-              <span>Layout 4R (2 Strip Kembar)</span>
+              <span>Full</span>
             </button>
-            <button 
-              @click="activeViewMode = 'single'" 
+            <button
+              @click="activeViewMode = 'single'"
               class="flex-1 py-2 rounded-xl transition-colors flex items-center justify-center gap-1.5"
               :class="activeViewMode === 'single' ? 'bg-surface-container-lowest text-on-surface' : 'text-on-surface-variant hover:text-on-surface'"
             >
@@ -117,8 +117,8 @@
             </div>
             <p class="text-center font-xs text-xs text-on-surface-variant mt-2">
               {{ activeViewMode === 'twin4r'
-                ? 'Format Kertas Cetak 4R (4x6"), 2 Strip Identik Siap Potong'
-                : 'Pratinjau 1 Strip Photostrip Digital' }}
+                ? 'Lembar 4R (4x6"), 2 strip identik siap potong'
+                : '1 strip photostrip digital' }}
             </p>
           </div>
 
