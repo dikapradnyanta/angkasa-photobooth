@@ -1,10 +1,12 @@
 <script setup>
 /**
- * ShareFramePreview — pratinjau photostrip sesuai bingkai (frame) yang dipilih.
+ * ShareFramePreview — pratinjau photostrip sesuai lembar + bingkai terpilih.
  *
- * Frame adalah satu lembar 4R (geometry.canvas) berisi slot foto. Kolom kanan
- * adalah duplikat kolom kiri (mode 'twin4r'), mode 'single' hanya kolom kiri.
- * Tanpa frame (sesi tanpa geometry) tampilkan foto bertumpuk sebagai fallback.
+ * Lembar dan posisi slot datang dari `resolveFrameSheet` (shared) lewat prop
+ * `sheet`, sumber kebenarannya berkas bingkai itu sendiri — bukan
+ * `geometry.canvas` yang sering tidak sama dengan ukuran gambar aslinya.
+ *
+ * Tanpa lembar (sesi tanpa geometry) tampilkan foto bertumpuk sebagai fallback.
  */
 import { computed } from 'vue'
 import { photoSlotAspect } from '@shared/composables/useFrameSlots'
@@ -12,53 +14,67 @@ import { photoSlotAspect } from '@shared/composables/useFrameSlots'
 const props = defineProps({
   photos: { type: Array, default: () => [] },
   geometry: { type: Object, default: null },
-  mode: { type: String, default: 'twin4r' }
+  mode: { type: String, default: 'twin4r' },
+  sheet: { type: Object, default: null }
 })
 
-const frameUrl = computed(() => props.geometry?.url || '')
-const hasFrame = computed(() => Boolean(frameUrl.value) && Array.isArray(props.geometry?.slots))
-
-const canvasWidth = computed(() => Number(props.geometry?.canvas?.width) || 1200)
-const canvasHeight = computed(() => Number(props.geometry?.canvas?.height) || 1800)
-
-// 'single' hanya kolom kiri: separuh lebar lembar.
-const isSingle = computed(() => props.mode === 'single')
-
 const sheetAspect = computed(() => {
-  if (!hasFrame.value) return photoSlotAspect(props.photos.length || 4, props.geometry)
-  const width = isSingle.value ? canvasWidth.value / 2 : canvasWidth.value
-  return width / canvasHeight.value
+  if (props.sheet) return props.sheet.width / props.sheet.height
+  return photoSlotAspect(props.photos.length || 4, props.geometry)
+})
+
+// Potongan gambar bingkai per salinan lembar (dalam px sheet).
+const copies = computed(() => {
+  if (!props.sheet) return []
+  const sheet = props.sheet
+  return sheet.copies.map(copy => ({
+    ...copy,
+    left: (copy.x / sheet.width) * 100,
+    width: (copy.width / sheet.width) * 100,
+    // Gambar bingkai ditampilkan 1:1 terhadap berkas aslinya (px sheet = px frame).
+    imageWidth: (sheet.frameWidth / copy.width) * 100,
+    imageHeight: (sheet.frameHeight / copy.height) * 100,
+    imageLeft: (-copy.srcX / copy.width) * 100
+  }))
 })
 
 const slotRects = computed(() => {
-  const slots = Array.isArray(props.geometry?.slots) ? props.geometry.slots : []
-  return slots.map((slot, index) => {
-    const x = Number(slot.x) || 0
-    const w = Number(slot.w) || 0
-    return {
-      x,
-      left: (isSingle.value ? x * 2 : x) * 100,
-      top: (Number(slot.y) || 0) * 100,
-      width: (isSingle.value ? w * 2 : w) * 100,
-      height: (Number(slot.h) || 0) * 100,
-      // Frame berduplikasi: sepasang slot (kiri+kanan) memakai foto yang sama.
-      photoIndex: Math.floor(index / 2)
-    }
-  }).filter(slot => !isSingle.value || slot.x < 0.5)
+  if (!props.sheet) return []
+  const sheet = props.sheet
+  return sheet.slots.map(slot => ({
+    ...slot,
+    left: (slot.x / sheet.width) * 100,
+    top: (slot.y / sheet.height) * 100,
+    width: (slot.width / sheet.width) * 100,
+    height: (slot.height / sheet.height) * 100
+  }))
 })
 </script>
 
 <template>
   <div class="w-full overflow-hidden">
     <div class="relative w-full" :style="{ aspectRatio: sheetAspect }">
-      <template v-if="hasFrame">
-        <img
-          :src="frameUrl"
-          alt=""
-          class="absolute inset-0 h-full object-cover"
-          :class="isSingle ? 'w-[200%] max-w-none left-0' : 'w-full'"
-          loading="lazy"
-        />
+      <template v-if="sheet">
+        <div
+          v-for="(copy, index) in copies"
+          :key="'copy-' + index"
+          class="absolute overflow-hidden"
+          :style="{ left: copy.left + '%', top: '0', width: copy.width + '%', height: '100%' }"
+        >
+          <img
+            :src="geometry.url"
+            alt=""
+            class="absolute max-w-none"
+            :style="{
+              left: copy.imageLeft + '%',
+              top: '0',
+              width: copy.imageWidth + '%',
+              height: copy.imageHeight + '%',
+              objectFit: 'fill'
+            }"
+            loading="lazy"
+          />
+        </div>
         <div
           v-for="(slot, index) in slotRects"
           :key="'slot-' + index"
