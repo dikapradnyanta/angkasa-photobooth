@@ -31,6 +31,21 @@ function stripGeometry() {
   return { canvas: { layout: 'strip_2x6', width: 600, height: 1800 }, slots }
 }
 
+// Bingkai 3 foto: 1200×1800, 3 baris × 2 kolom.
+function sheet3Geometry() {
+  const slots = []
+  const columns = [0.0436, 0.5419]
+  const rows = [0.0905, 0.3245, 0.5585]
+
+  for (const y of rows) {
+    for (const x of columns) {
+      slots.push({ x, y, w: 0.4136, h: 0.2145, anchor: 'top', focal_point: { x: 0.5, y: 0.5 } })
+    }
+  }
+
+  return { canvas: { layout: 'full_4r', width: 1200, height: 1800 }, slots }
+}
+
 describe('resolveFrameSheet', () => {
   it('lembar 2 kolom pada mode twin: keluar seukuran berkas bingkai', () => {
     const sheet = resolveFrameSheet({ frameWidth: 1200, frameHeight: 1800, geometry: sheetGeometry(), mode: 'twin4r' })
@@ -91,6 +106,23 @@ describe('resolveFrameSheet', () => {
 
     // 0.4033 × 1200 px lebar, 0.1833 × 1800 px tinggi → ~1,47 (bukan 0,73 dari canvas 600)
     expect(sheetSlotAspect(sheet)).toBeCloseTo((0.4033 * 1200) / (0.1833 * 1800), 3)
+  })
+
+  it('lembar 3 foto (3x2): twin memakai 3 foto, single 3 slot', () => {
+    const twin = resolveFrameSheet({ frameWidth: 1200, frameHeight: 1800, geometry: sheet3Geometry(), mode: 'twin4r' })
+
+    expect(twin.width).toBe(1200)
+    expect(twin.slots).toHaveLength(6)
+    expect(twin.slots.map(slot => slot.photoIndex)).toEqual([0, 0, 1, 1, 2, 2])
+
+    const single = resolveFrameSheet({ frameWidth: 1200, frameHeight: 1800, geometry: sheet3Geometry(), mode: 'single' })
+
+    expect(single.width).toBe(600)
+    expect(single.slots).toHaveLength(3)
+    expect(single.slots.map(slot => slot.photoIndex)).toEqual([0, 1, 2])
+    single.slots.forEach(slot => {
+      expect(slot.x + slot.width).toBeLessThanOrEqual(600.0001)
+    })
   })
 
   it('tanpa geometry tetap mengembalikan ukuran berkas', () => {
