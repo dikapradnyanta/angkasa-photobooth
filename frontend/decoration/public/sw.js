@@ -7,7 +7,7 @@
  * VERSION harus naik setiap kali file ini berubah — SW lama nempel di perangkat
  * pengguna kalau versinya sama.
  */
-const VERSION = 'v2'
+const VERSION = 'v3'
 const SHELL_CACHE = `angkasabooth-shell-${VERSION}`
 const RUNTIME_CACHE = `angkasabooth-runtime-${VERSION}`
 
@@ -20,6 +20,7 @@ const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/favicon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png'
