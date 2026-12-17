@@ -81,47 +81,48 @@
 
         <!-- Photostrip Display Card -->
         <div class="bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_8px_30px_rgba(21,16,47,0.08)] flex flex-col items-center">
-          <div class="flex items-center justify-between gap-2 w-full mb-5">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <h2 class="font-sm text-sm text-on-surface font-semibold">Photostrip Digital</h2>
-                <span class="px-sm py-2xs rounded-full bg-success-container text-on-success-container font-xs text-xs font-semibold">{{ statusBadge }}</span>
-              </div>
-              <p class="font-xs text-xs text-on-surface-variant mt-0.5">Format Cetak 4R & Photostrip Ultra HD</p>
+          <div class="flex flex-col gap-2xs w-full mb-5">
+            <div class="flex items-center gap-2">
+              <h1 class="font-title text-title text-on-surface">Photostrip Digital</h1>
+              <span class="px-sm py-2xs rounded-full bg-success-container text-on-success-container font-xs text-xs font-semibold">{{ statusBadge }}</span>
             </div>
-            <span class="max-w-[45%] sm:max-w-none truncate px-sm py-2xs rounded-full bg-secondary-fixed text-on-secondary-fixed font-xs text-xs font-semibold">
-              #{{ token || 'ANGKASA-88X' }}
-            </span>
+            <p class="font-xs text-xs text-on-surface-variant truncate">
+              Sesi #{{ token || 'ANGKASA-88X' }} · Format Cetak 4R & Photostrip Ultra HD
+            </p>
           </div>
 
           <!-- Pilihan Format Tampilan (Twin 4R vs Single Strip) -->
-          <div class="w-full flex rounded-2xl bg-surface border border-rule p-1 mb-5 text-xs font-bold">
-            <button 
-              @click="activeViewMode = 'twin4r'" 
-              class="flex-1 py-2 rounded-xl transition-colors flex items-center justify-center gap-1.5"
-              :class="activeViewMode === 'twin4r' ? 'bg-surface-container-lowest text-on-surface' : 'text-on-surface-variant hover:text-on-surface'"
+          <div role="tablist" aria-label="Format cetak" class="grid grid-cols-2 gap-2xs p-2xs rounded-full bg-surface-container-low border border-rule w-full mb-5 text-xs font-bold">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeViewMode === 'twin4r'"
+              @click="activeViewMode = 'twin4r'"
+              class="min-h-10 px-sm py-xs rounded-full transition-colors"
+              :class="activeViewMode === 'twin4r' ? 'bg-surface-container-lowest text-on-surface shadow-[0_4px_16px_rgba(42,37,69,0.04)]' : 'text-on-surface-variant hover:text-on-surface'"
             >
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_column</span>
-              <span>Full</span>
+              Full
             </button>
             <button
+              type="button"
+              role="tab"
+              :aria-selected="activeViewMode === 'single'"
               @click="activeViewMode = 'single'"
-              class="flex-1 py-2 rounded-xl transition-colors flex items-center justify-center gap-1.5"
-              :class="activeViewMode === 'single' ? 'bg-surface-container-lowest text-on-surface' : 'text-on-surface-variant hover:text-on-surface'"
+              class="min-h-10 px-sm py-xs rounded-full transition-colors"
+              :class="activeViewMode === 'single' ? 'bg-surface-container-lowest text-on-surface shadow-[0_4px_16px_rgba(42,37,69,0.04)]' : 'text-on-surface-variant hover:text-on-surface'"
             >
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">crop_portrait</span>
-              <span>Single Strip</span>
+              Single Strip
             </button>
           </div>
 
           <!-- Pratinjau: bingkai (frame) terpilih + foto pada slotnya -->
-          <div class="w-full mb-6">
-            <div class="w-full max-w-[320px] mx-auto">
+          <div class="w-full bg-surface-container-low rounded-md p-md mb-6 flex flex-col items-center gap-sm">
+            <div class="w-full max-w-[260px]">
               <ShareFramePreview :photos="sessionPhotos" :geometry="shareGeometry" :mode="activeViewMode" :sheet="sheet" />
             </div>
-            <p class="text-center font-xs text-xs text-on-surface-variant mt-2">
+            <p class="text-center font-xs text-xs text-on-surface-variant">
               {{ activeViewMode === 'twin4r'
-                ? 'Lembar 4R (4x6"), 2 strip identik siap potong'
+                ? 'Format Kertas Cetak 4R (4x6"), 2 strip identik siap potong'
                 : '1 strip photostrip digital' }}
             </p>
           </div>
@@ -156,7 +157,7 @@
             <span class="px-sm py-2xs rounded-full bg-surface border border-rule font-xs text-xs text-on-surface-variant">{{ hasFrame ? 'Bingkai Dipilih' : 'Tanpa Bingkai' }}</span>
           </div>
 
-          <div class="grid grid-cols-3 gap-3">
+          <div class="grid grid-cols-2 gap-xs">
             <div
               v-for="(photo, index) in sessionPhotos"
               :key="'pose-' + index"
