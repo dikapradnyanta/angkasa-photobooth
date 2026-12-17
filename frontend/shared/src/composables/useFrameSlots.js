@@ -1,4 +1,4 @@
-const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0))
+export const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0))
 
 export const FRAME_CANVAS = {
   strip_2x6: { ratio: 1 / 3, width: 600, height: 1800, label: 'Strip 2x6in (rasio 1:3)' },
@@ -61,7 +61,7 @@ export function buildSlots(count = 4) {
 }
 
 // Slot dari admin memakai anchor 'top-left'; renderer hanya butuh pembeda top/bottom.
-function geometrySlotList(geometry) {
+export function geometrySlotList(geometry) {
   if (!Array.isArray(geometry?.slots) || geometry.slots.length === 0) return []
 
   return geometry.slots
@@ -101,14 +101,14 @@ export function photoSlotAspect(count = 4, geometry = null) {
   return (template.width * template.canvas.width) / (template.height * template.canvas.height)
 }
 
-export function photoCropRect(sourceWidth, sourceHeight, count = 4, geometry = null) {
+export function photoCropRect(sourceWidth, sourceHeight, count = 4, geometry = null, targetAspect = null) {
   const width = Number(sourceWidth)
   const height = Number(sourceHeight)
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     return { x: 0, y: 0, width: 0, height: 0 }
   }
 
-  const target = photoSlotAspect(count, geometry)
+  const target = Number(targetAspect) > 0 ? Number(targetAspect) : photoSlotAspect(count, geometry)
   const focus = primaryGeometrySlot(geometry)?.focal_point
     || templateSlots(count)[0]?.focal_point
     || { x: 0.5, y: 0.5 }

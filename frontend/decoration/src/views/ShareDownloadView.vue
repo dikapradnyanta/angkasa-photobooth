@@ -112,7 +112,7 @@
           <!-- Pratinjau: bingkai (frame) terpilih + foto pada slotnya -->
           <div class="w-full mb-6">
             <div class="w-full max-w-[320px] mx-auto">
-              <ShareFramePreview :photos="sessionPhotos" :geometry="shareGeometry" :mode="activeViewMode" />
+              <ShareFramePreview :photos="sessionPhotos" :geometry="shareGeometry" :mode="activeViewMode" :sheet="sheet" />
             </div>
             <p class="text-center font-xs text-xs text-on-surface-variant mt-2">
               {{ activeViewMode === 'twin4r'
@@ -191,7 +191,9 @@ import { useRoute } from 'vue-router'
 import { showToast } from '@/composables/usePhotobooth'
 import { clientApi } from '@/api/clientApi'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
-import { photoCropRect, photoSlotAspect, resolveGeometrySlots } from '@shared/composables/useFrameSlots'
+import { photoCropRect, photoSlotAspect } from '@shared/composables/useFrameSlots'
+import { resolveFrameSheet } from '@shared/composables/useFrameSheet'
+import { useShareFrameSheet } from '@/composables/useShareFrameSheet'
 import AngkasaLogo from '@shared/components/AngkasaLogo.vue'
 import ShareFramePreview from '@/components/ShareFramePreview.vue'
 
@@ -209,6 +211,9 @@ const copied = ref(false)
 const shareGeometry = ref(null)
 
 const slotAspect = computed(() => photoSlotAspect(sessionPhotos.value.length || 4, shareGeometry.value))
+
+// Lembar cetak (ukuran + slot foto) — sumber kebenaran untuk pratinjau & unduhan.
+const { sheet } = useShareFrameSheet(shareGeometry, activeViewMode)
 
 const SAMPLE_PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">' +
@@ -303,10 +308,8 @@ onMounted(async () => {
 // Render lembar 4R sesuai bingkai terpilih: gambar frame + foto pada slotnya.
 async function downloadFramedSheet(images) {
   const geometry = shareGeometry.value
-  const sheetWidth = Number(geometry.canvas?.width) || 1200
-  const sheetHeight = Number(geometry.canvas?.height) || 1800
   const twin = activeViewMode.value === 'twin4r'
-  const scale = 2 // Ultra HD: 2x dari ukuran geometry
+  const scale = 2 // Ultra HD: 2x dari ukuran berkas bingkai
 
   const frame = await new Promise((resolve, reject) => {
     const img = new Image()
@@ -316,27 +319,38 @@ async function downloadFramedSheet(images) {
     img.src = geometry.url
   })
 
+  // Lembar dihitung dari ukuran berkas bingkai, bukan dari geometry.canvas.
+  const sheet = resolveFrameSheet({
+    frameWidth: frame.naturalWidth,
+    frameHeight: frame.naturalHeight,
+    geometry,
+    mode: twin ? 'twin4r' : 'single'
+  })
+
+  if (!sheet) throw new Error('Ukuran bingkai tidak valid')
+
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round((twin ? sheetWidth : sheetWidth / 2) * scale)
-  canvas.height = Math.round(sheetHeight * scale)
+  canvas.width = Math.round(sheet.width * scale)
+  canvas.height = Math.round(sheet.height * scale)
   const ctx = canvas.getContext('2d')
 
-  if (twin) {
-    ctx.drawImage(frame, 0, 0, canvas.width, canvas.height)
-  } else {
-    // Mode single: potong kolom kiri dari lembar utuh.
-    ctx.drawImage(frame, 0, 0, frame.naturalWidth / 2, frame.naturalHeight, 0, 0, canvas.width, canvas.height)
-  }
+  // Bingkai digambar per salinan lembar (mode single = kolom kiri saja).
+  sheet.copies.forEach(copy => {
+    ctx.drawImage(
+      frame,
+      copy.srcX, copy.srcY, copy.srcWidth, copy.srcHeight,
+      copy.x * scale, copy.y * scale, copy.width * scale, copy.height * scale
+    )
+  })
 
-  resolveGeometrySlots(geometry, sheetWidth, sheetHeight).forEach(rect => {
-    if (!twin && rect.stripIndex !== 0) return
-    const img = images[rect.photoIndex]
+  sheet.slots.forEach(slot => {
+    const img = images[slot.photoIndex]
     if (!img) return
-    const crop = photoCropRect(img.naturalWidth, img.naturalHeight, images.length, geometry)
+    const crop = photoCropRect(img.naturalWidth, img.naturalHeight, images.length, geometry, sheet.slotAspect)
     ctx.drawImage(
       img,
       crop.x, crop.y, crop.width, crop.height,
-      rect.left * scale, rect.top * scale, rect.width * scale, rect.height * scale
+      slot.x * scale, slot.top * scale, slot.width * scale, slot.height * scale
     )
   })
 
