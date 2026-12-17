@@ -41,7 +41,10 @@ async function request(path, { token, method = 'GET', body, idempotencyKey } = {
   }
 
   if (!res.ok) {
-    throw new Error(payload?.error?.message || payload?.message || `HTTP error! status: ${res.status}`)
+    const error = new Error(payload?.error?.message || payload?.message || `HTTP error! status: ${res.status}`)
+    error.status = res.status
+    error.payload = payload
+    throw error
   }
 
   return payload
