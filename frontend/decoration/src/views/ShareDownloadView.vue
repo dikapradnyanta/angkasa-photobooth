@@ -68,8 +68,9 @@
         <div class="bg-warning-container border border-warning-container/80 rounded-md px-sm py-2.5 flex items-center justify-between text-xs">
           <div class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-warning text-[18px]" aria-hidden="true">timer</span>
-            <span v-if="isInProgress" class="text-on-warning-container">Sesi masih berlangsung. Foto di bawah pratinjau sementara.</span>
-            <span v-else class="text-on-warning-container">Foto akan disimpan aman selama <strong class="font-bold">{{ timeRemaining }}</strong></span>
+            <span v-if="loadError" class="text-on-warning-container">{{ loadError }} Coba muat ulang halaman.</span>
+            <span v-else-if="isInProgress" class="text-on-warning-container">Sesi masih berlangsung. Foto di bawah pratinjau sementara.</span>
+            <span v-else class="text-on-warning-container">Foto akan disimpan aman selama <strong class="font-bold">{{ timeRemaining || '24 jam' }}</strong></span>
           </div>
           <span class="text-[11px] bg-warning text-on-warning font-bold px-2 py-0.5 rounded-full">{{ isInProgress ? 'Proses' : 'Cloud 24 Jam' }}</span>
         </div>
@@ -80,7 +81,7 @@
             <div>
               <div class="flex items-center gap-2">
                 <h2 class="font-sm text-sm text-on-surface font-semibold">Photostrip Digital</h2>
-                <span class="px-sm py-2xs rounded-full bg-success-container text-on-success-container font-xs text-xs font-semibold">{{ isInProgress ? 'Sedang Berlangsung' : 'Siap Unduh' }}</span>
+                <span class="px-sm py-2xs rounded-full bg-success-container text-on-success-container font-xs text-xs font-semibold">{{ statusBadge }}</span>
               </div>
               <p class="font-xs text-xs text-on-surface-variant mt-0.5">Format Cetak 4R & Photostrip Ultra HD</p>
             </div>
@@ -148,19 +149,19 @@
               <h3 class="font-xs text-xs font-bold text-on-surface">Foto Asli Per Pose ({{ sessionPhotos.length }})</h3>
               <p class="font-xs text-xs text-on-surface-variant mt-0.5">Ketuk foto untuk mengunduh pose original</p>
             </div>
-            <span class="px-sm py-2xs rounded-full bg-surface border border-rule font-xs text-xs text-on-surface-variant">Tanpa Frame</span>
+            <span class="px-sm py-2xs rounded-full bg-surface border border-rule font-xs text-xs text-on-surface-variant">{{ hasFrame ? 'Bingkai Dipilih' : 'Tanpa Bingkai' }}</span>
           </div>
 
           <div class="grid grid-cols-3 gap-3">
-            <div 
-              v-for="(photo, index) in sessionPhotos" 
+            <div
+              v-for="(photo, index) in sessionPhotos"
               :key="'pose-' + index"
               class="group relative rounded-xs overflow-hidden bg-surface-container border border-rule cursor-pointer"
               :style="{ aspectRatio: slotAspect }"
               @click="downloadSinglePhoto(photo, index)"
             >
               <img :src="photo" :alt="photoAlt(photo, index + 1)" width="600" height="400" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-300" />
-              
+
               <!-- Badge nomor pose -->
               <div class="absolute top-1.5 left-1.5 bg-black/60 text-on-primary text-[8px] font-bold px-1.5 py-0.5 rounded">
                 Pose {{ index + 1 }}
@@ -172,6 +173,10 @@
                 <span class="text-[11px] font-bold">Unduh Pose</span>
               </div>
             </div>
+
+            <p v-if="!sessionPhotos.length" class="col-span-3 text-center text-xs text-on-surface-variant py-md">
+              {{ isLoading ? 'Memuat foto sesi…' : 'Belum ada foto pada sesi ini.' }}
+            </p>
           </div>
         </div>
 
@@ -205,10 +210,13 @@ const activeViewMode = ref('twin4r') // 'twin4r' | 'single'
 const isLoading = ref(false)
 const isInProgress = ref(false)
 const isExpired = ref(false)
-const timeRemaining = ref('23 Jam 58 Menit')
+const loadError = ref('')
+const timeRemaining = ref('')
 const expiredAt = ref('')
 const copied = ref(false)
 const shareGeometry = ref(null)
+
+const hasFrame = computed(() => Boolean(shareGeometry.value?.url) && Array.isArray(shareGeometry.value?.slots) && shareGeometry.value.slots.length > 0)
 
 const slotAspect = computed(() => photoSlotAspect(sessionPhotos.value.length || 4, shareGeometry.value))
 
@@ -239,24 +247,31 @@ const formattedDate = computed(() => {
 })
 
 const badgeClass = computed(() => {
-  if (isExpired.value) return 'bg-error-container border-error-container text-on-error-container'
+  if (isExpired.value || loadError.value) return 'bg-error-container border-error-container text-on-error-container'
   return 'bg-success-container border-success-container text-success'
 })
 
 const badgeDotClass = computed(() => {
-  if (isExpired.value) return 'bg-error'
+  if (isExpired.value || loadError.value) return 'bg-error'
   return 'bg-success '
 })
 
 const badgeText = computed(() => {
   if (isExpired.value) return 'Tautan Kedaluwarsa'
+  if (loadError.value) return 'Gagal Dimuat'
   if (isInProgress.value) return 'Sedang Berlangsung'
-  return `Aktif, ${timeRemaining.value}`
+  return timeRemaining.value ? `Aktif, ${timeRemaining.value}` : 'Aktif'
+})
+
+const statusBadge = computed(() => {
+  if (loadError.value) return 'Gagal Dimuat'
+  if (isInProgress.value) return 'Sedang Berlangsung'
+  return sessionPhotos.value.length ? 'Siap Unduh' : 'Belum Ada Foto'
 })
 
 function formatRemaining(expiresAt) {
   const diff = new Date(expiresAt).getTime() - Date.now()
-  if (!Number.isFinite(diff)) return '23 Jam 58 Menit'
+  if (!Number.isFinite(diff)) return ''
   if (diff <= 0) return '0 Menit'
   const hours = Math.floor(diff / 3600000)
   const minutes = Math.floor((diff % 3600000) / 60000)
@@ -269,6 +284,7 @@ function formatRemaining(expiresAt) {
 async function loadShareData() {
   if (!token.value) return
 
+  isLoading.value = true
   try {
     const response = await clientApi.shareData(token.value)
     const detail = response?.data || null
@@ -291,12 +307,24 @@ async function loadShareData() {
       isExpired.value = new Date(expiresAt).getTime() <= Date.now()
     }
   } catch (e) {
-    console.warn('API share data offline atau tidak memiliki foto, menggunakan foto bawaan sesi:', e)
+    // 404/410 → tautan tidak ada / kedaluwarsa. Gagal lain → masalah jaringan.
+    const status = e?.status
+    if (status === 404 || status === 410) {
+      isExpired.value = true
+      expiredAt.value = e?.payload?.error?.expired_at
+        ? new Date(e.payload.error.expired_at).toLocaleString('id-ID')
+        : ''
+    } else {
+      loadError.value = e?.message || 'Gagal memuat data sesi.'
+    }
+  } finally {
+    isLoading.value = false
   }
 }
 
 function testActiveMode() {
   isExpired.value = false
+  loadError.value = ''
   timeRemaining.value = '23 Jam 45 Menit'
   sessionPhotos.value = [...DEFAULT_SAMPLE_PHOTOS]
 }
@@ -469,17 +497,37 @@ async function downloadFullStrip() {
 function downloadSinglePhoto(url, index) {
   const link = document.createElement('a')
   link.href = url
-  link.download = `angkasa-pose-${index + 1}-${token.value || 'download'}.jpg`
+  // Ekstensi ikut format berkas (foto sesi bisa PNG, bukan selalu JPEG).
+  const isPng = url.startsWith('data:image/png') || /\.png(\?|$)/i.test(url)
+  link.download = `angkasa-pose-${index + 1}-${token.value || 'download'}.${isPng ? 'png' : 'jpg'}`
   link.click()
   showToast(`Mengunduh Foto Pose ${index + 1}...`)
 }
 
-function copyShareLink() {
-  navigator.clipboard?.writeText(window.location.href)
-  copied.value = true
-  showToast('Tautan telah disalin ke clipboard!')
-  setTimeout(() => {
-    copied.value = false
-  }, 2500)
+// Bagikan tautan: pakai Web Share API bila ada (bisa langsung ke IG/WhatsApp),
+// fallback ke clipboard. Toast hanya muncul kalau benar-benar berhasil.
+async function copyShareLink() {
+  const url = window.location.href
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Angkasa Photobooth', url })
+      return
+    } catch (error) {
+      // Pengguna membatalkan sheet → jangan tampilkan error.
+      if (error?.name === 'AbortError') return
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(url)
+    copied.value = true
+    showToast('Tautan telah disalin ke clipboard!')
+    setTimeout(() => {
+      copied.value = false
+    }, 2500)
+  } catch {
+    showToast('Gagal menyalin tautan. Salin manual dari address bar.', 'error')
+  }
 }
 </script>
