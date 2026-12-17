@@ -60,7 +60,7 @@
  */
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { showToast } from '@/composables/usePhotobooth'
+import { extractShareToken } from '@/composables/useShareMeta'
 import AngkasaLogo from '@shared/components/AngkasaLogo.vue'
 
 const router = useRouter()
@@ -68,26 +68,8 @@ const router = useRouter()
 const tokenInput = ref('')
 const errorMessage = ref('')
 
-// Terima kode sesi mentah maupun tautan penuh (…/share/TOKEN atau ?share_token=TOKEN).
-function extractToken(value) {
-  const raw = value.trim()
-  if (!raw) return ''
-
-  if (/^[A-Za-z0-9_-]+$/.test(raw)) return raw
-
-  try {
-    const url = new URL(raw)
-    const fromPath = url.pathname.match(/\/share\/([^/?#]+)/)
-    if (fromPath) return fromPath[1]
-    return url.searchParams.get('share_token') || ''
-  } catch {
-    const match = raw.match(/\/share\/([^/?#]+)/)
-    return match ? match[1] : ''
-  }
-}
-
 function openLink() {
-  const token = extractToken(tokenInput.value)
+  const token = extractShareToken(tokenInput.value)
   if (!token) {
     errorMessage.value = 'Tautan atau kode sesi tidak dikenali.'
     return
