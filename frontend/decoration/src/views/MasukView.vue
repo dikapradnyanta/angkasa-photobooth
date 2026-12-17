@@ -16,10 +16,7 @@
         <div class="w-14 h-14 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center mx-auto mb-md">
           <span class="material-symbols-outlined text-[32px]" aria-hidden="true">photo_camera</span>
         </div>
-        <h1 class="font-xl text-xl text-on-surface font-semibold mb-xs">Buka Hasil Photomu</h1>
-        <p class="font-xs text-xs text-on-surface-variant leading-relaxed mb-lg text-pretty">
-          Tempel tautan unduhan dari QR di layar booth, atau masukkan kode sesi untuk membuka fotomu.
-        </p>
+        <h1 class="font-xl text-xl text-on-surface font-semibold mb-lg">Buka Hasil Photomu</h1>
 
         <form class="space-y-3" @submit.prevent="openLink">
           <label class="block text-left">
@@ -45,29 +42,6 @@
             <span>Buka Tautan</span>
           </button>
         </form>
-
-        <div class="mt-lg space-y-2">
-          <button
-            v-if="isInstallable"
-            type="button"
-            @click="installApp"
-            class="w-full inline-flex items-center justify-center gap-xs min-h-11 px-lg rounded-full bg-surface-container border border-rule text-on-surface font-xs text-xs font-semibold hover:bg-paper-2 transition-colors"
-          >
-            <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">install_mobile</span>
-            <span>Tambahkan ke Layar Utama</span>
-          </button>
-
-          <a
-            :href="boothUrl"
-            class="block text-center py-2 text-xs font-semibold text-secondary hover:underline transition-colors"
-          >
-            Kembali ke Booth
-          </a>
-        </div>
-
-        <p class="mt-md text-[11px] text-on-surface-variant">
-          Di iPhone: tekan Bagikan lalu "Add to Home Screen".
-        </p>
       </div>
     </main>
 
@@ -82,18 +56,14 @@
  * MasukView — entry point PWA.
  *
  * Aplikasi yang di-install dari layar utama dibuka tanpa query string, jadi
- * butuh layar ini: tempel tautan/kode sesi, atau tombol install.
+ * butuh layar ini: tempel tautan/kode sesi.
  */
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { appUrl, stripTrailingSlash } from '@/config/urls'
-import { promptInstall, usePwaInstall } from '@/composables/usePwaInstall'
 import { showToast } from '@/composables/usePhotobooth'
 import AngkasaLogo from '@shared/components/AngkasaLogo.vue'
 
 const router = useRouter()
-const boothUrl = stripTrailingSlash(import.meta.env.VITE_BOOTH_URL || appUrl('booth'))
-const { isInstallable } = usePwaInstall()
 
 const tokenInput = ref('')
 const errorMessage = ref('')
@@ -125,10 +95,5 @@ function openLink() {
 
   errorMessage.value = ''
   router.push({ name: 'share-download', params: { token } })
-}
-
-async function installApp() {
-  const accepted = await promptInstall()
-  if (!accepted) showToast('Aplikasi belum diinstalled.', 'error')
 }
 </script>
