@@ -4,7 +4,7 @@
 
     <!-- Top Header -->
     <header class="w-full max-w-lg flex items-center justify-between py-2 relative z-10">
-      <a :href="boothUrl" class="flex items-center gap-2.5 group">
+      <div class="flex items-center gap-2.5">
         <span class="w-9 h-9 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0">
           <AngkasaLogo :size="20" />
         </span>
@@ -12,7 +12,7 @@
           <span class="font-sm text-sm text-on-surface font-semibold leading-tight">Angkasa</span>
           <span class="font-xs text-xs text-secondary leading-tight">Photobooth Cloud</span>
         </div>
-      </a>
+      </div>
 
       <!-- Expire status badge -->
       <div 
@@ -49,15 +49,19 @@
         </div>
 
         <div class="space-y-2">
-          <button 
-            @click="testActiveMode" 
+          <a
+            :href="boothUrl"
             class="w-full inline-flex items-center justify-center gap-2xs min-h-11 px-md rounded-full bg-primary-container text-on-primary-container font-xs text-xs font-semibold hover:bg-primary transition-colors"
           >
-            Aktifkan Kembali Tautan (Mode Uji Coba)
-          </button>
-          <a :href="boothUrl" class="block text-center py-2 text-xs font-semibold text-secondary hover:underline transition-colors">
-            Kembali ke Beranda Booth
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span>Kembali ke Booth</span>
           </a>
+          <button
+            @click="testActiveMode"
+            class="block w-full text-center py-2 text-[11px] font-medium text-on-surface-variant hover:underline transition-colors"
+          >
+            Mode Uji Coba
+          </button>
         </div>
       </div>
 
@@ -77,15 +81,15 @@
 
         <!-- Photostrip Display Card -->
         <div class="bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_8px_30px_rgba(21,16,47,0.08)] flex flex-col items-center">
-          <div class="flex items-center justify-between w-full mb-5">
-            <div>
+          <div class="flex items-center justify-between gap-2 w-full mb-5">
+            <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <h2 class="font-sm text-sm text-on-surface font-semibold">Photostrip Digital</h2>
                 <span class="px-sm py-2xs rounded-full bg-success-container text-on-success-container font-xs text-xs font-semibold">{{ statusBadge }}</span>
               </div>
               <p class="font-xs text-xs text-on-surface-variant mt-0.5">Format Cetak 4R & Photostrip Ultra HD</p>
             </div>
-            <span class="px-sm py-2xs rounded-full bg-secondary-fixed text-on-secondary-fixed font-xs text-xs font-semibold">
+            <span class="max-w-[45%] sm:max-w-none truncate px-sm py-2xs rounded-full bg-secondary-fixed text-on-secondary-fixed font-xs text-xs font-semibold">
               #{{ token || 'ANGKASA-88X' }}
             </span>
           </div>

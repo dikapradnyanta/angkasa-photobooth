@@ -61,7 +61,7 @@
             :href="boothUrl"
             class="block text-center py-2 text-xs font-semibold text-secondary hover:underline transition-colors"
           >
-            Kembali ke Beranda Booth
+            Kembali ke Booth
           </a>
         </div>
 
