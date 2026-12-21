@@ -187,6 +187,21 @@ export function mapAsset(item) {
   }
 }
 
+/**
+ * Tambahkan aset hasil unggahan ke daftar lokal tanpa fetch ulang.
+ *
+ * Response POST /admin/assets sudah memuat aset yang dibuat, jadi daftar
+ * bisa langsung di-update — hemat satu round-trip ke server.
+ */
+export function addAsset(item) {
+  if (!item) return
+  const mapped = mapAsset(item)
+  const list = mapped.type === 'STICKER' ? assetStickers : assetFrames
+  if (list.value.some(existing => existing.id === mapped.id)) return
+  list.value = [mapped, ...list.value]
+  assetState.value = 'normal'
+}
+
 export async function loadAssets() {
   assetState.value = 'loading'
   assetError.value = ''
