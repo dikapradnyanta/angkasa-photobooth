@@ -221,6 +221,7 @@ import { photoCropRect, photoSlotAspect } from '@shared/composables/useFrameSlot
 import { resolveFrameSheet } from '@shared/composables/useFrameSheet'
 import { useShareFrameSheet } from '@/composables/useShareFrameSheet'
 import { formatRemaining, shareBadgeText, shareStatusBadge } from '@/composables/useShareMeta'
+import { downloadPhotoResource, photoDownloadName } from '@/composables/useShareDownload'
 import AngkasaLogo from '@shared/components/AngkasaLogo.vue'
 import ShareFramePreview from '@/components/ShareFramePreview.vue'
 
@@ -507,22 +508,18 @@ async function downloadFullStrip() {
     showToast('Mengunduh Photostrip Ultra HD...')
   } catch (error) {
     console.warn('Photostrip tidak dapat disusun dari gambar remote:', error)
-    const link = document.createElement('a')
-    link.href = sessionPhotos.value[0]
-    link.download = `angkasa-pose-1-${token.value || 'download'}.jpg`
-    link.click()
+    const fallbackUrl = sessionPhotos.value[0]
+    await downloadPhotoResource(fallbackUrl, photoDownloadName(fallbackUrl, 0, token.value))
     showToast('Gagal menggabungkan foto (CORS gambar). Mengunduh foto Pose 1 apa adanya.')
   }
 }
 
-function downloadSinglePhoto(url, index) {
-  const link = document.createElement('a')
-  link.href = url
-  // Ekstensi ikut format berkas (foto sesi bisa PNG, bukan selalu JPEG).
-  const isPng = url.startsWith('data:image/png') || /\.png(\?|$)/i.test(url)
-  link.download = `angkasa-pose-${index + 1}-${token.value || 'download'}.${isPng ? 'png' : 'jpg'}`
-  link.click()
-  showToast(`Mengunduh Foto Pose ${index + 1}...`)
+async function downloadSinglePhoto(url, index) {
+  const filename = photoDownloadName(url, index, token.value)
+  const downloaded = await downloadPhotoResource(url, filename)
+  showToast(downloaded
+    ? `Mengunduh Foto Pose ${index + 1}...`
+    : `Membuka Foto Pose ${index + 1} di tab baru...`)
 }
 
 // Bagikan tautan: pakai Web Share API bila ada (bisa langsung ke IG/WhatsApp),

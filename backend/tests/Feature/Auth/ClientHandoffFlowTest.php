@@ -450,6 +450,37 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function client_decoration_update_strips_embedded_photo_payload(): void
+    {
+        $session = Session::factory()->decorating()->create([
+            'share_token' => 'client-token-decoration-photo-strip',
+            'decoration_data' => [
+                'sticker' => 'lama',
+                'photos' => ['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='],
+            ],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->getJson('/api/client/session/decoration')
+            ->assertOk()
+            ->assertJsonPath('data.decoration_data.sticker', 'lama')
+            ->assertJsonMissingPath('data.decoration_data.photos');
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/decoration', [
+                'decoration_data' => [
+                    'decor_elements' => [],
+                    'photos' => ['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='],
+                ],
+            ])
+            ->assertOk();
+
+        $session->refresh();
+        $this->assertArrayNotHasKey('photos', $session->decoration_data);
+        $this->assertStringNotContainsString('data:image', json_encode($session->decoration_data));
+    }
+
+    #[Test]
     public function client_can_lock_decoration(): void
     {
         $session = Session::factory()->decorating()->create();

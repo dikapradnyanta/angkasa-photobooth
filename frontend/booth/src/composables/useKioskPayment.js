@@ -157,15 +157,16 @@ export function useKioskPayment({
 
     try {
       const current = await clientApi.getDecoration(sessionToken.value)
-      const currentData = current?.data?.decoration_data || {}
+      const currentData = { ...(current?.data?.decoration_data || {}) }
+      // Foto sudah tersimpan sebagai URL Cloudinary di session.photos.
+      delete currentData.photos
 
       await clientApi.saveDecoration(sessionToken.value, {
         ...currentData,
         decor_elements: decorElements.value,
         strip_text: stripText.value,
         filter: selectedFilter.value,
-        frame_asset_id: selectedFrameId.value || currentData.frame_asset_id,
-        photos: capturedPhotos.value
+        frame_asset_id: selectedFrameId.value || currentData.frame_asset_id
       })
 
       paymentData.value = await createCharge(sessionToken.value)
