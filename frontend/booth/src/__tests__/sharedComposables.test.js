@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useMobileEditorDecor } from '../../../shared/src/composables/useMobileEditor.js'
 import { useMobileEditorText } from '../../../shared/src/composables/mobile-editor/text.js'
+import { useCanvasZoom } from '../../../shared/src/composables/mobile-editor/zoom.js'
 import { usePrint4RCanvas } from '../../../shared/src/composables/usePrint4RCanvas.js'
 
 describe('useMobileEditorDecor (shared)', () => {
@@ -58,6 +59,22 @@ describe('useMobileEditorText (shared)', () => {
     expect(decor.decorElements.value).toHaveLength(1)
     expect(decor.decorElements.value[0].type).toBe('text')
     expect(decor.decorElements.value[0].content).toBe('Besties! ✨')
+  })
+})
+
+describe('useCanvasZoom (shared)', () => {
+  it('mulai dari 100%, bisa zoom-out sampai batas minimum, dan reset ke 100%', () => {
+    const zoom = useCanvasZoom({ min: 0.1, initial: 1 })
+
+    expect(zoom.zoom.value).toBe(1)
+    zoom.zoomBy(-0.1)
+    expect(zoom.zoom.value).toBeCloseTo(0.9)
+    zoom.zoomBy(-5)
+    expect(zoom.zoom.value).toBeCloseTo(0.1)
+    zoom.zoomBy(5)
+    expect(zoom.zoom.value).toBeCloseTo(2.5)
+    zoom.resetZoom()
+    expect(zoom.zoom.value).toBe(1)
   })
 })
 
