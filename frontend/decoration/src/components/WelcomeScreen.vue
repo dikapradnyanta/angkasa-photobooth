@@ -36,18 +36,23 @@
         </div>
 
         <div class="w-full bg-paper-2 rounded p-md flex items-center justify-center relative">
-          <div class="w-[172px] aspect-[2/3] bg-on-surface border border-rule rounded-sm shadow-[0_10px_28px_rgba(21,16,47,0.14)] -rotate-2 relative overflow-hidden">
-            <img
+          <div class="w-[196px] aspect-[1/3] bg-white border border-rule rounded-sm shadow-[0_10px_28px_rgba(21,16,47,0.14)] -rotate-2 relative overflow-hidden grid grid-cols-2 gap-1 p-1.5">
+            <div
               v-for="(photo, idx) in previewPhotos"
               :key="'preview-' + idx"
-              :src="photo"
-              :alt="`Pose ${idx + 1}`"
-              class="absolute object-cover"
-              :style="previewSlotStyle(idx)"
-            />
+              class="relative overflow-hidden rounded-[3px] bg-paper-2"
+            >
+              <img
+                :src="photo"
+                :alt="`Pose ${idx + 1}`"
+                class="absolute inset-0 w-full h-full object-cover"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
             <span
               v-if="!previewPhotos.length"
-              class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-on-primary/70"
+              class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-muted"
             >
               <span class="material-symbols-outlined text-[22px]" aria-hidden="true">photo_camera</span>
               <span class="text-[9px] font-semibold">Menunggu foto sesi</span>
@@ -100,17 +105,6 @@ const props = defineProps({
 
 const emit = defineEmits(['start', 'session-expired'])
 
-const previewPhotos = computed(() => props.photos.slice(0, 4))
-
-// Posisi 4 slot foto pada strip 4R twin (persentase dari Stitch Deco 01).
-const PREVIEW_SLOTS = [
-  { left: '4.5%', top: '2.3%', width: '40.8%', height: '18.8%' },
-  { left: '4.5%', top: '23.1%', width: '40.8%', height: '18.8%' },
-  { left: '4.5%', top: '43.9%', width: '40.8%', height: '18.8%' },
-  { left: '4.5%', top: '64.9%', width: '40.8%', height: '18.8%' }
-]
-
-function previewSlotStyle(index) {
-  return PREVIEW_SLOTS[index] || PREVIEW_SLOTS[0]
-}
+// Semua foto sesi ditampilkan (maks. 8 slot strip twin), bukan hanya 4.
+const previewPhotos = computed(() => props.photos.slice(0, 8))
 </script>

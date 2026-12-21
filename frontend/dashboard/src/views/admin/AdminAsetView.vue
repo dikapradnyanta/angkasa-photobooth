@@ -142,8 +142,8 @@ function openUpload() {
   showUploadModal.value = true
 }
 
-async function handleUploaded(type) {
-  await loadAssets()
+function handleUploaded(type) {
+  // Daftar aset sudah di-update dari response unggah (lihat useAssetUpload).
   activeTab.value = type === 'STICKER' ? 'sticker' : 'frame'
   showUploadModal.value = false
 }

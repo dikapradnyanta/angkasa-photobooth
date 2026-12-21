@@ -21,7 +21,7 @@
     <!-- Card 2: Total Sesi Foto -->
     <article class="adm-card p-lg shadow-soft-sm flex flex-col gap-sm">
       <div class="flex items-center justify-between gap-sm">
-        <span class="adm-meta">Total Sesi Foto</span>
+        <span class="adm-meta">Total Sesi Lunas</span>
         <span class="adm-icon-tile">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
         </span>
@@ -29,7 +29,7 @@
       <span class="text-2xl text-on-surface tabular-nums">{{ todaySessions }} Sesi</span>
       <span class="adm-meta flex items-center gap-2xs">
         <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">check_circle</span>
-        <span class="tabular-nums">{{ completionRate }}% sesi selesai</span>
+        <span class="tabular-nums">{{ completionRate }}% sesi lunas</span>
       </span>
     </article>
 

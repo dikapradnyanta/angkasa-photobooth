@@ -1,6 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { STICKER_CATEGORIES } from '@/composables/stickerAssets'
-import { KIOSK_TEXT_PRESETS } from '@/composables/kioskTextPresets'
+import { KIOSK_TEXT_PRESETS, KIOSK_FILTERS, KIOSK_CAPTION_PRESETS, KIOSK_TEXT_COLORS } from '@/composables/kioskTextPresets'
 import { migrateDecorationElements } from '@/composables/useFrameSlots'
 import { clientApi } from '@/api/clientApi'
 
@@ -71,23 +71,9 @@ export function useKioskDecoration({ selectedPreset, sessionToken, stage, displa
   const selectedTextPresetId = ref('marker')
   const stripText = ref('')
   const selectedFilter = ref('none')
-  const filters = [
-    { name: 'Normal', value: 'none', desc: 'Warna asli kamera' },
-    { name: 'Vivid', value: 'contrast(1.12) saturate(1.28)', desc: 'Cerah & kontras tajam' },
-    { name: 'Warm', value: 'sepia(0.35) saturate(1.1) brightness(1.04)', desc: 'Nuansa hangat klasik' },
-    { name: 'B&W', value: 'grayscale(1) contrast(1.12)', desc: 'Monokrom abadi' },
-  ]
-  const captionPresets = [
-    { label: 'Tanpa Judul', value: '' },
-    { label: 'ANGKASA', value: 'ANGKASA' },
-    { label: 'OPEN CAMPUS ’26', value: 'OPEN CAMPUS ’26' },
-    { label: 'BESTIES DAY', value: 'BESTIES DAY' }
-  ]
-  const textColors = [
-    { name: 'Gelap', value: '#15102f', swatch: 'bg-on-surface' },
-    { name: 'Ungu', value: '#5854a6', swatch: 'bg-secondary' },
-    { name: 'Putih', value: '#ffffff', swatch: 'bg-surface-container-lowest' }
-  ]
+  const filters = KIOSK_FILTERS
+  const captionPresets = KIOSK_CAPTION_PRESETS
+  const textColors = KIOSK_TEXT_COLORS
   const textColor = ref('#15102f')
 
   const selectedFrameId = ref('')

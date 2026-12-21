@@ -99,12 +99,19 @@ class DashboardController extends Controller
         $month = $this->totals($now->copy()->startOfMonth()->utc(), $now->copy()->utc(), $kioskId);
         $lastMonth = $this->totals($now->copy()->subMonth()->startOfMonth()->utc(), $now->copy()->subMonth()->utc(), $kioskId);
 
-        $recent = Session::query()
+        $recentSessions = Session::query()
             ->when($kioskId !== null, fn ($q) => $q->where('kiosk_id', $kioskId))
             ->orderBy('created_at', 'desc')
             ->limit(5)
-            ->get()
-            ->map(fn (Session $session): array => $this->mapSession($session))
+            ->get();
+        $recentRelations = $this->loadRelations($recentSessions);
+        $recent = $recentSessions
+            ->map(fn (Session $session): array => $this->mapSession(
+                $session,
+                $recentRelations['presets'],
+                $recentRelations['bySessionId'],
+                $recentRelations['byPaymentId'],
+            ))
             ->values()
             ->all();
 
@@ -147,14 +154,25 @@ class DashboardController extends Controller
         }
 
         $status = $request->input('status', 'Semua');
-        $statusQuery = match ($status) {
-            'Lunas' => fn ($q) => $q->whereIn('status', ['DONE', 'COMPLETED', 'PAID']),
-            'Kedaluwarsa' => fn ($q) => $q->where('status', 'EXPIRED'),
-            'Proses' => fn ($q) => $q->whereIn('status', ['PENDING', 'ACTIVE', 'CAPTURING', 'DECORATING']),
-            'Dibatalkan' => fn ($q) => $q->where('status', 'CANCELLED'),
-            default => fn ($q) => $q->where('status', '!=', 'CANCELLED'),
-        };
-        if ($statusQuery !== null) {
+
+        // "Lunas" ditentukan oleh payment (status PAID), bukan status sesi.
+        if ($status === 'Lunas') {
+            $paidSessionIds = Payment::where('status', 'PAID')
+                ->when($kioskId !== null, fn ($q) => $q->where('kiosk_id', $kioskId))
+                ->pluck('session_id')
+                ->map(fn ($id): string => (string) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $query->whereIn('_id', $paidSessionIds);
+        } else {
+            $statusQuery = match ($status) {
+                'Kedaluwarsa' => fn ($q) => $q->where('status', 'EXPIRED'),
+                'Proses' => fn ($q) => $q->whereIn('status', ['PENDING', 'ACTIVE', 'CAPTURING', 'DECORATING']),
+                'Dibatalkan' => fn ($q) => $q->where('status', 'CANCELLED'),
+                default => fn ($q) => $q->where('status', '!=', 'CANCELLED'),
+            };
             $statusQuery($query);
         }
 
@@ -175,11 +193,18 @@ class DashboardController extends Controller
         $limit = min(100, max(1, (int) $request->input('limit', 10)));
 
         $total = $query->count();
-        $items = $query->orderBy($sortBy, $sortOrder)
+        $pageSessions = $query->orderBy($sortBy, $sortOrder)
             ->skip(($page - 1) * $limit)
             ->take($limit)
-            ->get()
-            ->map(fn (Session $session): array => $this->mapSession($session))
+            ->get();
+        $relations = $this->loadRelations($pageSessions);
+        $items = $pageSessions
+            ->map(fn (Session $session): array => $this->mapSession(
+                $session,
+                $relations['presets'],
+                $relations['bySessionId'],
+                $relations['byPaymentId'],
+            ))
             ->values()
             ->all();
 
@@ -233,7 +258,7 @@ class DashboardController extends Controller
                 'id' => $this->sessionCode($session),
                 'customer_name' => $session->customer_name ?? '-',
                 'status' => $session->status,
-                'status_label' => $this->statusLabel($session->status),
+                'status_label' => $this->statusLabel($session->status, $payment?->status),
                 // Sesi yang masih menahan bilik → dashboard bisa lepas paksa (AB-79).
                 'booth_held' => (bool) ($session->booth_release_pending_at && ! $session->booth_released_at),
                 'preset_snapshot' => $preset ? [
@@ -439,15 +464,37 @@ class DashboardController extends Controller
             ]],
         ])))->first();
 
-        $payment = collect(Payment::raw(fn ($collection) => $collection->aggregate([
-            ['$match' => array_merge(['paid_at' => ['$gte' => $from, '$lte' => $to], 'status' => 'PAID'], $this->kioskMatch($kioskId))],
-            ['$group' => ['_id' => null, 'revenue' => ['$sum' => '$amount_idr']]],
-        ])))->first();
+        // "Lunas" = sesi yang pembayarannya benar-benar PAID (bukan hanya status sesi).
+        // Pakai query biasa (bukan agregat mentah) supaya _id string tetap cocok.
+        $paidPayments = Payment::query()
+            ->where('status', 'PAID')
+            ->where('paid_at', '>=', $fromUtc)
+            ->where('paid_at', '<=', $toUtc)
+            ->when($kioskId !== null, fn ($q) => $q->where('kiosk_id', $kioskId))
+            ->get(['session_id', 'amount_idr']);
+
+        // Revenue = seluruh payment PAID pada periode ini (tidak diubah semantik).
+        $revenue = (int) $paidPayments->sum('amount_idr');
+        $paidSessionIds = $paidPayments
+            ->pluck('session_id')
+            ->map(fn ($id): string => (string) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        // Sesi lunas = sesi dibuat pada rentang ini yang punya payment PAID.
+        $lunasCount = $paidSessionIds === [] ? 0 : Session::query()
+            ->whereIn('_id', $paidSessionIds)
+            ->where('created_at', '>=', $fromUtc)
+            ->where('created_at', '<=', $toUtc)
+            ->when($kioskId !== null, fn ($q) => $q->where('kiosk_id', $kioskId))
+            ->count();
 
         return [
-            'sessions' => $session ? (int) $session['sessions'] : 0,
+            'sessions' => $lunasCount,
+            'total_sessions' => $session ? (int) $session['sessions'] : 0,
             'done' => $session ? (int) $session['done'] : 0,
-            'revenue' => $payment ? (int) $payment['revenue'] : 0,
+            'revenue' => $revenue,
         ];
     }
 
@@ -458,7 +505,10 @@ class DashboardController extends Controller
         return [
             'revenue' => $current['revenue'],
             'revenue_formatted' => $this->rupiah($current['revenue']),
+            // Sesi lunas (payment PAID) — dasar untuk KPI "Total Sesi Foto".
             'sessions' => $current['sessions'],
+            // Semua sesi yang dibuat pada periode ini, lunas atau tidak.
+            'total_sessions' => $current['total_sessions'],
             'prints' => $current['done'],
             'downloads' => $current['done'],
             'comparison_yesterday_pct' => $pct,
@@ -646,12 +696,50 @@ class DashboardController extends Controller
         ];
     }
 
-    private function mapSession(Session $session): array
+    /**
+     * Muat preset & payment untuk sekumpulan sesi dalam 2 query (bukan N+1).
+     *
+     * @param  Collection<int, Session>  $sessions
+     * @return array{presets: Collection<string, Preset>, bySessionId: Collection<string, Payment>, byPaymentId: Collection<string, Payment>}
+     */
+    private function loadRelations(Collection $sessions): array
     {
-        $preset = $session->preset_id ? Preset::where('_id', $session->preset_id)->first() : null;
+        $presetIds = $sessions->pluck('preset_id')->filter()->map(fn ($id): string => (string) $id)->unique()->values()->all();
+        $sessionIds = $sessions->map(fn (Session $s): string => (string) $s->_id)->all();
+        $paymentIds = $sessions->pluck('payment_id')->filter()->map(fn ($id): string => (string) $id)->unique()->values()->all();
+
+        $presets = $presetIds
+            ? Preset::whereIn('_id', $presetIds)->get()->keyBy(fn (Preset $preset): string => (string) $preset->_id)
+            : collect();
+
+        // Dua peta terpisah: session_id → payment, dan payment _id → payment.
+        // Kalau digabung, _id payment bisa menimpa kunci session_id yang lain.
+        $bySessionId = $sessionIds
+            ? Payment::whereIn('session_id', $sessionIds)->get()->keyBy(fn (Payment $p): string => (string) $p->session_id)
+            : collect();
+
+        $byPaymentId = $paymentIds
+            ? Payment::whereIn('_id', $paymentIds)->get()->keyBy(fn (Payment $p): string => (string) $p->_id)
+            : collect();
+
+        return [
+            'presets' => $presets,
+            'bySessionId' => $bySessionId,
+            'byPaymentId' => $byPaymentId,
+        ];
+    }
+
+    /**
+     * @param  Collection<string, Preset>  $presets
+     * @param  Collection<string, Payment>  $bySessionId
+     * @param  Collection<string, Payment>  $byPaymentId
+     */
+    private function mapSession(Session $session, Collection $presets, Collection $bySessionId, Collection $byPaymentId): array
+    {
+        $preset = $session->preset_id ? $presets->get((string) $session->preset_id) : null;
         $payment = $session->payment_id
-            ? Payment::where('_id', $session->payment_id)->first()
-            : Payment::where('session_id', (string) $session->_id)->first();
+            ? $byPaymentId->get((string) $session->payment_id)
+            : $bySessionId->get((string) $session->_id);
         $photos = $session->photos ?? [];
         $preview = $session->final_image_url
             ?? ($photos[0]['url'] ?? ($photos[0]['thumbnail_url'] ?? ''));
@@ -677,7 +765,7 @@ class DashboardController extends Controller
                 'paid_at' => $payment?->paid_at?->toIso8601String(),
             ],
             'status' => $session->status,
-            'status_label' => $this->statusLabel($session->status),
+            'status_label' => $this->statusLabel($session->status, $payment?->status),
             // Sesi yang masih menahan bilik → dashboard bisa lepas paksa (AB-79).
             'booth_held' => (bool) ($session->booth_release_pending_at && ! $session->booth_released_at),
             'print_status' => $session->status === 'DONE' ? 'Tercetak' : 'Menunggu',
@@ -713,10 +801,19 @@ class DashboardController extends Controller
         return 'SES-'.$date.'-'.str_pad((string) ($session->session_number ?? 0), 3, '0', STR_PAD_LEFT);
     }
 
-    private function statusLabel(string $status): string
+    /**
+     * Label status sesi.
+     *
+     * "Lunas" HANYA untuk sesi yang pembayarannya PAID, konsisten dengan filter
+     * dan KPI dashboard. Status sesi sendiri tidak pernah dianggap lunas.
+     */
+    private function statusLabel(string $status, ?string $paymentStatus = null): string
     {
+        if ($paymentStatus === 'PAID') {
+            return 'Lunas';
+        }
+
         return match ($status) {
-            'DONE', 'COMPLETED', 'PAID' => 'Lunas',
             'EXPIRED' => 'Kedaluwarsa',
             'CANCELLED' => 'Dibatalkan',
             default => 'Proses',

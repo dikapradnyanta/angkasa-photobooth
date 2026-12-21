@@ -1,24 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useMobileEditorDecor } from '../../../shared/src/composables/useMobileEditor.js'
+import { useMobileEditorText } from '../../../shared/src/composables/mobile-editor/text.js'
 import { usePrint4RCanvas } from '../../../shared/src/composables/usePrint4RCanvas.js'
 
 describe('useMobileEditorDecor (shared)', () => {
-  it('menempelkan teks CapCut dan melepas elemen sebelumnya', () => {
-    const decor = useMobileEditorDecor(ref([]))
-
-    decor.decorElements.value.push({ id: 'stk_1', type: 'sticker' })
-    decor.selectedElementId.value = 'stk_1'
-
-    decor.customTextInput.value = '  Halo  '
-    decor.addCapCutText()
-
-    expect(decor.selectedTextToPlace.value.content).toBe('Halo')
-    expect(decor.selectedTextToPlace.value.style).toBeTruthy()
-    expect(decor.customTextInput.value).toBe('')
-    expect(decor.selectedElementId.value).toBe('')
-  })
-
   it('membuang stiker terpilih saat dihapus', () => {
     const decor = useMobileEditorDecor(ref([]))
     decor.addSticker({ src: 'a.svg', name: 'A' }, { x: 50, y: 50 })
@@ -30,6 +16,48 @@ describe('useMobileEditorDecor (shared)', () => {
     decor.removeDecorElement(id)
     expect(decor.decorElements.value).toHaveLength(0)
     expect(decor.selectedElementId.value).toBe('')
+  })
+})
+
+describe('useMobileEditorText (shared)', () => {
+  it('menempelkan teks kustom dan melepas elemen sebelumnya', () => {
+    const decor = useMobileEditorDecor(ref([]))
+    const text = useMobileEditorText(decor.decorElements, decor.selectedElementId, decor.selectedTextToPlace)
+
+    decor.decorElements.value.push({ id: 'stk_1', type: 'sticker' })
+    decor.selectedElementId.value = 'stk_1'
+
+    text.customTextInput.value = '  Halo  '
+    text.addCapCutText()
+
+    expect(decor.selectedTextToPlace.value.content).toBe('Halo')
+    expect(decor.selectedTextToPlace.value.style).toBeTruthy()
+    expect(text.customTextInput.value).toBe('')
+    expect(decor.selectedElementId.value).toBe('')
+  })
+
+  it('mengganti gaya teks terpilih saat preset baru dipilih', () => {
+    const decor = useMobileEditorDecor(ref([]))
+    const text = useMobileEditorText(decor.decorElements, decor.selectedElementId, decor.selectedTextToPlace)
+
+    decor.decorElements.value.push({ id: 'txt_1', type: 'text', content: 'Hi', style: { color: '#111' } })
+    decor.selectedElementId.value = 'txt_1'
+
+    text.applyTextPreset('komik')
+
+    expect(decor.decorElements.value[0].style.color).toBe('#FBBF24')
+    expect(text.selectedTextPresetId.value).toBe('komik')
+  })
+
+  it('menaruh teks preset di tengah kanvas saat tidak ada elemen terpilih', () => {
+    const decor = useMobileEditorDecor(ref([]))
+    const text = useMobileEditorText(decor.decorElements, decor.selectedElementId, decor.selectedTextToPlace)
+
+    text.applyTextPreset('marker')
+
+    expect(decor.decorElements.value).toHaveLength(1)
+    expect(decor.decorElements.value[0].type).toBe('text')
+    expect(decor.decorElements.value[0].content).toBe('Besties! ✨')
   })
 })
 

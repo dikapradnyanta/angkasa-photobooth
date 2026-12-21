@@ -53,6 +53,30 @@
 
           <div class="flex-1 min-h-0 overflow-y-auto flex items-start justify-center px-2 pb-3 pt-1">
             <div class="flex flex-col items-center gap-2">
+              <!-- Kendali zoom -->
+              <div class="w-full max-w-[340px] flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Perkecil tampilan"
+                  class="w-8 h-8 rounded-full border border-rule bg-white flex items-center justify-center text-muted disabled:opacity-40"
+                  :disabled="zoom <= 1"
+                  @click="zoomBy(-0.2)"
+                ><span class="material-symbols-outlined text-[16px]">remove</span></button>
+                <span class="text-[10px] font-bold text-muted tabular-nums w-10 text-center">{{ Math.round(zoom * 100) }}%</span>
+                <button
+                  type="button"
+                  aria-label="Perbesar tampilan"
+                  class="w-8 h-8 rounded-full border border-rule bg-white flex items-center justify-center text-muted disabled:opacity-40"
+                  :disabled="zoom >= 2.5"
+                  @click="zoomBy(0.2)"
+                ><span class="material-symbols-outlined text-[16px]">add</span></button>
+                <button
+                  type="button"
+                  aria-label="Reset tampilan"
+                  class="w-8 h-8 rounded-full border border-rule bg-white flex items-center justify-center text-muted"
+                  @click="resetZoom()"
+                ><span class="material-symbols-outlined text-[16px]">center_focus_strong</span></button>
+              </div>
               <div v-if="frameOptions.length > 1" class="w-full max-w-[340px] flex gap-2 overflow-x-auto pb-1">
                 <button
                   v-for="option in frameOptions"
@@ -68,10 +92,19 @@
                   <p class="mt-1 w-10 truncate text-[8px] font-semibold text-muted">{{ option.name || 'Frame' }}</p>
                 </button>
               </div>
+              <div
+                data-zoom-surface
+                class="transition-transform duration-100"
+                :style="zoomStyle"
+                @touchstart="onZoomTouchStart"
+                @touchmove="onZoomTouchMove"
+                @touchend="onZoomTouchEnd"
+                @touchcancel="onZoomTouchEnd"
+              >
               <Print4RCanvas
                 ref="canvasRef"
                 :photos="photos"
-                :frame-color="selectedFrame?.color || '#ffffff'"
+                :frame-color="selectedFrame"
                 :filter-css="selectedFilter"
                 :decor-elements="decorElements"
                 :strip-text="stripText"
@@ -89,6 +122,7 @@
                 @update-element="handleUpdateElement"
                 @remove-sticker="removeDecorElement"
               />
+              </div>
             </div>
           </div>
 
@@ -100,9 +134,14 @@
             :all-sticker-categories="allStickerCategories"
             :active-sticker-cat-id="activeStickerCatId"
             :current-category-obj="currentCategoryObj"
+            :text-presets="textPresets"
             :selected-text-preset-id="selectedTextPresetId"
+            :text-colors="textColors"
+            :text-color="textColor"
             :caption-presets="captionPresets"
+            :strip-text="stripText"
             :custom-text-input="customTextInput"
+            :photos="photos"
             :can-save="!!(shareToken && sessionId)"
             :save-state="saveState"
             @update:selected-filter="selectedFilter = $event"
@@ -110,7 +149,12 @@
             @update:active-sticker-cat-id="activeStickerCatId = $event"
             @dragStartSticker="({ sticker, event }) => startStickerDrag(sticker, event)"
             @pick-sticker="addSticker"
-            @select-text="(p) => { addCapCutText(p); selectedTextPresetId = p.id }"
+            @dragStartText="({ preset, event }) => startTextDrag(preset, event)"
+            @dragMoveText="moveTextDrag"
+            @dragEndText="finishTextDrag"
+            @select-text-preset="applyTextPreset"
+            @update:text-color="textColor = $event"
+            @update:strip-text="stripText = $event"
             @update:custom-text-input="customTextInput = $event"
             @add-text="addCustomText"
             @save="onSave"
@@ -132,7 +176,7 @@
         <div class="flex-1 flex flex-col items-center justify-center">
           <Print4RCanvas
             :photos="photos"
-            :frame-color="selectedFrame?.color || '#ffffff'"
+            :frame-color="selectedFrame"
             :filter-css="selectedFilter"
             :decor-elements="decorElements"
             :strip-text="stripText"
@@ -174,6 +218,17 @@
         :is-locking="isLocking"
         @finish="finishDecoration"
       />
+
+      <!-- Ghost preset teks yang sedang diseret dari dock -->
+      <div
+        v-if="textDrag?.moved"
+        class="fixed z-[90] pointer-events-none -translate-x-1/2 -translate-y-1/2"
+        :style="{ left: textDrag.x + 'px', top: textDrag.y + 'px' }"
+      >
+        <span class="inline-flex items-center justify-center" :style="previewBoxStyle(textDrag.preset.style)">
+          <span :style="previewTextStyle(textDrag.preset.style)">{{ textDrag.preset.previewText }}</span>
+        </span>
+      </div>
     </template>
   </div>
 </template>
@@ -182,7 +237,7 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMobileEditor } from '@/composables/useMobileEditor'
-import { buildTextStyle } from '@/composables/textStyles'
+import { previewBoxStyle, previewTextStyle } from '@shared/composables/textStylePreview'
 import { showToast } from '@/composables/usePhotobooth'
 import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import EditorDock from '@/components/EditorDock.vue'
@@ -222,7 +277,12 @@ const {
   clearAllStickers,
   stripText,
   customTextInput,
-  addCapCutText,
+  textPresets,
+  textColors,
+  textColor,
+  captionPresets,
+  applyTextPreset,
+  addTextAt,
   selectedFrame,
   filters,
   selectedFilter,
@@ -235,32 +295,73 @@ const {
   paymentError,
   isPaid,
 
-
   finishDecoration,
   sendToKiosk,
   selectFrame,
   startPhotoDrag,
   handlePhotoDragMove,
-  stopPhotoDrag
+  stopPhotoDrag,
+  zoomStyle,
+  zoom,
+  resetZoom,
+  zoomBy,
+  onTouchStart: onZoomTouchStart,
+  onTouchMove: onZoomTouchMove,
+  onTouchEnd: onZoomTouchEnd
 } = useMobileEditor(route, router)
-
-const captionPresets = [
-  { id: 'none', label: 'Tanpa', value: '' },
-  { id: 'sweet', label: 'Sweet', value: 'Sweet Moment' },
-  { id: 'happy', label: 'Happy', value: 'Happy Day' },
-  { id: 'love', label: 'Love', value: 'Love You' },
-  { id: 'best', label: 'Best Day', value: 'Best Day Ever' }
-]
 
 const canvasRef = ref(null)
 const canvasDisplayWidth = ref(320)
 const sessionExpired = ref(false)
 const saveState = ref('idle')
 
+// Seret preset teks dari dock ke kanvas (pola sama dengan kiosk booth).
+const textDrag = ref(null)
+
+function startTextDrag(preset, event) {
+  if (event.button > 0) return
+  textDrag.value = {
+    preset,
+    x: event.clientX,
+    y: event.clientY,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false
+  }
+  event.currentTarget?.setPointerCapture?.(event.pointerId)
+  event.preventDefault()
+}
+
+function moveTextDrag(event) {
+  const drag = textDrag.value
+  if (!drag) return
+  drag.x = event.clientX
+  drag.y = event.clientY
+  if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 8) drag.moved = true
+}
+
+function finishTextDrag(event) {
+  const drag = textDrag.value
+  if (!drag) return
+  textDrag.value = null
+  if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+    event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+  if (!drag.moved) return
+
+  const canvas = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-print-canvas]')
+  if (!canvas) return
+  const rect = canvas.getBoundingClientRect()
+  addTextAt(drag.preset.previewText, {
+    x: Math.max(5, Math.min(95, ((event.clientX - rect.left) / rect.width) * 100)),
+    y: Math.max(5, Math.min(95, ((event.clientY - rect.top) / rect.height) * 100)),
+  })
+}
+
 function addCustomText() {
   const val = (customTextInput.value || '').trim()
   if (!val) return
-  addCapCutText({ id: 'custom-' + Date.now(), style: { ...buildTextStyle('bold'), fontSize: 24 }, content: val })
+  addTextAt(val, { x: 50, y: 48 })
   customTextInput.value = ''
 }
 

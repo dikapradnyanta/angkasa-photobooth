@@ -1,6 +1,12 @@
 /**
- * useMobileEditorPayment — pembuatan tagihan QRIS + polling status pembayaran.
+ * useMobileEditorPayment — QRIS tagihan + polling status pembayaran.
+ *
  * KHUSUS app decoration (app booth tidak punya layar pembayaran).
+ *
+ * Tagihan dibuat di kiosk (layar "qr-connect") sebelum user buka HP-nya, jadi
+ * app dekorasi TIDAK membuat tagihan baru: dia pakai tagihan yang sudah ada
+ * lewat endpoint status. `charge` hanya dipanggil kalau memang belum ada
+ * tagihan (mis. user membuka /editor langsung tanpa lewat kiosk).
  */
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { qrDataUrl, simulatedQrisPayload } from '@shared/composables/qrImage'
@@ -17,7 +23,8 @@ export function useMobileEditorPayment({ clientApi, shareToken, screen }) {
     if (!data) return ''
     return data.qr_string || simulatedQrisPayload(data.order_id || data.invoice_ref, data.amount_idr)
   })
-  // Cuma 1 tautan yang dipakai: QR dari aksi "generate-qr-code" (v2 dicadangkan).
+  // QR dirender dari qr_string (payload QRIS asli), sama seperti kiosk.
+  // qr_url adalah halaman web Midtrans, bukan isi QR.
   const paymentQrUrls = computed(() => {
     const url = paymentData.value?.qr_url || paymentData.value?.qr_url_v2
     return url ? [{ name: 'generate-qr-code', label: 'Tautan QRIS', url }] : []
@@ -46,21 +53,24 @@ export function useMobileEditorPayment({ clientApi, shareToken, screen }) {
     try {
       const response = await clientApi.paymentStatus(shareToken.value)
       paymentPollErrors = 0
-      if (response?.data?.is_paid === true || response?.data?.status === 'PAID') {
+      const data = response?.data || {}
+      if (data.is_paid === true || data.status === 'PAID') {
         isPaid.value = true
         stopPaymentPolling()
-      } else {
-        startPaymentPolling()
+        return
       }
+      // Simpan data tagihan dari status supaya layar pembayaran tidak perlu
+      // memanggil endpoint lain lagi.
+      if (data.has_invoice) paymentData.value = data
     } catch (e) {
       console.warn('Gagal memeriksa status pembayaran:', e)
       paymentPollErrors += 1
-      startPaymentPolling()
     }
+    startPaymentPolling()
   }
 
-  watch([() => paymentData.value?.qr_url, paymentQrPayload], async ([url, payload]) => {
-    paymentQrUrl.value = url || (payload ? await qrDataUrl(payload, 224) : '')
+  watch([() => paymentData.value?.qr_string, paymentQrPayload], async ([, payload]) => {
+    paymentQrUrl.value = payload ? await qrDataUrl(payload, 224) : ''
   }, { immediate: true })
 
   watch(screen, async (value) => {
@@ -74,14 +84,20 @@ export function useMobileEditorPayment({ clientApi, shareToken, screen }) {
       return
     }
 
-    if (!paymentData.value) {
-      try {
-        const response = await clientApi.charge(shareToken.value, 'QRIS')
-        paymentData.value = response?.data || null
-      } catch (e) {
-        paymentError.value = e?.message || 'Gagal membuat tagihan QRIS.'
-        showToast(paymentError.value, 'error')
+    // Pakai tagihan yang sudah dibuat kiosk; jangan charge dua kali.
+    try {
+      const response = await clientApi.paymentStatus(shareToken.value)
+      const data = response?.data || {}
+      if (data.has_invoice) {
+        paymentData.value = data
+      } else {
+        // Belum ada tagihan sama sekali (user tidak lewat kiosk): buat satu.
+        const chargeResponse = await clientApi.charge(shareToken.value, 'QRIS')
+        paymentData.value = chargeResponse?.data || null
       }
+    } catch (e) {
+      paymentError.value = e?.message || 'Gagal memuat tagihan QRIS.'
+      showToast(paymentError.value, 'error')
     }
 
     await pollPaymentStatus()

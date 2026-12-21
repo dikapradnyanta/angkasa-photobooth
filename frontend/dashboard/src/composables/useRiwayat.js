@@ -44,7 +44,8 @@ export function useRiwayat() {
         invoiceId: item.payment?.id || null,
         paymentStatus: item.payment?.status || null,
         amount: item.amount || 0,
-        status: item.status_label || (item.status === 'COMPLETED' ? 'Lunas' : item.status === 'EXPIRED' ? 'Kedaluwarsa' : 'Menunggu'),
+        // Fallback mengikuti aturan backend: "Lunas" hanya bila payment PAID.
+        status: item.status_label || (item.payment?.status === 'PAID' ? 'Lunas' : item.status === 'EXPIRED' ? 'Kedaluwarsa' : item.status === 'CANCELLED' ? 'Dibatalkan' : 'Proses'),
         statusCode: item.status,
         boothHeld: !!item.booth_held,
         printStatus: item.print_status || '-',
@@ -64,7 +65,11 @@ export function useRiwayat() {
     } catch (err) {
       console.error('[useRiwayat] Error fetching sessions:', err)
       errorMessage.value = 'Gagal memuat riwayat transaksi dari server'
-      sessions.value = []
+      // Jangan kosongkan baris yang masih tampil — error saat refresh tidak
+      // boleh menghapus hasil yang sudah terlihat user.
+      if (!sessions.value.length) {
+        sessions.value = []
+      }
     } finally {
       isLoading.value = false
     }

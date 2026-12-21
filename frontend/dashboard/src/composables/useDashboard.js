@@ -144,10 +144,11 @@ export function useDashboard() {
   const todaySessions = computed(() => _summary.value?.today?.sessions ?? 0)
   const yesterdayDeltaPct = computed(() => _summary.value?.today?.comparison_yesterday_pct ?? 0)
   const completionRate = computed(() => {
-    const total = _summary.value?.today?.sessions || 0
-    const done = _summary.value?.today?.prints || 0
+    // Sesi lunas dibagi seluruh sesi yang dibuat (termasuk yang belum dibayar).
+    const total = _summary.value?.today?.total_sessions ?? 0
+    const paid = _summary.value?.today?.sessions ?? 0
     if (!total) return 0
-    return Math.min(100, Math.round((done / total) * 100))
+    return Math.min(100, Math.round((paid / total) * 100))
   })
 
   // ── Computed dari Chart ──────────────────────────────────────────────────────

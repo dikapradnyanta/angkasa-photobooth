@@ -8,7 +8,7 @@
  */
 import { computed, ref } from 'vue'
 import { dashboardApi } from '@/api/dashboardApi'
-import { showToast } from '@/composables/usePhotobooth'
+import { addAsset, showToast } from '@/composables/usePhotobooth'
 import {
   FRAME_TEMPLATES,
   SESSION_PHOTO_OPTIONS,
@@ -112,6 +112,11 @@ export function useAssetUpload({ onUploaded } = {}) {
     uploadImageSize.value = null
 
     if (!file || !file.type.startsWith('image/')) return
+
+    // Default nama aset dari nama berkas (tanpa extension), bisa diubah user.
+    if (!uploadForm.value.name.trim()) {
+      uploadForm.value.name = file.name.replace(/\.[^.]+$/, '')
+    }
 
     const reader = new FileReader()
     reader.onload = () => {
@@ -241,8 +246,11 @@ export function useAssetUpload({ onUploaded } = {}) {
 
     isSaving.value = true
     try {
-      await dashboardApi.uploadAsset(formData)
+      const res = await dashboardApi.uploadAsset(formData)
       showToast('Aset berhasil diunggah.')
+      // Response unggah sudah berisi aset yang dibuat → masquerkan langsung
+      // ke daftar, tanpa fetch ulang /admin/assets.
+      addAsset(res?.data)
       await onUploaded?.(uploadForm.value.type)
     } catch (err) {
       showToast(err.message || 'Gagal mengunggah aset.', 'error')
