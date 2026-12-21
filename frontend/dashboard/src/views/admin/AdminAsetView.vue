@@ -98,7 +98,7 @@
         v-if="showUploadModal"
         :default-type="activeTab === 'stiker' ? 'STICKER' : 'FRAME'"
         @close="showUploadModal = false"
-        @uploaded="handleUploaded"
+        @submitted="handleSubmitted"
       />
     </div>
   </AdminLayout>
@@ -142,8 +142,9 @@ function openUpload() {
   showUploadModal.value = true
 }
 
-function handleUploaded(type) {
-  // Daftar aset sudah di-update dari response unggah (lihat useAssetUpload).
+function handleSubmitted(type) {
+  // Modal ditutup segera; unggahan lanjut di belakang dan daftar aset
+  // diperbarui dari respons saat selesai (lihat useAssetUpload).
   activeTab.value = type === 'STICKER' ? 'sticker' : 'frame'
   showUploadModal.value = false
 }

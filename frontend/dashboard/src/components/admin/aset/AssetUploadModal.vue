@@ -165,7 +165,7 @@ const props = defineProps({
   defaultType: { type: String, default: 'FRAME' },
 })
 
-const emit = defineEmits(['close', 'uploaded'])
+const emit = defineEmits(['close', 'submitted'])
 
 const {
   SESSION_PHOTO_OPTIONS,
@@ -188,9 +188,7 @@ const {
   reset,
   submit,
 } = useAssetUpload({
-  onUploaded: async (type) => {
-    emit('uploaded', type)
-  },
+  onSubmit: (type) => emit('submitted', type),
 })
 
 onMounted(() => {

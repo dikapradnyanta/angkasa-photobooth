@@ -19,7 +19,7 @@ import {
   templateSlots
 } from '@/composables/useFrameSlots'
 
-export function useAssetUpload({ onUploaded } = {}) {
+export function useAssetUpload({ onSubmit } = {}) {
   const isSaving = ref(false)
   const uploadForm = ref({ name: '', type: 'FRAME', layout: 'single', photoCount: 4, frameLayer: 'background', file: null })
   const uploadPreview = ref('')
@@ -222,6 +222,8 @@ export function useAssetUpload({ onUploaded } = {}) {
   }
 
   async function submit() {
+    if (isSaving.value) return
+
     if (!uploadForm.value.name.trim() || !uploadForm.value.file) {
       showToast('Nama dan berkas gambar wajib diisi.', 'error')
       return
@@ -245,13 +247,15 @@ export function useAssetUpload({ onUploaded } = {}) {
     }
 
     isSaving.value = true
+    // Modal langsung ditutup pemanggil; unggahan lanjut di belakang layar
+    // dan hasilnya dilaporkan lewat toast.
+    onSubmit?.(uploadForm.value.type)
     try {
       const res = await dashboardApi.uploadAsset(formData)
       showToast('Aset berhasil diunggah.')
       // Response unggah sudah berisi aset yang dibuat → masquerkan langsung
       // ke daftar, tanpa fetch ulang /admin/assets.
       addAsset(res?.data)
-      await onUploaded?.(uploadForm.value.type)
     } catch (err) {
       showToast(err.message || 'Gagal mengunggah aset.', 'error')
     } finally {
