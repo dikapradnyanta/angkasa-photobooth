@@ -195,6 +195,7 @@ import {
   showToast
 } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
+import { clearRiwayatCache } from '@/composables/useRiwayat'
 import { openBooth } from '@/api/authHandoff'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StatusChip from '@/components/ui/StatusChip.vue'
@@ -294,6 +295,7 @@ async function handleLogout() {
     showToast(err.message || 'Gagal mengakhiri sesi di server.', 'error')
   }
   clearAdminProfile()
+  clearRiwayatCache()
   localStorage.removeItem('angkasa_token')
   localStorage.removeItem('angkasa_user')
   sessionStorage.removeItem('angkasa_token')

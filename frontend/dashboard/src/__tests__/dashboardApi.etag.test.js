@@ -23,7 +23,7 @@ describe('dashboardApi ETag', () => {
     vi.unstubAllGlobals()
   })
 
-  it('mengirim If-None-Match pada request kedua dan mengembalikan null untuk 304', async () => {
+  it('mengirim If-None-Match pada request kedua dan memakai ulang body cache untuk 304', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response({ data: { ok: true } }, { etag: '"v1"' }))
       .mockResolvedValueOnce(response(null, { status: 304, etag: '"v1"' }))
@@ -34,7 +34,7 @@ describe('dashboardApi ETag', () => {
     expect(fetchMock.mock.calls[0][1].headers['If-None-Match']).toBeUndefined()
 
     const second = await dashboardApi.getDashboardSummary({ range: 'Harian' })
-    expect(second).toBeNull()
+    expect(second).toEqual({ data: { ok: true } })
     expect(fetchMock.mock.calls[1][1].headers['If-None-Match']).toBe('"v1"')
   })
 })
