@@ -17,6 +17,7 @@
           :key="item.id"
           tabindex="0"
           class="hover:bg-surface-container-low/60 focus-visible:bg-surface-container-low/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary transition-colors cursor-pointer"
+          :class="isLoading ? 'opacity-50' : ''"
           @click="$emit('open', item)"
           @keydown.enter="$emit('open', item)"
         >
@@ -41,16 +42,17 @@
           <td class="px-md py-sm text-right">
             <button
               type="button"
+              @click.stop="$emit('open', item)"
               class="adm-btn bg-surface-container-low text-on-surface hover:bg-paper-2 text-xs font-medium"
             >
               Detail
             </button>
           </td>
         </tr>
-        <tr v-if="isLoading">
-          <td colspan="6" class="py-xl text-center text-sm text-on-surface-variant">Memuat riwayat sesi...</td>
+        <tr v-if="!sessions.length && isLoading">
+          <td colspan="6" class="py-xl text-center text-sm text-on-surface-variant">Memuat riwayat sesi…</td>
         </tr>
-        <tr v-else-if="errorMessage">
+        <tr v-else-if="!sessions.length && errorMessage">
           <td colspan="6" class="py-xl text-center text-sm text-on-error-container">{{ errorMessage }}</td>
         </tr>
         <tr v-else-if="!sessions.length">

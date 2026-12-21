@@ -38,10 +38,10 @@
               <span class="inline-flex items-center gap-2xs px-sm py-2xs rounded-full bg-surface border border-rule text-xs text-on-surface whitespace-nowrap">
                 <span
                   class="w-1.5 h-1.5 rounded-full"
-                  :class="item.status === 'Lunas' || item.status === 'COMPLETED' || item.status === 'PAID' ? 'bg-success' : 'bg-warning'"
+                  :class="item.status === 'Lunas' ? 'bg-success' : 'bg-warning'"
                   aria-hidden="true"
                 ></span>
-                {{ item.status === 'COMPLETED' || item.status === 'PAID' ? 'Lunas' : item.status }}
+                {{ item.status }}
               </span>
             </td>
             <td class="py-sm pl-sm text-right">

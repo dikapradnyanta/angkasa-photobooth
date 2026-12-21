@@ -1,8 +1,8 @@
 <template>
-  <section class="grid grid-cols-1 sm:grid-cols-3 gap-md" aria-label="Ringkasan Sesi Hari Ini">
+  <section class="grid grid-cols-1 sm:grid-cols-3 gap-md" aria-label="Ringkasan Sesi Lunas Hari Ini">
     <div class="adm-card p-md flex items-center justify-between gap-md">
       <div>
-        <span class="block adm-meta">Sesi Hari Ini</span>
+        <span class="block adm-meta">Sesi Lunas Hari Ini</span>
         <span class="block adm-title tabular-nums mt-2xs">{{ sessions }} Sesi</span>
       </div>
       <span class="w-10 h-10 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center shrink-0">
