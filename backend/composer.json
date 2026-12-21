@@ -14,6 +14,7 @@
         "mongodb/laravel-mongodb": "^5.11"
     },
     "require-dev": {
+        "dedoc/scramble": "0.13.55",
         "fakerphp/faker": "^1.23",
         "laravel/boost": "^2.10",
         "laravel/pail": "^1.2.5",
