@@ -531,6 +531,51 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function client_session_uploads_multiple_data_url_photos_in_parallel(): void
+    {
+        $session = Session::factory()->active()->create([
+            'share_token' => 'client-token-parallel-123456',
+            'preset_snapshot' => ['photo_count' => 4, 'layout' => []],
+        ]);
+
+        $dataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+        $storage = Mockery::mock(StorageInterface::class);
+        $storage->shouldReceive('uploadMany')
+            ->once()
+            ->with(
+                Mockery::on(fn (array $files): bool => count($files) === 2
+                    && array_keys($files) === [0, 1]
+                    && collect($files)->every(fn ($file): bool => $file instanceof UploadedFile)),
+                Mockery::on(fn (array $options): bool => ($options['folder'] ?? null) === 'angkasabooth/sessions/'.$session->_id),
+            )
+            ->andReturn([
+                0 => [
+                    'public_id' => 'angkasabooth/sessions/'.$session->_id.'/pose-1',
+                    'url' => 'https://res.cloudinary.com/demo/image/upload/pose-1.jpg',
+                    'secure_url' => 'https://res.cloudinary.com/demo/image/upload/pose-1.jpg',
+                ],
+                1 => [
+                    'public_id' => 'angkasabooth/sessions/'.$session->_id.'/pose-2',
+                    'url' => 'https://res.cloudinary.com/demo/image/upload/pose-2.jpg',
+                    'secure_url' => 'https://res.cloudinary.com/demo/image/upload/pose-2.jpg',
+                ],
+            ]);
+        $this->app->instance(StorageInterface::class, $storage);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [$dataUrl, $dataUrl],
+            ])
+            ->assertOk();
+
+        $session->refresh();
+        $this->assertCount(2, $session->photos);
+        $this->assertSame('angkasabooth/sessions/'.$session->_id.'/pose-1', $session->photos[0]['cloudinary_id']);
+        $this->assertSame('angkasabooth/sessions/'.$session->_id.'/pose-2', $session->photos[1]['cloudinary_id']);
+        $this->assertStringNotContainsString('data:image', json_encode($session->photos));
+    }
+
+    #[Test]
     public function client_session_does_not_store_photos_when_cloudinary_upload_fails(): void
     {
         $session = Session::factory()->active()->create([

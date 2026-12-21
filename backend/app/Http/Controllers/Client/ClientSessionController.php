@@ -53,31 +53,9 @@ class ClientSessionController extends Controller
             'photos' => ['required', 'array', 'min:1', "max:{$maxPhotos}"],
         ]);
 
-        $uploadedIds = [];
-
         try {
-            $photos = collect($request->input('photos', []))
-                ->map(function ($photo, int $index) use ($session, &$uploadedIds) {
-                    if (! is_string($photo) || ! str_starts_with($photo, 'data:image/')) {
-                        return $photo;
-                    }
-
-                    $uploaded = $this->uploadDataUrlPhoto($photo, $session, $index);
-                    $uploadedIds[] = $uploaded['cloudinary_id'];
-
-                    return $uploaded;
-                })
-                ->values()
-                ->all();
+            $photos = $this->uploadDataUrlPhotos($request->input('photos', []), $session);
         } catch (Throwable $e) {
-            foreach ($uploadedIds as $publicId) {
-                try {
-                    $this->storage->delete($publicId, ['invalidate' => true]);
-                } catch (Throwable) {
-                    // Biarkan foto yatim dihapus retensi manual; error utama tetap dilaporkan.
-                }
-            }
-
             Log::error('Gagal upload foto sesi ke Cloudinary', [
                 'session_id' => (string) $session->_id,
                 'error' => $e->getMessage(),
@@ -136,56 +114,109 @@ class ClientSessionController extends Controller
     }
 
     /**
-     * Upload data URL hasil kamera booth ke Cloudinary; MongoDB hanya menyimpan URL.
+     * Upload semua foto data URL hasil kamera booth ke Cloudinary; MongoDB hanya menyimpan URL.
      *
-     * @return array{cloudinary_id: string, url: string, thumbnail_url: string}
+     * @param  array<int, mixed>  $photos
+     * @return array<int, mixed>
      */
-    private function uploadDataUrlPhoto(string $dataUrl, Session $session, int $index): array
+    private function uploadDataUrlPhotos(array $photos, Session $session): array
     {
-        if (! preg_match('#^data:(image/[a-z0-9.+-]+);base64,(.+)$#is', $dataUrl, $matches)) {
-            throw new InvalidArgumentException('Format data URL foto tidak valid.');
-        }
-
-        $binary = base64_decode($matches[2], true);
-
-        if ($binary === false) {
-            throw new InvalidArgumentException('Isi base64 foto tidak valid.');
-        }
-
-        $mime = strtolower($matches[1]);
-        $extension = match ($mime) {
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            'image/gif' => 'gif',
-            default => 'jpg',
-        };
-        $tmpPath = tempnam(sys_get_temp_dir(), 'angkasa-photo-');
-
-        if ($tmpPath === false) {
-            throw new RuntimeException('Gagal membuat berkas sementara foto.');
-        }
+        $items = array_values($photos);
+        $prepared = [];
+        $tempPaths = [];
 
         try {
-            file_put_contents($tmpPath, $binary);
-            $upload = $this->storage->upload(
-                new UploadedFile($tmpPath, sprintf('pose-%d-%s.%s', $index + 1, (string) $session->_id, $extension), $mime, null, true),
-                ['folder' => 'angkasabooth/sessions/'.$session->_id],
-            );
+            foreach ($items as $index => $photo) {
+                if (! is_string($photo) || ! str_starts_with($photo, 'data:image/')) {
+                    continue;
+                }
+
+                if (! preg_match('#^data:(image/[a-z0-9.+-]+);base64,(.+)$#is', $photo, $matches)) {
+                    throw new InvalidArgumentException('Format data URL foto tidak valid.');
+                }
+
+                $binary = base64_decode($matches[2], true);
+
+                if ($binary === false) {
+                    throw new InvalidArgumentException('Isi base64 foto tidak valid.');
+                }
+
+                $mime = strtolower($matches[1]);
+                $extension = match ($mime) {
+                    'image/png' => 'png',
+                    'image/webp' => 'webp',
+                    'image/gif' => 'gif',
+                    default => 'jpg',
+                };
+                $tmpPath = tempnam(sys_get_temp_dir(), 'angkasa-photo-');
+
+                if ($tmpPath === false) {
+                    throw new RuntimeException('Gagal membuat berkas sementara foto.');
+                }
+
+                $tempPaths[] = $tmpPath;
+                file_put_contents($tmpPath, $binary);
+
+                $prepared[$index] = new UploadedFile(
+                    $tmpPath,
+                    sprintf('pose-%d-%s.%s', $index + 1, (string) $session->_id, $extension),
+                    $mime,
+                    null,
+                    true,
+                );
+            }
+
+            if ($prepared === []) {
+                return $items;
+            }
+
+            $options = ['folder' => 'angkasabooth/sessions/'.$session->_id];
+
+            $uploads = count($prepared) === 1
+                ? [array_key_first($prepared) => $this->storage->upload($prepared[array_key_first($prepared)], $options)]
+                : $this->storage->uploadMany($prepared, $options);
+
+            $uploadedIds = [];
+
+            try {
+                foreach ($prepared as $index => $_) {
+                    $upload = $uploads[$index] ?? null;
+
+                    if (! is_array($upload)) {
+                        throw new RuntimeException('Respons upload Cloudinary tidak lengkap.');
+                    }
+
+                    $url = $upload['secure_url'] ?? $upload['url'] ?? null;
+                    $publicId = $upload['public_id'] ?? null;
+
+                    if (! $publicId || ! $url) {
+                        throw new RuntimeException('Respons upload Cloudinary tidak lengkap.');
+                    }
+
+                    $uploadedIds[] = $publicId;
+                    $items[$index] = [
+                        'cloudinary_id' => $publicId,
+                        'url' => $url,
+                        'thumbnail_url' => $upload['thumbnail_url'] ?? $url,
+                    ];
+                }
+            } catch (Throwable $e) {
+                foreach ($uploadedIds as $publicId) {
+                    try {
+                        $this->storage->delete($publicId, ['invalidate' => true]);
+                    } catch (Throwable) {
+                        // Biarkan foto yatim dihapus retensi manual; error utama tetap dilaporkan.
+                    }
+                }
+
+                throw $e;
+            }
+
+            return $items;
         } finally {
-            @unlink($tmpPath);
+            foreach ($tempPaths as $path) {
+                @unlink($path);
+            }
         }
-
-        $url = $upload['secure_url'] ?? $upload['url'] ?? null;
-        $publicId = $upload['public_id'] ?? null;
-
-        if (! $publicId || ! $url) {
-            throw new RuntimeException('Respons upload Cloudinary tidak lengkap.');
-        }
-
-        return [
-            'cloudinary_id' => $publicId,
-            'url' => $url,
-            'thumbnail_url' => $upload['thumbnail_url'] ?? $url,
-        ];
     }
 }
