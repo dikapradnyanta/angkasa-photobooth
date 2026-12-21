@@ -44,8 +44,12 @@ return [
 
     /*
      * OpenAPI version of the resulting document.
+     *
+     * dedoc/scramble hanya ter-install di dev (require-dev), sedangkan image
+     * production memakai `composer install --no-dev`. Jadi kelas enum-nya belum
+     * tentu ada saat config di-load — jangan paksa resolve di situ.
      */
-    'openapi_version' => OpenApiVersion::V3_1,
+    'openapi_version' => class_exists(OpenApiVersion::class) ? OpenApiVersion::V3_1 : null,
 
     'info' => [
         /*
