@@ -39,11 +39,11 @@ function getAuthHeader() {
 async function request(path, options = {}, baseUrl = API_BASE_URL) {
   const { idempotencyKey, ...fetchOptions } = options
   const method = (fetchOptions.method || 'GET').toUpperCase()
-  const etag = method === 'GET' ? etags.get(path) : null
+  const cached = method === 'GET' ? etags.get(path) : null
   const headers = {
     ...getAuthHeader(),
     ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
-    ...(etag ? { 'If-None-Match': etag } : {}),
+    ...(cached?.etag ? { 'If-None-Match': cached.etag } : {}),
     ...(options.headers || {})
   }
   if (options.body instanceof FormData) {
@@ -60,10 +60,10 @@ async function request(path, options = {}, baseUrl = API_BASE_URL) {
     throw apiError('Sesi admin berakhir. Silakan login ulang.', 401)
   }
 
-  const responseEtag = res.headers.get('ETag')
-  if (method === 'GET' && responseEtag) etags.set(path, responseEtag)
-
-  if (res.status === 304) return null
+  // 304: server bilang data belum berubah — pakai body cache terakhir.
+  if (res.status === 304) {
+    return cached?.body ?? null
+  }
 
   if (!res.ok) {
     let body = null
@@ -79,7 +79,12 @@ async function request(path, options = {}, baseUrl = API_BASE_URL) {
     return null
   }
 
-  return await res.json()
+  const body = await res.json()
+  const responseEtag = res.headers.get('ETag')
+  if (method === 'GET' && responseEtag) {
+    etags.set(path, { etag: responseEtag, body })
+  }
+  return body
 }
 
 export const dashboardApi = {

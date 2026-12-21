@@ -23,6 +23,30 @@ class DashboardController extends Controller
 
     private const COLORS = ['#8E8AE0', '#ABA7FF', '#605A7D', '#8E8AE0'];
 
+    /**
+     * Field sesi yang dibutuhkan daftar/summary.
+     *
+     * `photos`, `decoration_data`, `preset_snapshot`, dan `final_image_url`
+     * sengaja tidak diambil: isinya bisa base64 puluhan KB per foto sehingga
+     * dokumen sesi jadi ratusan KB dan endpoint list ikut lambat.
+     *
+     * @var list<string>
+     */
+    private const SESSION_LIST_FIELDS = [
+        '_id',
+        'session_number',
+        'kiosk_id',
+        'preset_id',
+        'payment_id',
+        'customer_name',
+        'status',
+        'amount_idr',
+        'download_count',
+        'created_at',
+        'booth_release_pending_at',
+        'booth_released_at',
+    ];
+
     public function syncPhotos(Request $request, string $id): JsonResponse
     {
         $session = str_starts_with($id, 'SES-') ? $this->findByCode($id) : Session::where('_id', $id)->first();
@@ -100,6 +124,7 @@ class DashboardController extends Controller
         $lastMonth = $this->totals($now->copy()->subMonth()->startOfMonth()->utc(), $now->copy()->subMonth()->utc(), $kioskId);
 
         $recentSessions = Session::query()
+            ->select(self::SESSION_LIST_FIELDS)
             ->when($kioskId !== null, fn ($q) => $q->where('kiosk_id', $kioskId))
             ->orderBy('created_at', 'desc')
             ->limit(5)
@@ -193,7 +218,8 @@ class DashboardController extends Controller
         $limit = min(100, max(1, (int) $request->input('limit', 10)));
 
         $total = $query->count();
-        $pageSessions = $query->orderBy($sortBy, $sortOrder)
+        $pageSessions = $query->select(self::SESSION_LIST_FIELDS)
+            ->orderBy($sortBy, $sortOrder)
             ->skip(($page - 1) * $limit)
             ->take($limit)
             ->get();
@@ -740,9 +766,6 @@ class DashboardController extends Controller
         $payment = $session->payment_id
             ? $byPaymentId->get((string) $session->payment_id)
             : $bySessionId->get((string) $session->_id);
-        $photos = $session->photos ?? [];
-        $preview = $session->final_image_url
-            ?? ($photos[0]['url'] ?? ($photos[0]['thumbnail_url'] ?? ''));
         $createdAt = $session->created_at?->copy()->setTimezone(new CarbonTimeZone(self::TIMEZONE));
 
         return [
@@ -754,8 +777,8 @@ class DashboardController extends Controller
                 'id' => $preset ? (string) $preset->_id : null,
                 'name' => $preset?->name ?? '-',
                 'category' => ($preset?->layout ?? [])['category'] ?? 'Photostrip',
-                'poses' => (int) ($preset?->photo_count ?? count($photos)),
-                'prints' => (int) ($preset?->photo_count ?? count($photos)),
+                'poses' => (int) ($preset?->photo_count ?? 0),
+                'prints' => (int) ($preset?->photo_count ?? 0),
             ],
             'created_at_formatted' => $createdAt?->format('d M Y, H:i').' WIB',
             'amount' => (int) ($payment?->amount_idr ?? $session->amount_idr ?? 0),
@@ -770,7 +793,9 @@ class DashboardController extends Controller
             'booth_held' => (bool) ($session->booth_release_pending_at && ! $session->booth_released_at),
             'print_status' => $session->status === 'DONE' ? 'Tercetak' : 'Menunggu',
             'download_count' => (int) ($session->download_count ?? 0),
-            'preview_image_url' => $preview,
+            // Daftar tidak membawa preview base64 (bisa puluhan KB/foto); detail
+            // sesi tetap menyediakan foto lengkap.
+            'preview_image_url' => null,
         ];
     }
 

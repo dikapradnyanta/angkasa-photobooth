@@ -202,6 +202,8 @@ export function migrateDecorationElements(elements = [], count = 4, geometry = n
       scale: element.scale == null ? 1 : clamp(element.scale, 0.35, 3),
       rotation: Number(element.rotation) || 0
     }
+    if (!Number.isFinite(Number(normalized.x))) normalized.x = 50
+    if (!Number.isFinite(Number(normalized.y))) normalized.y = 50
 
     if (element.coords === 'abs') return normalized
 

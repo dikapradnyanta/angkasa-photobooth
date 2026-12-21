@@ -20,7 +20,7 @@
         :class="badgeClass"
       >
         <span class="w-2 h-2 rounded-full" :class="badgeDotClass" aria-hidden="true"></span>
-        <span>{{ badgeText }}</span>
+        <span>{{ isLoading ? 'Memuat Data' : badgeText }}</span>
       </div>
     </header>
 
@@ -55,6 +55,29 @@
           >
             Mode Uji Coba
           </button>
+        </div>
+      </div>
+
+      <div v-else-if="isLoading" class="space-y-6" role="status" aria-label="Memuat halaman unduhan">
+        <div class="bg-surface-container-lowest border border-rule rounded-md p-lg shadow-[0_8px_30px_rgba(21,16,47,0.08)] flex flex-col items-center animate-pulse">
+          <div class="flex flex-col gap-2xs w-full mb-5">
+            <div class="h-5 w-40 rounded-full bg-surface-container"></div>
+            <div class="h-3 w-56 max-w-full rounded-full bg-surface-container"></div>
+          </div>
+          <div class="w-full bg-surface-container-low rounded-md p-md mb-6 flex flex-col items-center gap-sm">
+            <div class="w-full max-w-[260px] rounded-md bg-surface-container border border-rule" style="aspect-ratio: 2 / 3"></div>
+            <div class="h-3 w-48 rounded-full bg-surface-container"></div>
+          </div>
+          <div class="w-full space-y-2.5">
+            <div class="min-h-12 w-full rounded-full bg-surface-container"></div>
+            <div class="min-h-11 w-full rounded-full bg-surface-container"></div>
+          </div>
+        </div>
+        <div class="bg-surface-container-lowest border border-rule rounded-md p-md shadow-[0_4px_16px_rgba(42,37,69,0.04)] animate-pulse">
+          <div class="h-4 w-40 rounded-full bg-surface-container mb-4"></div>
+          <div class="grid grid-cols-2 gap-xs">
+            <div v-for="n in 4" :key="n" class="rounded-xs bg-surface-container border border-rule" :style="{ aspectRatio: slotAspect }"></div>
+          </div>
         </div>
       </div>
 
@@ -205,7 +228,7 @@ const route = useRoute()
 const token = computed(() => route.params.token || '')
 
 const activeViewMode = ref('twin4r') // 'twin4r' | 'single'
-const isLoading = ref(false)
+const isLoading = ref(true)
 const isInProgress = ref(false)
 const isExpired = ref(false)
 const loadError = ref('')
@@ -248,11 +271,13 @@ const formattedDate = computed(() => {
 
 const badgeClass = computed(() => {
   if (isExpired.value || loadError.value) return 'bg-error-container border-error-container text-on-error-container'
+  if (isLoading.value) return 'bg-surface-container border-rule text-on-surface-variant'
   return 'bg-success-container border-success-container text-success'
 })
 
 const badgeDotClass = computed(() => {
   if (isExpired.value || loadError.value) return 'bg-error'
+  if (isLoading.value) return 'bg-surface-dim animate-pulse'
   return 'bg-success '
 })
 

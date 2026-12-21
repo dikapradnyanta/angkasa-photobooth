@@ -101,6 +101,32 @@ class DashboardPaidSessionsTest extends TestCase
     }
 
     #[Test]
+    public function session_list_and_recent_sessions_omit_base64_previews(): void
+    {
+        $dataUrl = 'data:image/jpeg;base64,'.str_repeat('A', 50000);
+
+        $session = Session::factory()->create([
+            'kiosk_id' => (string) $this->kiosk->_id,
+            'status' => 'DONE',
+            'created_at' => now(),
+            'final_image_url' => $dataUrl,
+            'photos' => [['url' => $dataUrl, 'thumbnail_url' => $dataUrl]],
+        ]);
+
+        $list = $this->getJson('/api/v1/sessions')->assertOk();
+        $listContent = $list->getContent();
+        $this->assertStringNotContainsString('data:image/jpeg;base64', $listContent);
+        $this->assertLessThan(5000, strlen($listContent));
+        $this->assertSame((string) $session->_id, $list->json('data.0._id'));
+        $this->assertNull($list->json('data.0.preview_image_url'));
+
+        $summary = $this->getJson('/api/v1/dashboard?range=Harian')->assertOk();
+        $summaryContent = $summary->getContent();
+        $this->assertStringNotContainsString('data:image/jpeg;base64', $summaryContent);
+        $this->assertSame((string) $session->_id, $summary->json('data.recent_sessions.0._id'));
+    }
+
+    #[Test]
     public function session_row_is_labelled_lunas_only_when_payment_is_paid(): void
     {
         $paid = $this->createSession();

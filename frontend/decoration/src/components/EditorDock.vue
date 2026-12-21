@@ -1,32 +1,6 @@
 <template>
   <div class="shrink-0 bg-white border-t border-rule">
-    <!-- Handle: dock bisa disembunyikan supaya strip tidak ketutupan -->
-    <button
-      type="button"
-      class="w-full py-1.5 flex justify-center items-center gap-1 text-muted"
-      :aria-expanded="expanded"
-      aria-controls="editor-dock-body"
-      @click="expanded = !expanded"
-    >
-      <span class="material-symbols-outlined text-[18px] transition-transform" :class="expanded ? 'rotate-180' : ''">expand_more</span>
-      <span class="text-[10px] font-bold uppercase tracking-widest">{{ expanded ? 'Tutup' : 'Alat Edit' }}</span>
-    </button>
-
-    <div v-show="expanded" id="editor-dock-body" class="flex flex-col">
-      <div class="flex justify-around px-2 pt-1 pb-1 border-b border-rule/60 bg-paper">
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          @click="activeTab = tab.key"
-          class="relative flex-1 flex flex-col items-center gap-0.5 py-2 rounded-xl transition-colors"
-          :class="activeTab === tab.key ? 'text-accent bg-accent/5' : 'text-muted hover:text-ink'"
-        >
-          <span class="material-symbols-outlined text-[20px]">{{ tab.icon }}</span>
-          <span class="text-[10px] font-bold tracking-wide">{{ tab.label }}</span>
-          <span v-if="activeTab === tab.key" class="absolute bottom-0.5 w-6 h-[3px] rounded-full bg-accent"></span>
-        </button>
-      </div>
-
+    <div v-if="activeTab" id="editor-dock-body" class="flex flex-col">
       <div class="max-h-[45vh] overflow-y-auto px-3 py-2">
         <!-- ================= STIKER ================= -->
         <div v-if="activeTab === 'sticker'" class="flex flex-col gap-2">
@@ -44,7 +18,10 @@
               v-for="sticker in (currentCategoryObj?.stickers || [])"
               :key="sticker.id"
               @pointerdown="emit('dragStartSticker', { sticker, event: $event })"
-              @click="emit('pickSticker', sticker)"
+              @pointermove="emit('dragMoveSticker', $event)"
+              @pointerup="emit('dragEndSticker', $event)"
+              @pointercancel="emit('dragCancelSticker')"
+              @click="onStickerClick(sticker, $event)"
               class="aspect-square rounded-xl bg-paper border border-rule/70 flex items-center justify-center hover:border-accent active:scale-95 transition-all overflow-hidden touch-none"
               :title="'Tambah ' + sticker.name"
             >
@@ -78,8 +55,8 @@
                 @pointerdown="emit('dragStartText', { preset, event: $event })"
                 @pointermove="emit('dragMoveText', $event)"
                 @pointerup="emit('dragEndText', $event)"
-                @pointercancel="emit('dragEndText', $event)"
-                @click="emit('selectTextPreset', preset)"
+                @pointercancel="emit('dragCancelText')"
+                @click="emit('selectTextPreset', preset.id)"
                 class="rounded-xl border p-2 flex flex-col items-center justify-center gap-1.5 min-h-[62px] transition-colors touch-none"
                 :class="selectedTextPresetId === preset.id ? 'border-accent bg-accent/5' : 'border-rule bg-paper'"
               >
@@ -159,7 +136,7 @@
             class="flex flex-col items-center gap-1"
           >
             <span class="w-full h-[72px] rounded-xl border-2 overflow-hidden bg-paper transition-all" :class="selectedFrameId === (frame.asset_id || frame.id) ? 'border-accent ring-2 ring-accent/20' : 'border-rule'">
-              <img v-if="frame.image_url" :src="frame.image_url" :alt="frame.name || 'Frame'" class="w-full h-full object-contain" loading="lazy" />
+              <img v-if="frame.url || frame.image_url" :src="frame.url || frame.image_url" :alt="frame.name || 'Frame'" class="w-full h-full object-contain" loading="lazy" />
               <span v-else class="w-full h-full block" :style="{ background: frame.color || '#fff', border: '6px solid ' + (frame.color || '#eee') }"></span>
             </span>
             <span class="text-[9px] font-semibold truncate w-full text-center" :class="selectedFrameId === (frame.asset_id || frame.id) ? 'text-accent' : 'text-muted'">{{ frame.name || frame.label || 'Frame' }}</span>
@@ -167,12 +144,30 @@
         </div>
       </div>
 
-      <div class="px-4 pb-4 pt-1 flex gap-2">
+      <div class="px-4 pb-3 pt-1 flex gap-2">
         <button @click="emit('save')" :disabled="!canSave || saveState === 'saving'" class="flex-1 rounded-full border border-rule bg-white text-ink py-3 text-[12px] font-bold disabled:opacity-40">
           {{ saveState === 'saving' ? 'Menyimpan…' : saveState === 'saved' ? 'Tersimpan ✓' : 'Simpan' }}
         </button>
         <button @click="emit('finish')" class="flex-[2] rounded-full bg-accent text-white py-3 text-[12px] font-bold shadow-soft">Selesai & Lanjut</button>
       </div>
+    </div>
+
+    <div class="flex justify-around px-2 py-1 border-t border-rule/60 bg-paper" role="tablist" aria-label="Alat edit">
+      <button
+        v-for="tab in tabs"
+        :key="tab.key"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === tab.key"
+        :aria-controls="activeTab === tab.key ? 'editor-dock-body' : undefined"
+        @click="toggleTab(tab.key)"
+        class="relative flex-1 flex flex-col items-center gap-0.5 py-2 rounded-xl transition-colors"
+        :class="activeTab === tab.key ? 'text-accent bg-accent/5' : 'text-muted hover:text-ink'"
+      >
+        <span class="material-symbols-outlined text-[20px]">{{ tab.icon }}</span>
+        <span class="text-[10px] font-bold tracking-wide">{{ tab.label }}</span>
+        <span v-if="activeTab === tab.key" class="absolute bottom-0.5 w-6 h-[3px] rounded-full bg-accent"></span>
+      </button>
     </div>
   </div>
 </template>
@@ -203,20 +198,29 @@ defineProps({
 
 const emit = defineEmits([
   'update:selectedFilter', 'selectFrame', 'update:activeStickerCatId',
-  'dragStartSticker', 'pickSticker', 'dragStartText', 'dragMoveText', 'dragEndText',
+  'dragStartSticker', 'dragMoveSticker', 'dragEndSticker', 'dragCancelSticker', 'pickSticker',
+  'dragStartText', 'dragMoveText', 'dragEndText', 'dragCancelText',
   'selectTextPreset', 'update:textColor', 'update:stripText', 'update:customTextInput',
   'addText', 'save', 'finish'
 ])
 
-// Dock default tertutup supaya strip 4R tidak ketutupan menu.
-const expanded = ref(false)
-const activeTab = ref('sticker')
+// Tab menu selalu terlihat; hanya isi tab aktif yang dibuka/tutup.
+const activeTab = ref('')
 const tabs = [
   { key: 'sticker', icon: 'ar_stickers', label: 'Stiker' },
   { key: 'text', icon: 'title', label: 'Teks' },
   { key: 'filter', icon: 'auto_awesome', label: 'Filter' },
   { key: 'frame', icon: 'crop_portrait', label: 'Frame' }
 ]
+
+function toggleTab(key) {
+  activeTab.value = activeTab.value === key ? '' : key
+}
+
+// Tap/ketuk ditangani pointerup (drag handler); click hanya untuk keyboard.
+function onStickerClick(sticker, event) {
+  if (event.detail === 0) emit('pickSticker', sticker)
+}
 const fallbackFrames = [
   { id: '', name: 'Putih', color: '#ffffff' },
   { id: 'cream', name: 'Krem', color: '#f5f0e8' },

@@ -242,8 +242,8 @@ async function unlockDecoration(session) {
   isUnlockingDecoration.value = true
   try {
     await dashboardApi.setDecorationLock(session.rawId || session.id, false)
-    await reload()
     showToast(`Kunci dekorasi sesi ${session.id} dibuka.`, 'success')
+    reload()
   } catch (err) {
     showToast(err.message || 'Gagal membuka kunci dekorasi.', 'error')
   } finally {
@@ -273,14 +273,19 @@ function applyQuickDiscount(multiplier) {
 async function confirmPriceOverride() {
   const session = selectedSessionForOverride.value
   if (!session) return
+  const previousAmount = session.amount
+  const newAmount = Number(newPriceInput.value)
+  // Optimistic: baris langsung berubah, rollback kalau API gagal.
+  session.amount = newAmount
+  showPriceOverrideModal.value = false
 
   isSavingPrice.value = true
   try {
-    await dashboardApi.updateSessionPrice(session.rawId || session._id || session.id, newPriceInput.value)
-    await reload()
-    showToast(`Harga sesi ${session.id} berhasil diubah menjadi ${formatRupiah(Number(newPriceInput.value))}.`)
-    showPriceOverrideModal.value = false
+    await dashboardApi.updateSessionPrice(session.rawId || session._id || session.id, newAmount)
+    showToast(`Harga sesi ${session.id} berhasil diubah menjadi ${formatRupiah(newAmount)}.`)
+    reload()
   } catch (err) {
+    session.amount = previousAmount
     showToast(err.message || 'Gagal mengubah harga sesi.', 'error')
   } finally {
     isSavingPrice.value = false

@@ -79,7 +79,7 @@ import RiwayatToolbar from '@/components/admin/riwayat/RiwayatToolbar.vue'
 import RiwayatTable from '@/components/admin/riwayat/RiwayatTable.vue'
 import RiwayatDetailModal from '@/components/admin/riwayat/RiwayatDetailModal.vue'
 import { useRiwayat } from '@/composables/useRiwayat'
-import { formatRupiah, showToast } from '@/composables/usePhotobooth'
+import { showToast } from '@/composables/usePhotobooth'
 import { dashboardApi } from '@/api/dashboardApi'
 import { shareUrl } from '@/config/urls'
 import { qrDataUrl } from '@shared/composables/qrImage'
@@ -94,6 +94,8 @@ const {
   isCancelling,
   isMarkingPaid,
   errorMessage,
+  todaySummary,
+  loadTodaySummary,
   fetchSessions,
   handleSearch,
   handleStatusChange,
@@ -130,25 +132,6 @@ const statusFilters = [
   { value: 'Dibatalkan', label: 'Dibatalkan' },
 ]
 
-// Ringkasan hari ini (jumlah sesi, omzet, dan cetak) dari endpoint summary dashboard.
-const todaySummary = ref({ sessions: 0, revenue: formatRupiah(0), prints: 0 })
-
-async function loadTodaySummary() {
-  try {
-    const res = await dashboardApi.getDashboardSummary({ range: 'Harian' })
-    const today = res?.data?.summary?.today
-    if (today) {
-      todaySummary.value = {
-        sessions: today.sessions ?? 0,
-        revenue: today.revenue_formatted || formatRupiah(today.revenue || 0),
-        prints: today.prints ?? 0,
-      }
-    }
-  } catch {
-    // Ringkasan bersifat informatif; kegagalan tidak boleh mengganggu tabel.
-  }
-}
-
 function isTerminalStatus(status) {
   return ['DONE', 'COMPLETED', 'PAID', 'EXPIRED', 'CANCELLED'].includes(status)
 }
@@ -182,7 +165,7 @@ async function releaseBooth(item) {
     await dashboardApi.forceRelease(item.rawId || item.id, reason)
     selectedSession.value = null
     showToast(`Bilik untuk sesi ${item.id} berhasil dilepas.`, 'success')
-    await fetchSessions(pagination.value.currentPage)
+    await fetchSessions(pagination.value.currentPage, { force: true })
   } catch (err) {
     showToast(err.message || 'Gagal melepas bilik.', 'error')
   } finally {

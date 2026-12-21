@@ -47,7 +47,13 @@
         </div>
         <div class="p-md rounded-md bg-surface border border-rule flex items-center justify-center">
           <img v-if="qrUrl" :src="qrUrl" alt="QR Code Pembayaran QRIS" width="224" height="224" class="w-44 h-44" />
-          <span v-else class="text-xs text-on-surface-variant block w-44 h-44">Menyiapkan tagihan…</span>
+          <span
+            v-else-if="!error"
+            role="status"
+            aria-label="Menyiapkan tagihan QRIS"
+            class="block w-44 h-44 rounded-lg bg-surface-container animate-pulse"
+          ></span>
+          <span v-else class="text-xs text-on-surface-variant block w-44 h-44 flex items-center justify-center">QR tidak tersedia</span>
         </div>
         <div v-if="qrUrls.length || isSimulatedQris" class="w-full text-left">
           <span class="block text-[11px] font-bold" :class="isSimulatedQris ? 'text-on-warning-container' : 'text-on-surface-variant'">

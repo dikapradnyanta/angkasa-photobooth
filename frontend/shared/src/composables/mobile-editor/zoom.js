@@ -6,11 +6,11 @@
  */
 import { ref, computed } from 'vue'
 
-export function useCanvasZoom({ min = 1, max = 2.5 } = {}) {
-  const zoom = ref(min)
+export function useCanvasZoom({ min = 1, max = 2.5, initial = min } = {}) {
+  const zoom = ref(initial)
   const isZooming = ref(false)
   let startDistance = 0
-  let startZoom = min
+  let startZoom = initial
 
   function distance(touches) {
     const [a, b] = touches
@@ -39,7 +39,7 @@ export function useCanvasZoom({ min = 1, max = 2.5 } = {}) {
   }
 
   function resetZoom() {
-    zoom.value = min
+    zoom.value = initial
     isZooming.value = false
   }
 

@@ -1,5 +1,10 @@
 <template>
-  <div class="h-[100dvh] w-full flex flex-col font-body overflow-hidden relative" :class="screen === 'editor' ? 'bg-paper text-ink' : 'bg-paper-2 text-ink'">
+  <div
+    class="h-[100dvh] w-full flex flex-col font-body relative"
+    :class="screen === 'editor'
+      ? 'bg-paper text-ink overflow-hidden'
+      : 'bg-paper-2 text-ink overflow-y-auto overflow-x-hidden'"
+  >
     <div v-if="!hasValidSession" class="flex-1 min-h-0 overflow-y-auto flex justify-center">
       <InvalidSessionState
         title="Tautan tidak valid"
@@ -11,12 +16,16 @@
     <template v-else>
       <WelcomeScreen
         v-if="screen === 'welcome'"
+        :session-id="sessionId"
         :session-package="sessionPackage"
-        :photo-count="photos.length"
+        :expires-at="sessionExpiresAt"
         :is-locked="isLocked"
         :photos="photos"
-        :session-expires-at="sessionExpiresAt"
-        :share-token="shareToken"
+        :frame-geometry="frameGeometry"
+        :frame-color="selectedFrame"
+        :filter-css="selectedFilter"
+        :layout="frameLayout"
+        :is-loading="isLoading"
         @start="screen = 'editor'"
         @session-expired="sessionExpired = true"
       />
@@ -59,8 +68,8 @@
                   type="button"
                   aria-label="Perkecil tampilan"
                   class="w-8 h-8 rounded-full border border-rule bg-white flex items-center justify-center text-muted disabled:opacity-40"
-                  :disabled="zoom <= 1"
-                  @click="zoomBy(-0.2)"
+                  :disabled="zoom <= 0.1"
+                  @click="zoomBy(-0.1)"
                 ><span class="material-symbols-outlined text-[16px]">remove</span></button>
                 <span class="text-[10px] font-bold text-muted tabular-nums w-10 text-center">{{ Math.round(zoom * 100) }}%</span>
                 <button
@@ -68,7 +77,7 @@
                   aria-label="Perbesar tampilan"
                   class="w-8 h-8 rounded-full border border-rule bg-white flex items-center justify-center text-muted disabled:opacity-40"
                   :disabled="zoom >= 2.5"
-                  @click="zoomBy(0.2)"
+                  @click="zoomBy(0.1)"
                 ><span class="material-symbols-outlined text-[16px]">add</span></button>
                 <button
                   type="button"
@@ -87,7 +96,7 @@
                   @click="selectFrame(option.asset_id)"
                 >
                   <div class="w-10 h-14 rounded-lg overflow-hidden bg-paper-2 border border-rule/60">
-                    <img v-if="option.image_url" :src="option.image_url" :alt="option.name || 'Frame'" class="w-full h-full object-contain" loading="lazy" />
+                    <img v-if="option.url || option.image_url" :src="option.url || option.image_url" :alt="option.name || 'Frame'" class="w-full h-full object-contain" loading="lazy" />
                   </div>
                   <p class="mt-1 w-10 truncate text-[8px] font-semibold text-muted">{{ option.name || 'Frame' }}</p>
                 </button>
@@ -108,6 +117,7 @@
                 :filter-css="selectedFilter"
                 :decor-elements="decorElements"
                 :strip-text="stripText"
+                :layout="frameLayout"
                 :frame-geometry="frameGeometry"
                 :display-width="canvasDisplayWidth"
                 :show-crop-guide="true"
@@ -148,11 +158,15 @@
             @select-frame="selectFrame"
             @update:active-sticker-cat-id="activeStickerCatId = $event"
             @dragStartSticker="({ sticker, event }) => startStickerDrag(sticker, event)"
+            @dragMoveSticker="moveStickerDrag"
+            @dragEndSticker="finishStickerDrag"
+            @dragCancelSticker="cancelStickerDrag"
             @pick-sticker="addSticker"
             @dragStartText="({ preset, event }) => startTextDrag(preset, event)"
             @dragMoveText="moveTextDrag"
             @dragEndText="finishTextDrag"
-            @select-text-preset="applyTextPreset"
+            @dragCancelText="cancelTextDrag"
+            @select-text-preset="onSelectTextPreset"
             @update:text-color="textColor = $event"
             @update:strip-text="stripText = $event"
             @update:custom-text-input="customTextInput = $event"
@@ -180,8 +194,9 @@
             :filter-css="selectedFilter"
             :decor-elements="decorElements"
             :strip-text="stripText"
+            :layout="frameLayout"
             :frame-geometry="frameGeometry"
-            :display-width="280"
+            :display-width="canvasDisplayWidth"
             :show-crop-guide="false"
             :is-interactive="false"
           />
@@ -198,14 +213,14 @@
 
       <PaymentScreen
         v-else-if="screen === 'payment'"
-        :qr-data-url="paymentQrUrl"
+        :qr-url="paymentQrUrl"
         :qr-payload="paymentQrPayload"
         :qr-urls="paymentQrUrls"
         :is-simulated-qris="isSimulatedQris"
         :amount="paymentData?.amount_idr || 0"
         :formatted-amount="paymentData?.formatted_amount"
         :is-paid="isPaid"
-        :payment-error="paymentError"
+        :error="paymentError"
         @back="screen = 'preview'"
         @paid="screen = 'success'"
       />
@@ -218,6 +233,15 @@
         :is-locking="isLocking"
         @finish="finishDecoration"
       />
+
+      <!-- Ghost stiker yang diseret dari dock -->
+      <div
+        v-if="stickerDrag?.moved"
+        class="fixed z-[90] pointer-events-none -translate-x-1/2 -translate-y-1/2"
+        :style="{ left: stickerDrag.x + 'px', top: stickerDrag.y + 'px' }"
+      >
+        <img :src="stickerDrag.sticker.src" alt="" class="w-14 h-14 object-contain drop-shadow-md" />
+      </div>
 
       <!-- Ghost preset teks yang sedang diseret dari dock -->
       <div
@@ -256,6 +280,7 @@ const {
   frameOptions,
   selectedFrameId,
   frameGeometry,
+  frameLayout,
   sessionExpiresAt,
   shareToken,
   sessionId,
@@ -270,6 +295,10 @@ const {
   selectedElementId,
   isPlaceMode,
   startStickerDrag,
+  moveStickerDrag,
+  finishStickerDrag,
+  cancelStickerDrag,
+  stickerDrag,
   addSticker,
   handleCanvasClick,
   handleUpdateElement,
@@ -287,6 +316,7 @@ const {
   filters,
   selectedFilter,
   saveCurrentDecoration,
+  isLoading,
   paymentData,
   paymentQrUrl,
   paymentQrPayload,
@@ -317,9 +347,12 @@ const saveState = ref('idle')
 
 // Seret preset teks dari dock ke kanvas (pola sama dengan kiosk booth).
 const textDrag = ref(null)
+// Click preset setelah drag selesai tidak boleh menambah teks kedua di tengah.
+let suppressPresetClick = false
 
 function startTextDrag(preset, event) {
   if (event.button > 0) return
+  suppressPresetClick = false
   textDrag.value = {
     preset,
     x: event.clientX,
@@ -340,6 +373,11 @@ function moveTextDrag(event) {
   if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 8) drag.moved = true
 }
 
+function cancelTextDrag() {
+  textDrag.value = null
+  suppressPresetClick = true
+}
+
 function finishTextDrag(event) {
   const drag = textDrag.value
   if (!drag) return
@@ -348,6 +386,7 @@ function finishTextDrag(event) {
     event.currentTarget.releasePointerCapture(event.pointerId)
   }
   if (!drag.moved) return
+  suppressPresetClick = true
 
   const canvas = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-print-canvas]')
   if (!canvas) return
@@ -356,6 +395,14 @@ function finishTextDrag(event) {
     x: Math.max(5, Math.min(95, ((event.clientX - rect.left) / rect.width) * 100)),
     y: Math.max(5, Math.min(95, ((event.clientY - rect.top) / rect.height) * 100)),
   })
+}
+
+function onSelectTextPreset(id) {
+  if (suppressPresetClick) {
+    suppressPresetClick = false
+    return
+  }
+  applyTextPreset(id)
 }
 
 function addCustomText() {
