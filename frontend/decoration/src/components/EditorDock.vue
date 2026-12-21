@@ -159,7 +159,7 @@
             class="flex flex-col items-center gap-1"
           >
             <span class="w-full h-[72px] rounded-xl border-2 overflow-hidden bg-paper transition-all" :class="selectedFrameId === (frame.asset_id || frame.id) ? 'border-accent ring-2 ring-accent/20' : 'border-rule'">
-              <img v-if="frame.image_url" :src="frame.image_url" :alt="frame.name || 'Frame'" class="w-full h-full object-contain" loading="lazy" />
+              <img v-if="frame.url || frame.image_url" :src="frame.url || frame.image_url" :alt="frame.name || 'Frame'" class="w-full h-full object-contain" loading="lazy" />
               <span v-else class="w-full h-full block" :style="{ background: frame.color || '#fff', border: '6px solid ' + (frame.color || '#eee') }"></span>
             </span>
             <span class="text-[9px] font-semibold truncate w-full text-center" :class="selectedFrameId === (frame.asset_id || frame.id) ? 'text-accent' : 'text-muted'">{{ frame.name || frame.label || 'Frame' }}</span>

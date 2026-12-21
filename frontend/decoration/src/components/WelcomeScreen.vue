@@ -35,29 +35,26 @@
           <span class="font-xs text-xs text-secondary font-medium">{{ photos.length }} Pose Siap</span>
         </div>
 
-        <div class="w-full bg-paper-2 rounded p-md flex items-center justify-center relative">
-          <div class="w-[196px] aspect-[1/3] bg-white border border-rule rounded-sm shadow-[0_10px_28px_rgba(21,16,47,0.14)] -rotate-2 relative overflow-hidden grid grid-cols-2 gap-1 p-1.5">
-            <div
-              v-for="(photo, idx) in previewPhotos"
-              :key="'preview-' + idx"
-              class="relative overflow-hidden rounded-[3px] bg-paper-2"
-            >
-              <img
-                :src="photo"
-                :alt="`Pose ${idx + 1}`"
-                class="absolute inset-0 w-full h-full object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-            <span
-              v-if="!previewPhotos.length"
-              class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-muted"
-            >
-              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">photo_camera</span>
-              <span class="text-[9px] font-semibold">Menunggu foto sesi</span>
-            </span>
-          </div>
+        <div class="w-full bg-paper-2 rounded p-sm flex items-center justify-center relative">
+          <Print4RCanvas
+            :photos="photos"
+            :frame-color="frameColor"
+            :filter-css="filterCss"
+            :layout="layout"
+            :frame-geometry="frameGeometry"
+            :display-width="150"
+            :single-strip="true"
+            :strip-index="0"
+            :show-crop-guide="false"
+            :is-interactive="false"
+          />
+          <span
+            v-if="!photos.length"
+            class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-muted pointer-events-none"
+          >
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">photo_camera</span>
+            <span class="text-[9px] font-semibold">Menunggu foto sesi</span>
+          </span>
         </div>
 
         <div class="w-full grid grid-cols-2 gap-xs pt-2xs">
@@ -72,7 +69,7 @@
         </div>
       </article>
 
-      <div class="w-full flex flex-col gap-xs pb-sm">
+      <div class="w-full flex flex-col gap-xs pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <button
           type="button"
           class="w-full inline-flex items-center justify-center gap-xs min-h-12 px-lg py-sm rounded-full bg-primary-container text-on-primary-container shadow-[0_4px_16px_rgba(42,37,69,0.08)] hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed"
@@ -91,20 +88,21 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
 import AngkasaLogo from '@shared/components/AngkasaLogo.vue'
+import Print4RCanvas from '@/components/Print4RCanvas.vue'
 import SessionExpiryTimer from '@/components/SessionExpiryTimer.vue'
 
-const props = defineProps({
+defineProps({
   photos: { type: Array, default: () => [] },
   sessionId: { type: String, default: '' },
   sessionPackage: { type: String, default: '' },
-  expiresAt: { type: String, default: null },
-  isLocked: { type: Boolean, default: false }
+  expiresAt: { type: [String, Number, Date], default: null },
+  isLocked: { type: Boolean, default: false },
+  frameGeometry: { type: Object, default: null },
+  frameColor: { type: String, default: '#f9f9fb' },
+  filterCss: { type: String, default: 'none' },
+  layout: { type: String, default: 'single' }
 })
 
 const emit = defineEmits(['start', 'session-expired'])
-
-// Semua foto sesi ditampilkan (maks. 8 slot strip twin), bukan hanya 4.
-const previewPhotos = computed(() => props.photos.slice(0, 8))
 </script>

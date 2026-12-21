@@ -1,5 +1,10 @@
 <template>
-  <div class="h-[100dvh] w-full flex flex-col font-body overflow-hidden relative" :class="screen === 'editor' ? 'bg-paper text-ink' : 'bg-paper-2 text-ink'">
+  <div
+    class="h-[100dvh] w-full flex flex-col font-body relative"
+    :class="screen === 'editor'
+      ? 'bg-paper text-ink overflow-hidden'
+      : 'bg-paper-2 text-ink overflow-y-auto overflow-x-hidden'"
+  >
     <div v-if="!hasValidSession" class="flex-1 min-h-0 overflow-y-auto flex justify-center">
       <InvalidSessionState
         title="Tautan tidak valid"
@@ -11,12 +16,15 @@
     <template v-else>
       <WelcomeScreen
         v-if="screen === 'welcome'"
+        :session-id="sessionId"
         :session-package="sessionPackage"
-        :photo-count="photos.length"
+        :expires-at="sessionExpiresAt"
         :is-locked="isLocked"
         :photos="photos"
-        :session-expires-at="sessionExpiresAt"
-        :share-token="shareToken"
+        :frame-geometry="frameGeometry"
+        :frame-color="selectedFrame"
+        :filter-css="selectedFilter"
+        :layout="frameLayout"
         @start="screen = 'editor'"
         @session-expired="sessionExpired = true"
       />
@@ -87,7 +95,7 @@
                   @click="selectFrame(option.asset_id)"
                 >
                   <div class="w-10 h-14 rounded-lg overflow-hidden bg-paper-2 border border-rule/60">
-                    <img v-if="option.image_url" :src="option.image_url" :alt="option.name || 'Frame'" class="w-full h-full object-contain" loading="lazy" />
+                    <img v-if="option.url || option.image_url" :src="option.url || option.image_url" :alt="option.name || 'Frame'" class="w-full h-full object-contain" loading="lazy" />
                   </div>
                   <p class="mt-1 w-10 truncate text-[8px] font-semibold text-muted">{{ option.name || 'Frame' }}</p>
                 </button>
@@ -108,6 +116,7 @@
                 :filter-css="selectedFilter"
                 :decor-elements="decorElements"
                 :strip-text="stripText"
+                :layout="frameLayout"
                 :frame-geometry="frameGeometry"
                 :display-width="canvasDisplayWidth"
                 :show-crop-guide="true"
@@ -180,8 +189,9 @@
             :filter-css="selectedFilter"
             :decor-elements="decorElements"
             :strip-text="stripText"
+            :layout="frameLayout"
             :frame-geometry="frameGeometry"
-            :display-width="280"
+            :display-width="canvasDisplayWidth"
             :show-crop-guide="false"
             :is-interactive="false"
           />
@@ -256,6 +266,7 @@ const {
   frameOptions,
   selectedFrameId,
   frameGeometry,
+  frameLayout,
   sessionExpiresAt,
   shareToken,
   sessionId,

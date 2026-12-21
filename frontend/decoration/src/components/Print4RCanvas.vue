@@ -3,7 +3,7 @@
     <div
       ref="canvasRoot"
       data-print-canvas
-      class="relative bg-white shadow-[0_16px_40px_-24px_rgba(21,16,47,0.35)] rounded-xl overflow-hidden border border-rule transition-colors"
+      class="relative bg-white shadow-[0_16px_40px_-24px_rgba(21,16,47,0.35)] rounded-sm overflow-hidden border border-rule transition-colors"
       :style="canvasStyle"
       @click="onCanvasClick"
       @pointerdown.self="emit('select-element', '')"
@@ -22,7 +22,7 @@
       </template>
 
       <div
-        v-if="canvasLayout === 'strip_2x6' && showCropGuide"
+        v-if="canvasLayout === 'strip_2x6' && showCropGuide && !singleStrip"
         class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0 border-r border-dashed z-40 pointer-events-none transition-opacity"
         :class="isDarkFrame ? 'border-white/40' : 'border-ink/25'"
       >
@@ -69,7 +69,7 @@
         </div>
       </div>
 
-      <div v-else class="w-full h-full grid relative z-10 grid-cols-2">
+      <div v-else class="w-full h-full grid relative z-10" :class="singleStrip ? 'grid-cols-1' : 'grid-cols-2'">
         <div
           v-for="strip in stripIndexes"
           :key="'strip-' + strip"
@@ -144,7 +144,7 @@
           :style="decorTextStyle(selectedOverlay)"
         >{{ selectedOverlay.content }}</span>
         <div
-          class="absolute inset-0 rounded-lg border-2 border-accent pointer-events-auto touch-none"
+          class="absolute inset-0 rounded-sm border-2 border-accent pointer-events-auto touch-none"
           @pointerdown.stop="beginTransform('move', selectedOverlay, $event)"
           @pointermove="onTransformMove"
           @pointerup="endTransform"
@@ -204,6 +204,14 @@ const props = defineProps({
   displayWidth: {
     type: Number,
     default: 320
+  },
+  stripIndex: {
+    type: Number,
+    default: 0
+  },
+  singleStrip: {
+    type: Boolean,
+    default: false
   },
   showCropGuide: {
     type: Boolean,

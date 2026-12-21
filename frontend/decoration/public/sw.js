@@ -7,7 +7,7 @@
  * VERSION harus naik setiap kali file ini berubah — SW lama nempel di perangkat
  * pengguna kalau versinya sama.
  */
-const VERSION = 'v4'
+const VERSION = 'v5'
 const SHELL_CACHE = `angkasabooth-shell-${VERSION}`
 const RUNTIME_CACHE = `angkasabooth-runtime-${VERSION}`
 
