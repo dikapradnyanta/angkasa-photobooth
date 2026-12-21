@@ -107,3 +107,13 @@
   transition: border-color 0.2s;
 }
 .input-field:focus { @apply border-secondary; }
+
+/* Petunjuk gestur elemen terpilih, sama dengan kiosk booth */
+.kiosk-touch-cue {
+  animation: kiosk-gesture-drag 2.2s ease-in-out infinite;
+}
+
+@keyframes kiosk-gesture-drag {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-4px); }
+}

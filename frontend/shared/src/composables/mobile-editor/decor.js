@@ -52,13 +52,16 @@ export function useMobileEditorDecor(exclusiveStickers, isLocked = null) {
   }
 
   function addSticker(sticker, point) {
+    const x = Number.isFinite(point?.x) ? point.x : 50
+    const y = Number.isFinite(point?.y) ? point.y : 50
     const id = 'stk_' + Date.now() + Math.random().toString(36).substr(2, 4)
     decorElements.value.push({
       id,
       type: 'sticker',
       src: sticker.src,
       name: sticker.name,
-      ...point,
+      x,
+      y,
       scale: 1,
       rotation: 0,
       zIndex: 50 + decorElements.value.length

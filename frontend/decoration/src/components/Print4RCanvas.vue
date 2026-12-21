@@ -124,6 +124,9 @@
         :class="isInteractive ? 'cursor-grab active:cursor-grabbing touch-none' : 'pointer-events-none'"
         :style="decorStyle(el)"
         @pointerdown.stop="onDecorPointerDown(el, $event)"
+        @pointermove="isInteractive ? onTransformMove($event) : undefined"
+        @pointerup="endTransform"
+        @pointercancel="endTransform"
         @click.stop
         @dblclick.stop="isInteractive ? $emit('remove-sticker', el.id) : undefined"
       >
@@ -131,7 +134,7 @@
         <span v-else class="block whitespace-nowrap" :style="decorTextStyle(el)">{{ el.content }}</span>
       </div>
 
-      <!-- Selection box: Figma-style move / resize / rotate for stickers -->
+      <!-- Selection overlay: geser untuk pindah, tarik titik sudut untuk skala -->
       <div
         v-if="selectedOverlay"
         class="absolute z-[70] pointer-events-none"
@@ -143,27 +146,37 @@
           class="invisible block whitespace-nowrap"
           :style="decorTextStyle(selectedOverlay)"
         >{{ selectedOverlay.content }}</span>
+
         <div
-          class="absolute inset-0 rounded-sm border-2 border-accent pointer-events-auto touch-none"
+          class="absolute inset-0 border-2 border-dashed border-secondary bg-surface-container-lowest/10 pointer-events-auto touch-none cursor-grab active:cursor-grabbing"
           @pointerdown.stop="beginTransform('move', selectedOverlay, $event)"
           @pointermove="onTransformMove"
           @pointerup="endTransform"
           @pointercancel="endTransform"
           @click.stop
         >
-          <button
-            type="button"
-            aria-label="Putar stiker"
-            class="absolute top-1 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-accent text-white text-[15px] flex items-center justify-center shadow-soft-sm pointer-events-auto touch-none"
-            @pointerdown.stop="beginTransform('rotate', selectedOverlay, $event)"
-          ><span class="material-symbols-outlined" aria-hidden="true">sync</span></button>
-          <button
-            type="button"
-            aria-label="Ubah ukuran stiker"
-            class="absolute bottom-1 right-1 w-7 h-7 rounded-lg bg-accent border-2 border-surface-container-lowest shadow-soft-sm pointer-events-auto touch-none cursor-nwse-resize"
+          <span
+            v-for="corner in scaleCorners"
+            :key="corner.key"
+            :class="['absolute w-3 h-3 rounded-full bg-surface-container-lowest border-2 border-secondary pointer-events-auto touch-none', corner.className, corner.cursor]"
             @pointerdown.stop="beginTransform('resize', selectedOverlay, $event)"
-          ></button>
+            @pointermove="onTransformMove"
+            @pointerup="endTransform"
+            @pointercancel="endTransform"
+          ></span>
         </div>
+
+        <!-- Petunjuk gestur: geser stiker yang sedang dipilih -->
+        <span
+          v-if="showGestureHint && !transform"
+          aria-hidden="true"
+          class="pointer-events-none absolute -bottom-8 -right-8 flex items-center justify-center"
+        >
+          <span class="absolute w-14 h-14 rounded-full bg-secondary/20 animate-ping"></span>
+          <span class="kiosk-touch-cue relative w-12 h-12 rounded-full bg-surface-container-lowest/45 backdrop-blur-sm border border-secondary/35 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[28px] text-secondary/90">touch_app</span>
+          </span>
+        </span>
       </div>
     </div>
   </div>

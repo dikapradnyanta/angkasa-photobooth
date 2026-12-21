@@ -148,6 +148,15 @@ describe('migrateDecorationElements', () => {
     expect(result[0].rotation).toBe(45)
   })
 
+  it('koordinat hilang jatuh ke tengah kanvas', () => {
+    const result = migrateDecorationElements([
+      { id: 'a', type: 'sticker', src: 'x.svg' },
+      { id: 'b', type: 'sticker', src: 'y.svg', coords: 'abs' }
+    ], 4)
+    expect(result[0]).toMatchObject({ x: 50, y: 50 })
+    expect(result[1]).toMatchObject({ x: 50, y: 50 })
+  })
+
   it('memakai slot geometry custom dan tetap idempoten', () => {
     const geometry = customGeometry()
     const run1 = migrateDecorationElements([{ photoIdx: 0, x: 10, y: 20, scale: 5 }], 4, geometry)
