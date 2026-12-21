@@ -1,0 +1,6 @@
+[Unit]
+Description=Health check harian AngkasaBooth (API, disk, memori, container)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/angkasabooth-deploy/health-check.sh

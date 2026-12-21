@@ -3,7 +3,7 @@
 > **Task Board:** [AB-3 — Tulis kontrak API dashboard (OpenAPI/Postman)](https://app.notion.com/p/Tulis-kontrak-API-dashboard-OpenAPI-Postman-mock-data-untuk-frontend-3ea1d2eab4df815abc31f68060b31346) & [AB-56 — Publikasi dokumentasi API (Postman/Swagger) dan tautannya](https://app.notion.com/p/Publikasi-dokumentasi-API-Postman-Swagger-dan-tautannya-3ea1d2eab4df81d8bd51d33ccc05ac37)  
 > **Penanggung Jawab:** Dika Pradnyanta (Project Lead / PM)  
 > **Area / Modul:** Integrasi & Dokumentasi / F1 Fondasi & F3 Dashboard  
-> **Standar Spesifikasi:** OpenAPI 3.0.3 & Postman Collection v2.1.0  
+> **Standar Spesifikasi:** OpenAPI 3.1 (di-generate otomatis dari kode) & Postman Collection v2.1.0  
 
 ---
 
@@ -37,7 +37,7 @@ Dengan kontrak API dan dataset mock ini:
 
 ```
 docs/api/
-├── openapi.yaml                                 # Spesifikasi lengkap OpenAPI 3.0.3
+├── openapi.yaml                                 # Spesifikasi lengkap OpenAPI 3.1 (generated dari kode)
 ├── angkasabooth-dashboard.postman_collection.json # Koleksi Postman v2.1.0 (dengan mock responses & tests)
 ├── angkasabooth-environment.postman_environment.json # Environment Postman (Local, Staging, Auth token)
 ├── mock-data/                                   # Kumpulan file JSON response nyata & mock
@@ -53,6 +53,27 @@ docs/api/
 ```
 
 Salinan data mock juga disinkronkan ke `frontend/dashboard/public/mock/` agar aplikasi frontend dapat langsung melakukan `fetch('/mock/filename.json')` pada mode pengembangan.
+
+---
+
+## 🔁 Generate Ulang Dokumentasi (otomatis dari kode)
+
+`openapi.yaml` **tidak ditulis manual**. Seluruh path, parameter, request body, status code, dan
+skema respons di-infer langsung dari route + controller memakai
+[Scramble](https://scramble.dedoc.co) (`backend/config/scramble.php`).
+
+```bash
+cd backend
+composer install
+php artisan api:docs     # menulis ../docs/api/openapi.yaml
+```
+
+Aturan maintensinya:
+
+- Jalankan ulang setiap kali route/controller/validasi berubah, lalu commit `docs/api/openapi.yaml` bersama kodenya.
+- `php artisan test --filter=ApiDocsTest` gagal bila ada route `/api/*` yang belum terdokumentasi.
+- Skema keamanan otomatis: `bearerAuth` (Sanctum — admin & booth) dan `clientTokenAuth` (header `X-Client-Token` — pengunjung via share token); endpoint publik ditandai `security: []`.
+- Koleksi Postman di folder ini tetap dibuat manual (saved mock response & skrip test) — **jangan** digenerate ulang agar data mock tidak tertimpa.
 
 ---
 
@@ -100,6 +121,10 @@ Jika `VITE_USE_MOCK=false`, klien akan mencoba memanggil backend Laravel lokal d
    - `05. Assets (Frames & Stickers)`
 6. Klik tab **Examples** pada setiap request untuk melihat simulasi response **200 OK Normal**, **200 OK Data Kosong**, **401 Unauthorized**, dan **422 Validation Error**.
 
+Untuk **seluruh** endpoint (bukan hanya alur dashboard), import `openapi.yaml` juga di Postman:
+**Import → Upload File → `docs/api/openapi.yaml`** (Postman mendukung OpenAPI 3.1), lalu pilih
+"Generate a collection" agar semua endpoint & status code ikut terbawa.
+
 > **Keamanan environment Postman:** `angkasabooth-environment.postman_environment.json`
 > adalah template aman dan boleh di-commit. Salin menjadi berkas bernama
 > `*-private.postman_environment.json` atau `*-local.postman_environment.json`,
@@ -143,6 +168,6 @@ Jika `VITE_USE_MOCK=false`, klien akan mencoba memanggil backend Laravel lokal d
 
 - [x] Sesuai dengan spesifikasi **SRS/SDS AngkasaBooth (FR-009 & FR-010)**.
 - [x] Format data kompatibel dengan skema koleksi MongoDB Atlas (`sessions`, `presets`, `assets`, `users`).
-- [x] Berkas OpenAPI 3.0 valid dan dapat dirender di Swagger Editor maupun Redoc.
+- [x] Berkas OpenAPI 3.1 valid dan dapat dirender di Swagger Editor maupun Redoc.
 - [x] Koleksi Postman siap pakai dengan script environment dan saved mock responses.
 - [x] Menyediakan mock data terpisah untuk kondisi **Normal** dan **Data Kosong (Empty State)** sesuai instruksi task.

@@ -12,6 +12,15 @@ const routes = [
   { path: '/:pathMatch(.*)*', name: 'booth-not-found', component: NotFoundView }
 ]
 
+// Layar pratinjau lokal (dummy data) — hanya aktif di dev, file di src/dev tidak ikut repo.
+if (import.meta.env.DEV) {
+  const devViews = import.meta.glob('../dev/*.vue')
+  Object.entries(devViews).forEach(([path, loader]) => {
+    const name = path.split('/').pop().replace('.vue', '')
+    routes.push({ path: `/__dev/${name}`, name: `dev-${name}`, component: loader })
+  })
+}
+
 const router = createRouter({
   history: createWebHistory(),
   routes,

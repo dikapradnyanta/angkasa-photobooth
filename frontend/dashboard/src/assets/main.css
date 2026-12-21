@@ -18,6 +18,19 @@
   }
 }
 
+/* Primitif panel admin (token Stitch) — dipakai ulang di seluruh halaman admin */
+@layer components {
+  .adm-card { @apply bg-surface-container-lowest border border-rule rounded-md; }
+  .adm-title { @apply text-title text-on-surface; }
+  .adm-meta { @apply text-xs text-on-surface-variant; }
+  .adm-icon-tile { @apply w-8 h-8 rounded-sm bg-paper-2 text-secondary flex items-center justify-center shrink-0; }
+  .adm-chip { @apply inline-flex items-center gap-2xs px-sm py-2xs rounded-full bg-surface-container-lowest border border-rule text-xs text-on-surface shrink-0; }
+  .adm-input { @apply w-full px-md py-sm rounded-sm bg-surface border border-rule text-sm text-on-surface outline-none focus:border-focus; }
+  .adm-input-soft { @apply w-full px-md py-sm rounded-sm bg-surface-container-low border border-rule text-sm text-on-surface outline-none focus:border-focus; }
+  .adm-btn { @apply inline-flex items-center justify-center gap-xs min-h-10 px-md py-xs rounded-full transition-colors duration-micro; }
+  .adm-modal { @apply fixed inset-0 z-50 flex items-center justify-center p-lg bg-ink/40 backdrop-blur-sm; }
+}
+
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity var(--dur-short) var(--ease-out);
@@ -36,4 +49,18 @@
 
 .material-symbols-outlined.fill-1 {
   font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Sembunyikan scrollbar dashboard tanpa mematikan scroll. */
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
 }

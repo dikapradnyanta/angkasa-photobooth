@@ -206,10 +206,17 @@ class Session extends MongoModel
         ];
     }
 
-    /** Scope: sesi yang sedang aktif di kiosk tertentu */
+    /**
+     * Scope: sesi yang sedang aktif di kiosk tertentu.
+     *
+     * Sesi EXPIRED / CANCELLED tidak lagi menahan kiosk: keduanya sudah
+     * "dilepas" oleh state machine, jadi tidak boleh memblokir sesi berikutnya
+     * (AB-79: sesi nyangkut setelah refresh kiosk).
+     */
     public function scopeActiveForKiosk($query, string $kioskId)
     {
         return $query->where('kiosk_id', $kioskId)
+            ->whereNotIn('status', ['EXPIRED', 'CANCELLED'])
             ->where(function ($query) {
                 $query->whereIn('status', ['ACTIVE', 'CAPTURING', 'DECORATING'])
                     ->orWhereNotNull('booth_release_pending_at');

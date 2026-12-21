@@ -146,6 +146,7 @@ class ClientPaymentController extends Controller
 
                 $data = $this->paymentPayload($payment, $payment->isPaid());
                 $data['gateway_error'] = true;
+                $data['session_status'] = $session->status;
 
                 return response()->json(['data' => $data]);
             }
@@ -153,11 +154,13 @@ class ClientPaymentController extends Controller
             // Satu logika settlement dengan webhook & cancel, termasuk revive FAILED/EXPIRED.
             $payments->applyGatewayStatus($payment, $midtransStatus);
             $payment = $payment->fresh() ?? $payment;
+            $session->refresh();
         }
 
-        return response()->json([
-            'data' => $this->paymentPayload($payment, $payment->isPaid(), $midtransStatus),
-        ]);
+        $data = $this->paymentPayload($payment, $payment->isPaid(), $midtransStatus);
+        $data['session_status'] = $session->status;
+
+        return response()->json(['data' => $data]);
     }
 
     private function activePayment(string $sessionId, PaymentStateService $payments): ?Payment
@@ -180,21 +183,7 @@ class ClientPaymentController extends Controller
 
     private function paymentPayload(Payment $payment, bool $isPaid, array $gateway = []): array
     {
-        $actions = $gateway['actions'] ?? $payment->midtrans_payload['actions'] ?? [];
-        $qrUrl = null;
-        $qrUrlV2 = null;
-
-        foreach ($actions as $action) {
-            $name = $action['name'] ?? '';
-
-            if ($name === 'generate-qr-code') {
-                $qrUrl = $action['url'] ?? null;
-            }
-
-            if ($name === 'generate-qr-code-v2') {
-                $qrUrlV2 = $action['url'] ?? null;
-            }
-        }
+        $qr = $payment->qrInfo($gateway['actions'] ?? null);
 
         return [
             'has_invoice' => true,
@@ -206,9 +195,9 @@ class ClientPaymentController extends Controller
             'amount_idr' => (int) $payment->amount_idr,
             'formatted_amount' => $payment->formattedAmount(),
             'method' => $payment->method,
-            'qr_string' => ($payment->midtrans_payload ?? [])['qr_string'] ?? $gateway['qr_string'] ?? null,
-            'qr_url' => $qrUrl,
-            'qr_url_v2' => $qrUrlV2,
+            'qr_string' => $gateway['qr_string'] ?? $qr['qr_string'],
+            'qr_url' => $qr['qr_url'],
+            'qr_url_v2' => $qr['qr_url_v2'],
             'expired_at' => $payment->expired_at?->toIso8601String(),
             'paid_at' => $payment->paid_at?->toIso8601String(),
         ];

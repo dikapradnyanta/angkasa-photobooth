@@ -1,47 +1,44 @@
 <template>
-  <div class="min-h-screen bg-surface flex items-center justify-center p-6 relative overflow-hidden">
+  <div class="min-h-screen bg-surface flex items-center justify-center p-lg">
+    <article class="w-full max-w-[520px] bg-surface-container-lowest border border-rule rounded-md p-xl shadow-card flex flex-col items-center text-center gap-lg">
+      <span class="inline-flex items-center gap-2xs px-sm py-2xs rounded-full bg-secondary-fixed text-on-secondary-fixed text-xs">
+        Halaman Tidak Ditemukan (404)
+      </span>
 
-    <div class="w-full max-w-md rounded-[20px] bg-surface-container-lowest/90 backdrop-blur-xl border border-surface-container-high/70 shadow-soft-xl p-8 text-center relative z-10">
-      <div class="w-16 h-16 rounded-2xl bg-surface-container text-on-surface-variant flex items-center justify-center mx-auto mb-5">
-        <span class="material-symbols-outlined text-[32px]">explore_off</span>
+      <div class="w-16 h-16 rounded-md bg-paper-2 text-secondary flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">explore_off</span>
       </div>
-      <p class="text-[11px] font-bold text-secondary mb-2">Error 404</p>
-      <h1 class="text-2xl font-light text-primary tracking-tight mb-2">Halaman Tidak Ditemukan</h1>
-      <p class="text-xs text-on-surface-variant leading-relaxed mb-7">
-        Halaman yang kamu buka tidak tersedia di dashboard. Mungkin URL salah atau halaman sudah dipindahkan.
-      </p>
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+
+      <div class="flex flex-col gap-xs">
+        <h1 class="text-2xl text-on-surface">Oops, kamu tersesat di Angkasa!</h1>
+        <p class="text-sm text-on-surface-variant max-w-prose text-pretty">
+          Halaman yang kamu cari sepertinya sudah dipindahkan atau belum tersedia di bilik studio kami.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-sm">
         <router-link
-          v-if="isAuthenticated"
-          to="/admin/ringkasan"
-          class="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-[1.01] transition-colors"
-        >
-          <span class="material-symbols-outlined text-[18px]">dashboard</span>
-          <span>Ke Dashboard</span>
-        </router-link>
-        <router-link
-          v-else
           to="/admin/login"
-          class="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-soft-md hover:scale-[1.01] transition-colors"
+          class="inline-flex items-center justify-center gap-xs min-h-11 px-lg py-sm rounded-full bg-primary-container text-on-primary-container shadow-soft-sm hover:bg-primary"
         >
-          <span class="material-symbols-outlined text-[18px]">login</span>
-          <span>Login Admin</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+          <span class="text-sm">Kembali ke Login</span>
         </router-link>
         <router-link
           to="/beranda"
-          class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors"
+          class="inline-flex items-center justify-center gap-xs min-h-11 px-lg py-sm rounded-full bg-surface-container-lowest border border-rule text-on-surface hover:bg-paper-2"
         >
-          <span class="material-symbols-outlined text-[16px]">home</span>
-          <span>Halaman Utama</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+          <span class="text-sm">Halaman Utama</span>
         </router-link>
       </div>
-    </div>
+
+      <p class="text-xs text-on-surface-variant">
+        Periksa kembali URL atau kembali ke halaman utama.
+      </p>
+    </article>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { adminAuth } from '@/composables/usePhotobooth'
-
-const isAuthenticated = computed(() => adminAuth.value.isAuthenticated)
 </script>

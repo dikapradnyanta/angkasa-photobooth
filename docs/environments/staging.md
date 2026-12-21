@@ -1,7 +1,7 @@
 # 🧪 Environment: Staging
 
 ## Tujuan
-Environment integrasi untuk QA dan PM testing sebelum rilis ke production. Auto-deploy setiap merge ke branch `staging`.
+Environment integrasi untuk QA dan PM testing sebelum rilis ke production.
 
 ## URL
 - **Backend API:** `https://staging-api.angkasa.digital`
@@ -17,12 +17,32 @@ Developer: feature/xxx → PR → staging
                           GitHub Actions CI
                           (lint + test + build)
                                   ↓ (jika hijau)
-                          Auto-deploy ke server staging
-                                  ↓
-                          PM / QA lakukan testing
-                                  ↓ (jika approved)
-                          PR dari staging → main
+              ┌───────────────────┴───────────────────┐
+              ↓                                       ↓
+   Frontend (Vercel)                    Backend (VPS, Docker)
+   auto-deploy saat push                deploy.sh staging (manual/agent)
+   booth · decoration · dashboard       image + restart container
+              ↓                                       ↓
+              └───────────────→ PM / QA test di staging
+                                            ↓ (jika approved)
+                                    PR dari staging → main
 ```
+
+> Frontend di-host di **Vercel** (build otomatis dari push ke branch `staging`).
+> Backend di-host di **VPS** dan **tidak** di-deploy otomatis oleh CI — harus
+> `deploy.sh staging` (manual atau lewat deploy agent Telegram).
+> Detail lengkap: [`docs/deploy/DEPLOY-ULANG-STAGING-PROD.md`](../deploy/DEPLOY-ULANG-STAGING-PROD.md).
+
+## Akses Server
+
+| Item | Nilai |
+|------|-------|
+| Host | `217.216.146.14` |
+| Port SSH | `20335` |
+| User | `deploy` (sudo penuh, password + key) · `root` hanya publickey |
+| Deploy script | `/opt/angkasabooth-deploy/deploy.sh` |
+| Konfigurasi | `/etc/angkasabooth-deploy.env` (owner `root:deploy`, jangan di-commit) |
+| Log deploy | `/var/log/angkasabooth-deploy.log` · `/var/log/angkasabooth-health.log` |
 
 ## Variabel Environment (Disimpan di GitHub Secrets)
 

@@ -15,10 +15,13 @@ class ClientDecorationController extends Controller
     public function show(Request $request): JsonResponse
     {
         $session = $request->attributes->get('client_session') ?? $request->input('client_session');
+        $decorationData = $session->decoration_data ?? [];
+        // Data lama sempat menyimpan foto base64 di decoration_data; jangan ikut kirim.
+        unset($decorationData['photos']);
 
         return response()->json([
             'data' => [
-                'decoration_data' => $session->decoration_data ?? [],
+                'decoration_data' => $decorationData,
                 'status' => $session->status,
                 'photos' => $session->photos ?? [],
             ],
@@ -45,6 +48,10 @@ class ClientDecorationController extends Controller
         $validated = $request->validate([
             'decoration_data' => ['required', 'array', 'max:200'],
         ]);
+
+        // Foto sesi hanya disimpan sebagai URL Cloudinary di session.photos.
+        // Tolak/buang payload photos lama dari kiosk agar base64 tidak masuk MongoDB.
+        unset($validated['decoration_data']['photos']);
 
         $session->decoration_data = $validated['decoration_data'];
         $session->advanceTo('DECORATING');

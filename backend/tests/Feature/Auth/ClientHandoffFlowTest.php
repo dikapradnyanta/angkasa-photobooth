@@ -2,13 +2,16 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Contracts\StorageInterface;
 use App\Models\AdminUser;
 use App\Models\Asset;
 use App\Models\Payment;
 use App\Models\Preset;
 use App\Models\Session;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Mockery;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\RefreshMongoDatabase;
@@ -273,7 +276,8 @@ class ClientHandoffFlowTest extends TestCase
         $this->withHeaders($headers)
             ->getJson('/api/client/payments/status')
             ->assertOk()
-            ->assertJsonPath('data.is_paid', true);
+            ->assertJsonPath('data.is_paid', true)
+            ->assertJsonPath('data.session_status', 'DONE');
 
         $this->withHeaders($headers)
             ->getJson('/api/client/session/invoice')
@@ -322,7 +326,8 @@ class ClientHandoffFlowTest extends TestCase
             ->getJson('/api/client/payments/status')
             ->assertOk()
             ->assertJsonPath('data.status', 'PAID')
-            ->assertJsonPath('data.is_paid', true);
+            ->assertJsonPath('data.is_paid', true)
+            ->assertJsonPath('data.session_status', 'DONE');
 
         $this->assertDatabaseHas('payments', [
             'session_id' => (string) $session->_id,
@@ -445,6 +450,37 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
+    public function client_decoration_update_strips_embedded_photo_payload(): void
+    {
+        $session = Session::factory()->decorating()->create([
+            'share_token' => 'client-token-decoration-photo-strip',
+            'decoration_data' => [
+                'sticker' => 'lama',
+                'photos' => ['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='],
+            ],
+        ]);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->getJson('/api/client/session/decoration')
+            ->assertOk()
+            ->assertJsonPath('data.decoration_data.sticker', 'lama')
+            ->assertJsonMissingPath('data.decoration_data.photos');
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/decoration', [
+                'decoration_data' => [
+                    'decor_elements' => [],
+                    'photos' => ['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='],
+                ],
+            ])
+            ->assertOk();
+
+        $session->refresh();
+        $this->assertArrayNotHasKey('photos', $session->decoration_data);
+        $this->assertStringNotContainsString('data:image', json_encode($session->decoration_data));
+    }
+
+    #[Test]
     public function client_can_lock_decoration(): void
     {
         $session = Session::factory()->decorating()->create();
@@ -458,13 +494,27 @@ class ClientHandoffFlowTest extends TestCase
     }
 
     #[Test]
-    public function client_session_can_store_data_url_photos_from_kiosk(): void
+    public function client_session_uploads_data_url_photos_to_cloudinary_from_kiosk(): void
     {
         $session = Session::factory()->active()->create([
             'share_token' => 'client-token-data-url-123456',
         ]);
 
         $dataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+        $storage = Mockery::mock(StorageInterface::class);
+        $storage->shouldReceive('upload')
+            ->once()
+            ->with(
+                Mockery::type(UploadedFile::class),
+                Mockery::on(fn (array $options): bool => ($options['folder'] ?? null) === 'angkasabooth/sessions/'.$session->_id),
+            )
+            ->andReturn([
+                'public_id' => 'angkasabooth/sessions/'.$session->_id.'/pose-1',
+                'url' => 'https://res.cloudinary.com/demo/image/upload/pose-1.jpg',
+                'secure_url' => 'https://res.cloudinary.com/demo/image/upload/pose-1.jpg',
+                'thumbnail_url' => 'https://res.cloudinary.com/demo/image/upload/pose-1-thumb.jpg',
+            ]);
+        $this->app->instance(StorageInterface::class, $storage);
 
         $this->withHeaders(['X-Client-Token' => $session->share_token])
             ->patchJson('/api/client/session/photos', [
@@ -475,8 +525,75 @@ class ClientHandoffFlowTest extends TestCase
 
         $session->refresh();
         $this->assertCount(1, $session->photos);
-        $this->assertSame($dataUrl, $session->photos[0]['url']);
-        $this->assertStringStartsWith('local-', $session->photos[0]['cloudinary_id']);
+        $this->assertSame('angkasabooth/sessions/'.$session->_id.'/pose-1', $session->photos[0]['cloudinary_id']);
+        $this->assertSame('https://res.cloudinary.com/demo/image/upload/pose-1.jpg', $session->photos[0]['url']);
+        $this->assertStringNotContainsString('data:image', json_encode($session->photos));
+    }
+
+    #[Test]
+    public function client_session_uploads_multiple_data_url_photos_in_parallel(): void
+    {
+        $session = Session::factory()->active()->create([
+            'share_token' => 'client-token-parallel-123456',
+            'preset_snapshot' => ['photo_count' => 4, 'layout' => []],
+        ]);
+
+        $dataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+        $storage = Mockery::mock(StorageInterface::class);
+        $storage->shouldReceive('uploadMany')
+            ->once()
+            ->with(
+                Mockery::on(fn (array $files): bool => count($files) === 2
+                    && array_keys($files) === [0, 1]
+                    && collect($files)->every(fn ($file): bool => $file instanceof UploadedFile)),
+                Mockery::on(fn (array $options): bool => ($options['folder'] ?? null) === 'angkasabooth/sessions/'.$session->_id),
+            )
+            ->andReturn([
+                0 => [
+                    'public_id' => 'angkasabooth/sessions/'.$session->_id.'/pose-1',
+                    'url' => 'https://res.cloudinary.com/demo/image/upload/pose-1.jpg',
+                    'secure_url' => 'https://res.cloudinary.com/demo/image/upload/pose-1.jpg',
+                ],
+                1 => [
+                    'public_id' => 'angkasabooth/sessions/'.$session->_id.'/pose-2',
+                    'url' => 'https://res.cloudinary.com/demo/image/upload/pose-2.jpg',
+                    'secure_url' => 'https://res.cloudinary.com/demo/image/upload/pose-2.jpg',
+                ],
+            ]);
+        $this->app->instance(StorageInterface::class, $storage);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => [$dataUrl, $dataUrl],
+            ])
+            ->assertOk();
+
+        $session->refresh();
+        $this->assertCount(2, $session->photos);
+        $this->assertSame('angkasabooth/sessions/'.$session->_id.'/pose-1', $session->photos[0]['cloudinary_id']);
+        $this->assertSame('angkasabooth/sessions/'.$session->_id.'/pose-2', $session->photos[1]['cloudinary_id']);
+        $this->assertStringNotContainsString('data:image', json_encode($session->photos));
+    }
+
+    #[Test]
+    public function client_session_does_not_store_photos_when_cloudinary_upload_fails(): void
+    {
+        $session = Session::factory()->active()->create([
+            'share_token' => 'client-token-upload-fail-1234',
+        ]);
+
+        $storage = Mockery::mock(StorageInterface::class);
+        $storage->shouldReceive('upload')->once()->andThrow(new \RuntimeException('Cloudinary down'));
+        $this->app->instance(StorageInterface::class, $storage);
+
+        $this->withHeaders(['X-Client-Token' => $session->share_token])
+            ->patchJson('/api/client/session/photos', [
+                'photos' => ['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='],
+            ])
+            ->assertStatus(502)
+            ->assertJsonPath('error.code', 'PHOTO_UPLOAD_FAILED');
+
+        $this->assertSame([], $session->fresh()->photos);
     }
 
     #[Test]

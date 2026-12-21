@@ -1,0 +1,23 @@
+services:
+  app:
+    build:
+      context: /home/deploy/builds/staging/backend
+      dockerfile: Dockerfile
+      target: production
+    image: angkasa-photobooth-app:staging
+    container_name: angkasabooth_app_staging
+    restart: always
+    working_dir: /var/www/html
+    environment:
+      - APP_ENV=staging
+      - APP_DEBUG=false
+      - PHP_OPCACHE_ENABLE=1
+    env_file:
+      - /home/deploy/angkasa-photobooth/backend/.env
+    networks:
+      - angkasabooth_network
+
+networks:
+  angkasabooth_network:
+    external: true
+    name: angkasa-photobooth_angkasabooth_network

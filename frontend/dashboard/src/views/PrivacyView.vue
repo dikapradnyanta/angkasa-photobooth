@@ -2,44 +2,48 @@
   <div class="min-h-screen bg-surface flex flex-col">
     <Navbar />
 
-    <main class="pt-28 pb-20 px-6 lg:px-12 flex-1">
-      <div class="max-w-lg mx-auto rounded-3xl bg-surface-container-lowest border border-surface-container-high/60 shadow-soft-sm p-8 lg:p-12">
-        <div class="mb-8 border-b border-surface-container-high/60 pb-6">
-          <router-link to="/beranda" class="inline-flex items-center gap-1.5 text-xs text-secondary font-semibold mb-4 hover:underline">
-            <span class="material-symbols-outlined text-[16px]">arrow_back</span>
-            <span>Kembali ke Beranda</span>
+    <main class="flex-1 w-full max-w-[760px] mx-auto px-lg py-xl">
+      <article class="bg-surface-container-lowest border border-rule rounded-md p-xl shadow-card flex flex-col gap-lg">
+        <div class="flex flex-col gap-xs pb-md border-b border-rule">
+          <router-link
+            to="/beranda"
+            class="inline-flex items-center gap-2xs text-xs text-secondary hover:underline w-fit"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            Kembali ke Beranda
           </router-link>
-          <h1 class="text-3xl font-light text-primary">Kebijakan Privasi</h1>
-          <p class="text-xs text-on-surface-variant mt-1">Terakhir diperbarui: 25 Oktober 2026</p>
+          <h1 class="text-section text-on-surface mt-xs">Kebijakan Privasi</h1>
+          <p class="text-xs text-on-surface-variant">Terakhir diperbarui: 25 Oktober 2026</p>
         </div>
 
-        <div class="space-y-6 text-sm text-on-surface-variant leading-relaxed font-normal">
-          <section>
-            <h2 class="text-base font-bold text-primary mb-2">1. Pendahuluan</h2>
-            <p>Angkasa Photobooth berkomitmen melindungi privasi pengunjung dan pengguna booth foto interaktif kami. Kebijakan ini menjelaskan bagaimana kami mengumpulkan, memproses, dan menyimpan foto serta data transaksional Anda.</p>
-          </section>
+        <section class="flex flex-col gap-xs">
+          <h2 class="text-title text-on-surface">1. Penyimpanan Foto Sesi</h2>
+          <p class="text-md text-on-surface-variant max-w-prose text-pretty">
+            Foto yang diambil di bilik booth dan hasil dekorasi disimpan secara privat di penyimpanan awan terenkripsi selama 24 jam agar pengunjung dapat mengunduh resolusi tinggi dari tautan berbagi.
+          </p>
+        </section>
 
-          <section>
-            <h2 class="text-base font-bold text-primary mb-2">2. Data yang Dikumpulkan</h2>
-            <p>Kami hanya mengumpulkan data yang diperlukan untuk menjalankan sesi photobooth, meliputi:</p>
-            <ul class="list-disc pl-5 mt-2 space-y-1">
-              <li>File foto sementara yang diambil di dalam bilik photobooth.</li>
-              <li>Data dekorasi (stiker, frame, teks) yang Anda tambahkan melalui web ponsel.</li>
-              <li>Informasi transaksi pembayaran (status lunas, metode pembayaran, nomor referensi QRIS).</li>
-            </ul>
-          </section>
+        <section class="flex flex-col gap-xs">
+          <h2 class="text-title text-on-surface">2. Penghapusan Otomatis</h2>
+          <p class="text-md text-on-surface-variant max-w-prose text-pretty">
+            Setelah masa aktif 24 jam berakhir, seluruh berkas foto asli dan photostrip dihapus otomatis dari server kami. Kami tidak menggunakan foto pengguna untuk pelatihan AI atau promosi tanpa izin tertulis.
+          </p>
+        </section>
 
-          <section>
-            <h2 class="text-base font-bold text-primary mb-2">3. Penyimpanan dan Retensi Foto</h2>
-            <p>Demi menjaga privasi Anda, foto digital yang disimpan di cloud kami hanya dapat diakses melalui token QR unik dan akan otomatis dihapus secara permanen dari server kami setelah 7 hari kalender sejak sesi berlangsung.</p>
-          </section>
+        <section class="flex flex-col gap-xs">
+          <h2 class="text-title text-on-surface">3. Data Pembayaran</h2>
+          <p class="text-md text-on-surface-variant max-w-prose text-pretty">
+            Transaksi QRIS diproses langsung melalui mitra pembayaran resmi Midtrans. AngkasaBooth hanya menyimpan status lunas dan ID transaksi untuk keperluan pencatatan riwayat sesi operator.
+          </p>
+        </section>
 
-          <section>
-            <h2 class="text-base font-bold text-primary mb-2">4. Hak Pengguna</h2>
-            <p>Anda berhak meminta penghapusan instan atas foto Anda dengan menghubungi operator booth atau mengirimkan email ke <span class="text-primary font-medium">privasi@angkasabooth.com</span> beserta nomor ID sesi Anda.</p>
-          </section>
-        </div>
-      </div>
+        <section class="flex flex-col gap-xs">
+          <h2 class="text-title text-on-surface">4. Hak Pengguna</h2>
+          <p class="text-md text-on-surface-variant max-w-prose text-pretty">
+            Anda berhak meminta penghapusan instan atas foto Anda dengan menghubungi operator booth atau mengirimkan email ke privasi@angkasabooth.com beserta nomor ID sesi Anda.
+          </p>
+        </section>
+      </article>
     </main>
 
     <Footer />

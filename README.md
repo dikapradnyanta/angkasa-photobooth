@@ -126,18 +126,20 @@ cp .env.example .env
 npm install
 npm run dev
 
-# 2. Decoration Client (PWA HP Pengunjung) -> http://localhost:5174
+# 2. Decoration Client (PWA HP Pengunjung) -> http://localhost:5175
 cd frontend/decoration
 cp .env.example .env
 npm install
 npm run dev
 
-# 3. Admin Dashboard -> http://localhost:5175
+# 3. Admin Dashboard -> http://localhost:5174
 cd frontend/dashboard
 cp .env.example .env
 npm install
 npm run dev
 ```
+
+> Port mengikuti `vite.config.js` masing-masing app: booth `5173`, dashboard `5174`, decoration `5175`.
 
 ---
 
@@ -149,8 +151,8 @@ Frontend (Vue.js) dan Backend (Laravel di Docker) berkomunikasi melalui HTTP RES
 flowchart LR
     subgraph Browser ["Web Browser Pengunjung / Operator"]
         Booth["Booth Kiosk (Port 5173)"]
-        Deco["Decoration PWA (Port 5174)"]
-        Admin["Admin Dashboard (Port 5175)"]
+        Deco["Decoration PWA (Port 5175)"]
+        Admin["Admin Dashboard (Port 5174)"]
     end
 
     subgraph DockerHost ["Docker Container (:8000)"]
@@ -238,11 +240,19 @@ Jika pengujian di backend lokal Anda sukses tetapi CI di GitHub Actions gagal (m
 | Env | Branch | Deploy | URL |
 |-----|--------|--------|-----|
 | Local | `feature/*` | Manual | localhost |
-| Staging | `staging` | Auto CI/CD | staging-api.angkasa.digital |
-| Production | `main` | Auto CI/CD | api.angkasa.digital |
+| Staging | `staging` | Frontend: otomatis (Vercel) · Backend: `deploy.sh staging` di VPS | staging-api.angkasa.digital |
+| Production | `main` | Frontend: otomatis (Vercel) · Backend: `deploy.sh production` di VPS | api.angkasa.digital |
+
+> Backend **tidak** di-deploy otomatis oleh CI — `deploy.sh` di VPS yang membangun
+> image Docker. Panduan lengkap: [`docs/deploy/DEPLOY-ULANG-STAGING-PROD.md`](docs/deploy/DEPLOY-ULANG-STAGING-PROD.md).
 
 ## 📚 Dokumentasi
 
+- [Design Reference (token, komponen, halaman)](design.md)
+- [Panduan deploy ulang staging & production](docs/deploy/DEPLOY-ULANG-STAGING-PROD.md)
+- [Decoration Client: PWA & Canvas Editor](docs/decoration/pwa-canvas-editor.md)
+- [Environment: local](docs/environments/dev.md) · [staging](docs/environments/staging.md) · [production](docs/environments/prod.md)
+- [Manajemen secret](docs/environments/secrets.md)
 - [Notion Workspace](https://app.notion.com/p/Angkasa-Booth-3dc1d2eab4df81c598f7d5158ca7d86d)
 - [Task Board](https://app.notion.com/p/Angkasa-Booth-3dc1d2eab4df81c598f7d5158ca7d86d)
 - [SRS / SDS](https://app.notion.com/p/3dc1d2eab4df81f3aa03e18711d52955)

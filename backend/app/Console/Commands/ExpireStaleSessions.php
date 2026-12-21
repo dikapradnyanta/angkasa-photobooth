@@ -95,7 +95,9 @@ class ExpireStaleSessions extends Command
                         $updated = Session::query()
                             ->where('_id', $session->getKey())
                             ->where('status', $status)
-                            ->update(['status' => 'EXPIRED']);
+                            // booth_released_at ikut diisi agar bilik langsung bebas
+                            // (bulk update melewati transitionTo yang biasanya mengisinya).
+                            ->update(['status' => 'EXPIRED', 'booth_released_at' => now()]);
 
                         if ($updated === 1) {
                             SessionStatusChanged::dispatch($session, $status, 'EXPIRED');

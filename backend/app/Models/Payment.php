@@ -129,6 +129,34 @@ class Payment extends MongoModel
     }
 
     /**
+     * Data QR pembayaran dari payload Midtrans.
+     *
+     * @param  array<int, array<string, mixed>>|null  $actions  Override payload gateway terbaru
+     * @return array{qr_url: string|null, qr_url_v2: string|null, qr_string: string|null}
+     */
+    public function qrInfo(?array $actions = null): array
+    {
+        $qrUrl = null;
+        $qrUrlV2 = null;
+
+        foreach ($actions ?? $this->midtrans_payload['actions'] ?? [] as $action) {
+            if (($action['name'] ?? '') === 'generate-qr-code') {
+                $qrUrl = $action['url'] ?? null;
+            }
+
+            if (($action['name'] ?? '') === 'generate-qr-code-v2') {
+                $qrUrlV2 = $action['url'] ?? null;
+            }
+        }
+
+        return [
+            'qr_url' => $qrUrl,
+            'qr_url_v2' => $qrUrlV2,
+            'qr_string' => $this->midtrans_payload['qr_string'] ?? null,
+        ];
+    }
+
+    /**
      * Generate invoice reference: INV-YYYYMMDD-XXXXX
      */
     public static function generateInvoiceRef(int $invoiceNumber): string

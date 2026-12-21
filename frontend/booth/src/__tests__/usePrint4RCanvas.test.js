@@ -1,0 +1,1 @@
+﻿import '../../../shared/src/__tests__/usePrint4RCanvas.test.js'

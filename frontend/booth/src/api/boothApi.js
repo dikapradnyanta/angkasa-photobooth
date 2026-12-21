@@ -79,10 +79,16 @@ export const boothApi = {
     })
   },
 
-  releaseSession(sessionId) {
-    return withIdempotency(`release:${sessionId}`, (idempotencyKey) =>
+  // Sesi aktif milik kiosk — dipakai untuk melanjutkan sesi tertinggal (AB-79).
+  getCurrentSession() {
+    return request('/booth/sessions/current')
+  },
+
+  releaseSession(sessionId, { force = false } = {}) {
+    return withIdempotency(`release:${sessionId}${force ? ':force' : ''}`, (idempotencyKey) =>
       request(`/booth/sessions/${encodeURIComponent(sessionId)}/release`, {
         method: 'POST',
+        body: JSON.stringify({ force }),
         idempotencyKey
       })
     )

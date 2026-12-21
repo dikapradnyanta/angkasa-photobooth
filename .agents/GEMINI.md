@@ -47,7 +47,11 @@ angkasabooth/
 │   ├── GEMINI.md             # AI context utama
 │   ├── rules/                # Aturan coding & workflow
 │   └── skills/               # Skill spesifik proyek
-└── docs/environments/        # Panduan env local/staging/prod
+└── docs/
+    ├── environments/           # Panduan env local/staging/prod + secret
+    ├── deploy/                 # Panduan deploy ulang staging & production
+    ├── decoration/             # Decoration Client: PWA & Canvas Editor
+    └── api/                    # Dokumentasi REST API (OpenAPI/Postman)
 ```
 
 ---

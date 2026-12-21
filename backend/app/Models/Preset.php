@@ -21,6 +21,7 @@ use MongoDB\Laravel\Eloquent\Model as MongoModel;
  * @property int $photo_count Jumlah foto yang diambil
  * @property array $layout Embedded: {columns, rows, orientation, frame_asset_id}
  * @property array $allowed_filters Array filter ID yang tersedia
+ * @property string|null $kiosk_id Booth pemilik preset (null = katalog bersama)
  * @property bool $is_active
  * @property int $sort_order Urutan tampil di UI
  * @property Carbon $created_at
@@ -44,6 +45,7 @@ class Preset extends MongoModel
         'photo_count',
         'layout',
         'allowed_filters',
+        'kiosk_id',
         'is_active',
         'sort_order',
     ];
@@ -72,6 +74,36 @@ class Preset extends MongoModel
     public function scopeActive($query)
     {
         return $query->where('is_active', true)->orderBy('sort_order');
+    }
+
+    /**
+     * Scope: preset yang boleh dipakai booth tertentu.
+     *
+     * Preset dengan `kiosk_id` null adalah katalog bersama (preset lama dan
+     * preset buatan superadmin); preset dengan kiosk_id terisi hanya milik
+     * booth itu (AB-79).
+     */
+    public function scopeVisibleForKiosk($query, ?string $kioskId)
+    {
+        if ($kioskId === null || $kioskId === '') {
+            return $query;
+        }
+
+        return $query->where(function ($query) use ($kioskId) {
+            $query->whereNull('kiosk_id')->orWhere('kiosk_id', $kioskId);
+        });
+    }
+
+    /** Apakah preset ini boleh dipakai booth tertentu? */
+    public function isVisibleForKiosk(?string $kioskId): bool
+    {
+        $owner = $this->kiosk_id;
+
+        if ($owner === null || $owner === '') {
+            return true;
+        }
+
+        return $kioskId !== null && $kioskId !== '' && (string) $owner === $kioskId;
     }
 
     /** Format harga ke rupiah dengan titik ribuan */

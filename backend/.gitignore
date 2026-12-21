@@ -24,8 +24,14 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/app/dev-dummy
 /vendor
 _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Data dummy dev — jangan pernah masuk repo
+/app/Console/Commands/DevSeedDummy.php
+# File sementara saat generate dokumentasi API
+/storage/app/scramble-spec.json

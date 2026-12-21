@@ -1,0 +1,85 @@
+/* Tombol booth — dipakai lintas stage & view. */
+@layer components {
+  .kiosk-btn {
+    @apply inline-flex items-center justify-center gap-xs rounded-full text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .kiosk-btn--lg {
+    @apply min-h-12 px-xl py-sm;
+  }
+
+  .kiosk-btn--md {
+    @apply min-h-11 px-lg py-sm text-sm;
+  }
+
+  .kiosk-btn--sm {
+    @apply min-h-10 px-md py-xs text-xs;
+  }
+
+  .kiosk-btn--primary {
+    @apply bg-primary-container text-on-primary-container shadow-soft-sm hover:bg-primary;
+  }
+
+  .kiosk-btn--primary-flat {
+    @apply bg-primary-container text-on-primary-container hover:bg-primary font-semibold;
+  }
+
+  .kiosk-btn--secondary {
+    @apply bg-secondary text-on-secondary shadow-soft-sm font-semibold hover:opacity-95;
+  }
+
+  .kiosk-btn--outline {
+    @apply bg-surface-container-lowest border border-rule text-on-surface hover:bg-paper-2;
+  }
+
+  .kiosk-btn--quiet {
+    @apply bg-surface border border-rule text-on-surface hover:bg-paper-2 font-medium;
+  }
+
+  .kiosk-btn--soft {
+    @apply bg-secondary-fixed text-on-secondary-fixed hover:bg-secondary-fixed-dim;
+  }
+
+  .kiosk-btn--ghost {
+    @apply bg-surface-container text-on-surface hover:bg-surface-container-high;
+  }
+
+  /* Toggle garis potong di kanvas */
+  .kiosk-cut-toggle {
+    @apply shrink-0 inline-flex items-center gap-xs min-h-9 px-md rounded-full border text-xs font-medium transition-colors;
+  }
+
+  .kiosk-cut-toggle--on {
+    @apply bg-secondary-fixed text-on-secondary-fixed border-secondary/30;
+  }
+
+  .kiosk-cut-toggle--off {
+    @apply bg-surface-container text-on-surface-variant border-surface-container-high;
+  }
+
+  /* Kategori stiker */
+  .kiosk-sticker-cat {
+    @apply min-h-10 px-md inline-flex items-center rounded-full text-xs transition-colors;
+  }
+
+  .kiosk-sticker-cat--on {
+    @apply bg-primary-container text-on-primary-container font-semibold;
+  }
+
+  .kiosk-sticker-cat--off {
+    @apply bg-surface border border-rule text-on-surface-variant font-medium hover:bg-paper-2;
+  }
+
+  /* Tombol "Keluar" pada header */
+  .kiosk-btn--exit {
+    @apply inline-flex items-center justify-center min-h-10 px-md py-xs rounded-full border border-rule text-on-surface hover:bg-paper-2 text-xs;
+  }
+
+  .kiosk-btn--exit-soft {
+    @apply bg-surface-container-low;
+  }
+
+  .kiosk-btn--exit-plain {
+    @apply bg-surface-container-lowest;
+  }
+}

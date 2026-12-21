@@ -193,6 +193,7 @@ Route::prefix('booth')->middleware(['auth:sanctum', 'role.admin', 'token.ability
     Route::get('/presets', [BoothController::class, 'presets']);
     Route::get('/me', [BoothController::class, 'me']);
     Route::post('/heartbeat', [BoothController::class, 'heartbeat']);
+    Route::get('/sessions/current', [BoothController::class, 'currentSession']);
     Route::post('/sessions', [BoothController::class, 'storeSession'])->middleware('idempotency');
     Route::post('/sessions/{session}/release', [BoothController::class, 'releaseSession'])->middleware('idempotency');
 });

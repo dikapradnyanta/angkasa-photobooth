@@ -1,9 +1,9 @@
 <template>
   <span
-    class="inline-flex items-center gap-1.5 font-semibold transition-colors select-none"
+    class="inline-flex items-center gap-2xs font-medium transition-colors select-none"
     :class="[variantClasses, sizeClasses, roundedClass]"
   >
-    <span v-if="dot" class="w-1.5 h-1.5 rounded-full" :class="dotClasses"></span>
+    <span v-if="dot" class="w-2 h-2 rounded-full" :class="dotClasses"></span>
     <span v-if="icon" class="material-symbols-outlined text-[14px]">{{ icon }}</span>
     <slot />
   </span>
@@ -23,25 +23,25 @@ const props = defineProps({
 const variantClasses = computed(() => {
   switch (props.variant) {
     case 'success':
-      return 'bg-success-container text-success border border-success-container'
+      return 'bg-success-container text-on-success-container'
     case 'warning':
-      return 'bg-warning-container text-on-warning-container border border-warning-container'
+      return 'bg-warning-container text-on-warning-container'
     case 'error':
-      return 'bg-error-container text-on-error-container border border-error/20'
+      return 'bg-error-container text-on-error-container'
     case 'secondary':
-      return 'bg-secondary-fixed text-primary border border-secondary/20'
+      return 'bg-secondary-fixed text-on-secondary-fixed'
     case 'neutral':
-      return 'bg-surface-container text-on-surface-variant border border-surface-container-high'
+      return 'bg-surface-container text-on-surface-variant'
     case 'primary':
     default:
-      return 'bg-primary-container text-on-primary'
+      return 'bg-primary-container text-on-primary-container'
   }
 })
 
 const dotClasses = computed(() => {
   switch (props.variant) {
-    case 'success': return 'bg-success '
-    case 'warning': return 'bg-warning '
+    case 'success': return 'bg-success'
+    case 'warning': return 'bg-warning'
     case 'error': return 'bg-error'
     case 'secondary': return 'bg-secondary'
     case 'neutral': return 'bg-on-surface-variant'
@@ -52,10 +52,12 @@ const dotClasses = computed(() => {
 
 const sizeClasses = computed(() => {
   switch (props.size) {
-    case 'xs': return 'px-2 py-0.5 text-[11px]'
-    case 'md': return 'px-3 py-1.5 text-xs'
+    case 'md':
+      return 'px-md py-xs text-sm'
+    case 'xs':
     case 'sm':
-    default: return 'px-2.5 py-1 text-[11px]'
+    default:
+      return 'px-sm py-2xs text-xs'
   }
 })
 

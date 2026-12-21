@@ -215,6 +215,64 @@ class ShareControllerTest extends TestCase
     }
 
     #[Test]
+    public function in_progress_response_includes_saved_photos(): void
+    {
+        $token = Str::random(32);
+        Session::factory()->decorating()->withToken($token)->create([
+            'photos' => [
+                ['cloudinary_id' => 'local-1-1', 'url' => 'data:image/jpeg;base64,AAAA', 'thumbnail_url' => 'data:image/jpeg;base64,AAAA'],
+            ],
+        ]);
+
+        $response = $this->getJson("/api/share/{$token}");
+
+        $response->assertStatus(202)
+            ->assertJsonPath('data.session_status', 'DECORATING')
+            ->assertJsonPath('data.photo_count', 1)
+            ->assertJsonPath('data.photos.0.url', 'data:image/jpeg;base64,AAAA');
+    }
+
+    #[Test]
+    public function response_includes_frame_geometry_from_preset_snapshot(): void
+    {
+        $token = Str::random(32);
+        $geometry = [
+            'url' => 'https://cdn.example.com/frame.png',
+            'layout' => 'sheet',
+            'canvas' => ['layout' => 'full_4r', 'width' => 1200, 'height' => 1800],
+            'slots' => [['x' => 0.04, 'y' => 0.02, 'w' => 0.41, 'h' => 0.18]],
+        ];
+
+        Session::factory()->done()->withToken($token)->create([
+            'preset_snapshot' => ['frame_geometry' => $geometry],
+        ]);
+
+        $this->getJson("/api/share/{$token}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.frame_geometry.url', 'https://cdn.example.com/frame.png')
+            ->assertJsonPath('data.frame_geometry.canvas.width', 1200);
+    }
+
+    #[Test]
+    public function in_progress_response_includes_frame_geometry(): void
+    {
+        $token = Str::random(32);
+
+        Session::factory()->capturing()->withToken($token)->create([
+            'preset_snapshot' => [
+                'frame_geometry' => [
+                    'url' => 'https://cdn.example.com/frame.png',
+                    'slots' => [['x' => 0.04, 'y' => 0.02, 'w' => 0.41, 'h' => 0.18]],
+                ],
+            ],
+        ]);
+
+        $this->getJson("/api/share/{$token}")
+            ->assertStatus(202)
+            ->assertJsonPath('data.frame_geometry.url', 'https://cdn.example.com/frame.png');
+    }
+
+    #[Test]
     public function returns_202_for_decorating_session(): void
     {
         $token = Str::random(32);

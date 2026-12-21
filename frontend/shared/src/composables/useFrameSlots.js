@@ -1,4 +1,4 @@
-const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0))
+export const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0))
 
 export const FRAME_CANVAS = {
   strip_2x6: { ratio: 1 / 3, width: 600, height: 1800, label: 'Strip 2x6in (rasio 1:3)' },
@@ -15,10 +15,10 @@ export const FRAME_TEMPLATES = {
   },
   4: {
     canvas: { width: 1204, height: 1795 },
-    columns: [0.0434, 0.5434],
-    rows: [0.0265, 0.2354, 0.4443, 0.6532],
-    width: 0.4133,
-    height: 0.1839
+    columns: [0.0475, 0.5458],
+    rows: [0.0250, 0.2333, 0.4417, 0.6517],
+    width: 0.4033,
+    height: 0.1833
   }
 }
 
@@ -61,7 +61,7 @@ export function buildSlots(count = 4) {
 }
 
 // Slot dari admin memakai anchor 'top-left'; renderer hanya butuh pembeda top/bottom.
-function geometrySlotList(geometry) {
+export function geometrySlotList(geometry) {
   if (!Array.isArray(geometry?.slots) || geometry.slots.length === 0) return []
 
   return geometry.slots
@@ -101,14 +101,14 @@ export function photoSlotAspect(count = 4, geometry = null) {
   return (template.width * template.canvas.width) / (template.height * template.canvas.height)
 }
 
-export function photoCropRect(sourceWidth, sourceHeight, count = 4, geometry = null) {
+export function photoCropRect(sourceWidth, sourceHeight, count = 4, geometry = null, targetAspect = null) {
   const width = Number(sourceWidth)
   const height = Number(sourceHeight)
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     return { x: 0, y: 0, width: 0, height: 0 }
   }
 
-  const target = photoSlotAspect(count, geometry)
+  const target = Number(targetAspect) > 0 ? Number(targetAspect) : photoSlotAspect(count, geometry)
   const focus = primaryGeometrySlot(geometry)?.focal_point
     || templateSlots(count)[0]?.focal_point
     || { x: 0.5, y: 0.5 }
@@ -202,6 +202,8 @@ export function migrateDecorationElements(elements = [], count = 4, geometry = n
       scale: element.scale == null ? 1 : clamp(element.scale, 0.35, 3),
       rotation: Number(element.rotation) || 0
     }
+    if (!Number.isFinite(Number(normalized.x))) normalized.x = 50
+    if (!Number.isFinite(Number(normalized.y))) normalized.y = 50
 
     if (element.coords === 'abs') return normalized
 
