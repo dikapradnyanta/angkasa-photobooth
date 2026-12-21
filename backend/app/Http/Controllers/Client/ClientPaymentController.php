@@ -146,6 +146,7 @@ class ClientPaymentController extends Controller
 
                 $data = $this->paymentPayload($payment, $payment->isPaid());
                 $data['gateway_error'] = true;
+                $data['session_status'] = $session->status;
 
                 return response()->json(['data' => $data]);
             }
@@ -153,11 +154,13 @@ class ClientPaymentController extends Controller
             // Satu logika settlement dengan webhook & cancel, termasuk revive FAILED/EXPIRED.
             $payments->applyGatewayStatus($payment, $midtransStatus);
             $payment = $payment->fresh() ?? $payment;
+            $session->refresh();
         }
 
-        return response()->json([
-            'data' => $this->paymentPayload($payment, $payment->isPaid(), $midtransStatus),
-        ]);
+        $data = $this->paymentPayload($payment, $payment->isPaid(), $midtransStatus);
+        $data['session_status'] = $session->status;
+
+        return response()->json(['data' => $data]);
     }
 
     private function activePayment(string $sessionId, PaymentStateService $payments): ?Payment

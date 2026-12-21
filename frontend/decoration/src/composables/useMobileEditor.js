@@ -80,14 +80,27 @@ export function useMobileEditor(route, router) {
     if (isLocked.value || isLocking.value) return
     isLocking.value = true
     payment.paymentError.value = ''
+    const goToShare = () => {
+      isLocked.value = true
+      router.push({ name: 'share-download', params: { token: session.shareToken.value } })
+    }
     try {
+      // Setelah lunas, sesi langsung DONE (terminal) dan tautan /share/{token}
+      // sudah aktif 24 jam. Endpoint tulis client menolak sesi terminal dengan
+      // 410 SESSION_ENDED, jadi langsung buka halaman unduh tanpa save/lock.
+      if (payment.sessionStatus.value === 'DONE') {
+        goToShare()
+        return
+      }
       if (!decorationSaved.value) await saveCurrentDecoration()
       await clientApi.lockDecoration(session.shareToken.value)
-      isLocked.value = true
+      goToShare()
       showToast('Dekorasi dikunci. Minta admin booth untuk membuka kembali.', 'success', 5000)
-      // Setelah dekorasi selesai, langsung arahkan ke halaman unduh/berbagi.
-      router.push({ name: 'share-download', params: { token: session.shareToken.value } })
     } catch (e) {
+      if (payment.isPaid.value && e?.payload?.error?.code === 'SESSION_ENDED') {
+        goToShare()
+        return
+      }
       payment.paymentError.value = e?.message || 'Gagal mengunci dekorasi. Coba lagi.'
       showToast(payment.paymentError.value, 'error')
     } finally {

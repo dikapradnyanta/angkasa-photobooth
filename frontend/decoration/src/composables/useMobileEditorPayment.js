@@ -32,6 +32,7 @@ export function useMobileEditorPayment({ clientApi, shareToken, screen }) {
   const isSimulatedQris = computed(() => Boolean(paymentData.value && !paymentData.value.qr_url && !paymentData.value.qr_url_v2))
   const paymentError = ref('')
   const isPaid = ref(false)
+  const sessionStatus = ref('')
   const paymentPollingTimer = ref(null)
   let paymentPollErrors = 0
 
@@ -54,6 +55,7 @@ export function useMobileEditorPayment({ clientApi, shareToken, screen }) {
       const response = await clientApi.paymentStatus(shareToken.value)
       paymentPollErrors = 0
       const data = response?.data || {}
+      if (data.session_status) sessionStatus.value = data.session_status
       if (data.is_paid === true || data.status === 'PAID') {
         isPaid.value = true
         stopPaymentPolling()
@@ -72,6 +74,12 @@ export function useMobileEditorPayment({ clientApi, shareToken, screen }) {
   watch([() => paymentData.value?.qr_string, paymentQrPayload], async ([, payload]) => {
     paymentQrUrl.value = payload ? await qrDataUrl(payload, 224) : ''
   }, { immediate: true })
+
+  // Begitu pembayaran lunas, langsung tampilkan layar pembayaran berhasil
+  // tanpa menunggu pengguna menekan tombol.
+  watch(isPaid, (paid) => {
+    if (paid && screen.value === 'payment') screen.value = 'success'
+  })
 
   watch(screen, async (value) => {
     stopPaymentPolling()
@@ -116,6 +124,7 @@ export function useMobileEditorPayment({ clientApi, shareToken, screen }) {
     isSimulatedQris,
     paymentError,
     isPaid,
+    sessionStatus,
     startPaymentPolling,
     pollPaymentStatus
   }

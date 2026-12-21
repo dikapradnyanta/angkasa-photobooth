@@ -273,7 +273,8 @@ class ClientHandoffFlowTest extends TestCase
         $this->withHeaders($headers)
             ->getJson('/api/client/payments/status')
             ->assertOk()
-            ->assertJsonPath('data.is_paid', true);
+            ->assertJsonPath('data.is_paid', true)
+            ->assertJsonPath('data.session_status', 'DONE');
 
         $this->withHeaders($headers)
             ->getJson('/api/client/session/invoice')
@@ -322,7 +323,8 @@ class ClientHandoffFlowTest extends TestCase
             ->getJson('/api/client/payments/status')
             ->assertOk()
             ->assertJsonPath('data.status', 'PAID')
-            ->assertJsonPath('data.is_paid', true);
+            ->assertJsonPath('data.is_paid', true)
+            ->assertJsonPath('data.session_status', 'DONE');
 
         $this->assertDatabaseHas('payments', [
             'session_id' => (string) $session->_id,
