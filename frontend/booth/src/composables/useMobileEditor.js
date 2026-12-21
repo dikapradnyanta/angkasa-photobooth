@@ -8,8 +8,11 @@ import {
   useMobileEditorSession,
   useMobileEditorNav,
   useMobileEditorDecor,
+  useMobileEditorText,
+  useMobileEditorFilters,
   useMobileEditorSync,
-  useMobileEditorGestures
+  useMobileEditorGestures,
+  useCanvasZoom
 } from '@shared/composables/useMobileEditor'
 import clientApi from '@/api/clientApi'
 
@@ -17,7 +20,12 @@ export function useMobileEditor(route) {
   const session = useMobileEditorSession(route)
   const nav = useMobileEditorNav()
   const decor = useMobileEditorDecor(session.exclusiveStickers)
-  const sync = useMobileEditorSync({ clientApi, ...session, ...nav, ...decor })
+  const text = useMobileEditorText(decor.decorElements, decor.selectedElementId, decor.selectedTextToPlace)
+  const filter = useMobileEditorFilters()
+  const sync = useMobileEditorSync({
+    clientApi, ...session, ...nav, ...decor, ...text, ...filter
+  })
+  const zoom = useCanvasZoom()
 
   useMobileEditorGestures()
 
@@ -36,5 +44,5 @@ export function useMobileEditor(route) {
     nav.screen.value = 'success'
   }
 
-  return { ...session, ...nav, ...decor, ...sync, sendToKiosk }
+  return { ...session, ...nav, ...decor, ...text, ...filter, ...sync, ...zoom, sendToKiosk }
 }

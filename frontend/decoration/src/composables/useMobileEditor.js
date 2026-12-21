@@ -8,8 +8,11 @@ import {
   useMobileEditorSession,
   useMobileEditorNav,
   useMobileEditorDecor,
+  useMobileEditorText,
+  useMobileEditorFilters,
   useMobileEditorSync,
-  useMobileEditorGestures
+  useMobileEditorGestures,
+  useCanvasZoom
 } from '@shared/composables/useMobileEditor'
 import { useMobileEditorPayment } from '@/composables/useMobileEditorPayment'
 import { showToast } from '@/composables/usePhotobooth'
@@ -22,12 +25,17 @@ export function useMobileEditor(route, router) {
   const isLocking = ref(false)
   const decorationSaved = ref(false)
   const decor = useMobileEditorDecor(session.exclusiveStickers, isLocked)
-  const sync = useMobileEditorSync({ clientApi, ...session, ...nav, ...decor, isLocked })
+  const text = useMobileEditorText(decor.decorElements, decor.selectedElementId, decor.selectedTextToPlace)
+  const filter = useMobileEditorFilters()
+  const sync = useMobileEditorSync({
+    clientApi, ...session, ...nav, ...decor, ...text, ...filter, isLocked
+  })
   const payment = useMobileEditorPayment({
     clientApi,
     shareToken: session.shareToken,
     screen: nav.screen
   })
+  const zoom = useCanvasZoom()
 
   useMobileEditorGestures()
 
@@ -77,6 +85,8 @@ export function useMobileEditor(route, router) {
       await clientApi.lockDecoration(session.shareToken.value)
       isLocked.value = true
       showToast('Dekorasi dikunci. Minta admin booth untuk membuka kembali.', 'success', 5000)
+      // Setelah dekorasi selesai, langsung arahkan ke halaman unduh/berbagi.
+      router.push({ name: 'share-download', params: { token: session.shareToken.value } })
     } catch (e) {
       payment.paymentError.value = e?.message || 'Gagal mengunci dekorasi. Coba lagi.'
       showToast(payment.paymentError.value, 'error')
@@ -89,8 +99,11 @@ export function useMobileEditor(route, router) {
     ...session,
     ...nav,
     ...decor,
+    ...text,
+    ...filter,
     ...sync,
     ...payment,
+    ...zoom,
     isLocked,
     isLocking,
     decorationSaved,
