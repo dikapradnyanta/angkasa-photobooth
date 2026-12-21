@@ -25,6 +25,7 @@
         :frame-color="selectedFrame"
         :filter-css="selectedFilter"
         :layout="frameLayout"
+        :is-loading="isLoading"
         @start="screen = 'editor'"
         @session-expired="sessionExpired = true"
       />
@@ -212,14 +213,14 @@
 
       <PaymentScreen
         v-else-if="screen === 'payment'"
-        :qr-data-url="paymentQrUrl"
+        :qr-url="paymentQrUrl"
         :qr-payload="paymentQrPayload"
         :qr-urls="paymentQrUrls"
         :is-simulated-qris="isSimulatedQris"
         :amount="paymentData?.amount_idr || 0"
         :formatted-amount="paymentData?.formatted_amount"
         :is-paid="isPaid"
-        :payment-error="paymentError"
+        :error="paymentError"
         @back="screen = 'preview'"
         @paid="screen = 'success'"
       />
@@ -315,6 +316,7 @@ const {
   filters,
   selectedFilter,
   saveCurrentDecoration,
+  isLoading,
   paymentData,
   paymentQrUrl,
   paymentQrPayload,

@@ -1,6 +1,7 @@
 /**
  * useMobileEditorSync — baca & tulis dekorasi ke backend.
  */
+import { ref } from 'vue'
 import { migrateDecorationElements } from '../useFrameSlots'
 
 export function useMobileEditorSync({
@@ -38,7 +39,18 @@ export function useMobileEditorSync({
   }
 
   // Muat data sesi + dekorasi tersimpan dari backend
+  const isLoading = ref(false)
+
   async function loadSessionData() {
+    isLoading.value = true
+    try {
+      await loadSessionDataInner()
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function loadSessionDataInner() {
     let loadedClientPhotos = false
 
     if (shareToken.value) {
@@ -120,6 +132,7 @@ export function useMobileEditorSync({
   return {
     selectFrame,
     saveCurrentDecoration,
-    loadSessionData
+    loadSessionData,
+    isLoading
   }
 }

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useMobileEditorDecor } from '../../../shared/src/composables/useMobileEditor.js'
 import { useMobileEditorText } from '../../../shared/src/composables/mobile-editor/text.js'
 import { useCanvasZoom } from '../../../shared/src/composables/mobile-editor/zoom.js'
+import { useMobileEditorSync } from '../../../shared/src/composables/mobile-editor/sync.js'
 import { usePrint4RCanvas } from '../../../shared/src/composables/usePrint4RCanvas.js'
 
 describe('useMobileEditorDecor (shared)', () => {
@@ -17,6 +18,12 @@ describe('useMobileEditorDecor (shared)', () => {
     decor.removeDecorElement(id)
     expect(decor.decorElements.value).toHaveLength(0)
     expect(decor.selectedElementId.value).toBe('')
+  })
+
+  it('stiker tanpa titik jatuh ke tengah kanvas', () => {
+    const decor = useMobileEditorDecor(ref([]))
+    decor.addSticker({ src: 'a.svg', name: 'A' })
+    expect(decor.decorElements.value[0]).toMatchObject({ x: 50, y: 50 })
   })
 })
 
@@ -75,6 +82,35 @@ describe('useCanvasZoom (shared)', () => {
     expect(zoom.zoom.value).toBeCloseTo(2.5)
     zoom.resetZoom()
     expect(zoom.zoom.value).toBe(1)
+  })
+})
+
+describe('useMobileEditorSync (shared)', () => {
+  it('menandai loading selama memuat sesi lalu bersih setelah selesai', async () => {
+    let resolveSession
+    const sync = useMobileEditorSync({
+      clientApi: {
+        getSession: vi.fn(() => new Promise(resolve => { resolveSession = resolve })),
+        getDecoration: vi.fn(() => Promise.resolve({ data: { decoration_data: {} } }))
+      },
+      shareToken: ref('token'),
+      selectedFrameId: ref(''),
+      frameGeometry: ref(null),
+      frameOptions: ref([]),
+      sessionId: ref(''),
+      sessionExpiresAt: ref(null),
+      exclusiveStickers: ref([]),
+      photos: ref([]),
+      decorElements: ref([]),
+      stripText: ref(''),
+      selectedFilter: ref('none')
+    })
+
+    const pending = sync.loadSessionData()
+    expect(sync.isLoading.value).toBe(true)
+    resolveSession({ data: {} })
+    await pending
+    expect(sync.isLoading.value).toBe(false)
   })
 })
 
