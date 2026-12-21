@@ -131,6 +131,10 @@ export function useMobileEditorDecor(exclusiveStickers, isLocked = null) {
     addSticker(drag.sticker, point)
   }
 
+  function cancelStickerDrag() {
+    stickerDrag.value = null
+  }
+
   function removeDecorElement(id) {
     const idx = decorElements.value.findIndex(el => el.id === id)
     if (idx !== -1) decorElements.value.splice(idx, 1)
@@ -161,6 +165,7 @@ export function useMobileEditorDecor(exclusiveStickers, isLocked = null) {
     startStickerDrag,
     moveStickerDrag,
     finishStickerDrag,
+    cancelStickerDrag,
     removeDecorElement,
     clearAllStickers
   }

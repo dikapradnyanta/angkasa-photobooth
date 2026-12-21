@@ -35,7 +35,7 @@ export function useMobileEditor(route, router) {
     shareToken: session.shareToken,
     screen: nav.screen
   })
-  const zoom = useCanvasZoom()
+  const zoom = useCanvasZoom({ min: 0.1 })
 
   useMobileEditorGestures()
 

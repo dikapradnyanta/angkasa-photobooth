@@ -67,8 +67,8 @@
                   type="button"
                   aria-label="Perkecil tampilan"
                   class="w-8 h-8 rounded-full border border-rule bg-white flex items-center justify-center text-muted disabled:opacity-40"
-                  :disabled="zoom <= 1"
-                  @click="zoomBy(-0.2)"
+                  :disabled="zoom <= 0.1"
+                  @click="zoomBy(-0.1)"
                 ><span class="material-symbols-outlined text-[16px]">remove</span></button>
                 <span class="text-[10px] font-bold text-muted tabular-nums w-10 text-center">{{ Math.round(zoom * 100) }}%</span>
                 <button
@@ -76,7 +76,7 @@
                   aria-label="Perbesar tampilan"
                   class="w-8 h-8 rounded-full border border-rule bg-white flex items-center justify-center text-muted disabled:opacity-40"
                   :disabled="zoom >= 2.5"
-                  @click="zoomBy(0.2)"
+                  @click="zoomBy(0.1)"
                 ><span class="material-symbols-outlined text-[16px]">add</span></button>
                 <button
                   type="button"
@@ -157,11 +157,15 @@
             @select-frame="selectFrame"
             @update:active-sticker-cat-id="activeStickerCatId = $event"
             @dragStartSticker="({ sticker, event }) => startStickerDrag(sticker, event)"
+            @dragMoveSticker="moveStickerDrag"
+            @dragEndSticker="finishStickerDrag"
+            @dragCancelSticker="cancelStickerDrag"
             @pick-sticker="addSticker"
             @dragStartText="({ preset, event }) => startTextDrag(preset, event)"
             @dragMoveText="moveTextDrag"
             @dragEndText="finishTextDrag"
-            @select-text-preset="applyTextPreset"
+            @dragCancelText="cancelTextDrag"
+            @select-text-preset="onSelectTextPreset"
             @update:text-color="textColor = $event"
             @update:strip-text="stripText = $event"
             @update:custom-text-input="customTextInput = $event"
@@ -229,6 +233,15 @@
         @finish="finishDecoration"
       />
 
+      <!-- Ghost stiker yang diseret dari dock -->
+      <div
+        v-if="stickerDrag?.moved"
+        class="fixed z-[90] pointer-events-none -translate-x-1/2 -translate-y-1/2"
+        :style="{ left: stickerDrag.x + 'px', top: stickerDrag.y + 'px' }"
+      >
+        <img :src="stickerDrag.sticker.src" alt="" class="w-14 h-14 object-contain drop-shadow-md" />
+      </div>
+
       <!-- Ghost preset teks yang sedang diseret dari dock -->
       <div
         v-if="textDrag?.moved"
@@ -281,6 +294,10 @@ const {
   selectedElementId,
   isPlaceMode,
   startStickerDrag,
+  moveStickerDrag,
+  finishStickerDrag,
+  cancelStickerDrag,
+  stickerDrag,
   addSticker,
   handleCanvasClick,
   handleUpdateElement,
@@ -328,9 +345,12 @@ const saveState = ref('idle')
 
 // Seret preset teks dari dock ke kanvas (pola sama dengan kiosk booth).
 const textDrag = ref(null)
+// Click preset setelah drag selesai tidak boleh menambah teks kedua di tengah.
+let suppressPresetClick = false
 
 function startTextDrag(preset, event) {
   if (event.button > 0) return
+  suppressPresetClick = false
   textDrag.value = {
     preset,
     x: event.clientX,
@@ -351,6 +371,11 @@ function moveTextDrag(event) {
   if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 8) drag.moved = true
 }
 
+function cancelTextDrag() {
+  textDrag.value = null
+  suppressPresetClick = true
+}
+
 function finishTextDrag(event) {
   const drag = textDrag.value
   if (!drag) return
@@ -359,6 +384,7 @@ function finishTextDrag(event) {
     event.currentTarget.releasePointerCapture(event.pointerId)
   }
   if (!drag.moved) return
+  suppressPresetClick = true
 
   const canvas = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-print-canvas]')
   if (!canvas) return
@@ -367,6 +393,14 @@ function finishTextDrag(event) {
     x: Math.max(5, Math.min(95, ((event.clientX - rect.left) / rect.width) * 100)),
     y: Math.max(5, Math.min(95, ((event.clientY - rect.top) / rect.height) * 100)),
   })
+}
+
+function onSelectTextPreset(id) {
+  if (suppressPresetClick) {
+    suppressPresetClick = false
+    return
+  }
+  applyTextPreset(id)
 }
 
 function addCustomText() {
