@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { showToast } from '@/composables/usePhotobooth'
-import { photoCropRect, resolveGeometrySlots } from '@/composables/useFrameSlots'
+import { photoCropRect, photoSlotAspect, resolveGeometrySlots } from '@/composables/useFrameSlots'
+import { useFrameArtwork } from '@/composables/useFrameArtwork'
 import {
   CAPTURE_FAILURE_TOAST_COOLDOWN_MS,
   canTriggerCapture,
@@ -53,6 +54,20 @@ export function useKioskCamera({
   const captureObjectPosition = computed(() => {
     const focus = resolveGeometrySlots(frameGeometry.value, 100, 150)[0]?.slot?.focal_point || { x: 0.5, y: 0.5 }
     return `${focus.x * 100}% ${focus.y * 100}%`
+  })
+
+  // Rasio slot foto dihitung dari berkas bingkai asli, bukan dari metadata canvas.
+  // Viewfinder dan hasil jepretan memakai rasio yang sama supaya tidak ada potongan
+  // diam-diam antara yang dilihat pengguna dan foto yang tersimpan.
+  const { artworkSize } = useFrameArtwork(() => frameGeometry.value?.url || '')
+  const slotAspect = computed(() => {
+    const size = artworkSize.value
+    // Sebelum artwork selesai dimuat, pakai rasio template (3:2 landscape) — metadata
+    // canvas bisa tidak sama dengan berkas aslinya dan bikin viewfinder sesaat tegak.
+    if (size.width > 0 && size.height > 0) {
+      return photoSlotAspect(selectedPreset.value?.poses || 4, frameGeometry.value, size)
+    }
+    return photoSlotAspect(selectedPreset.value?.poses || 4, null)
   })
 
   function setVideoElement(el) {
@@ -272,7 +287,7 @@ export function useKioskCamera({
     // readyState < 2 berarti belum ada frame yang bisa digambar (hanya metadata).
     if (isWebcamActive.value && video && video.videoWidth && video.readyState >= 2) {
       // Potong sumber kamera memakai rasio slot 4R yang sama dengan preview besar & kanvas cetak.
-      const crop = photoCropRect(video.videoWidth, video.videoHeight, selectedPreset.value?.poses || 4, frameGeometry.value)
+      const crop = photoCropRect(video.videoWidth, video.videoHeight, selectedPreset.value?.poses || 4, frameGeometry.value, slotAspect.value)
       const canvas = document.createElement('canvas')
       canvas.width = Math.round(crop.width)
       canvas.height = Math.round(crop.height)
@@ -309,7 +324,7 @@ export function useKioskCamera({
     ctx.fillText('MODE DEMO — TANPA KAMERA', source.width / 2, source.height / 2 + 120)
 
     // Potong dengan rasio slot yang sama seperti jepretan webcam.
-    const crop = photoCropRect(source.width, source.height, selectedPreset.value?.poses || 4, frameGeometry.value)
+    const crop = photoCropRect(source.width, source.height, selectedPreset.value?.poses || 4, frameGeometry.value, slotAspect.value)
     const cropWidth = crop.width > 0 ? crop.width : source.width
     const cropHeight = crop.height > 0 ? crop.height : source.height
     const canvas = document.createElement('canvas')
@@ -577,6 +592,7 @@ export function useKioskCamera({
     isWebcamActive,
     isDemoMode,
     captureObjectPosition,
+    slotAspect,
     // action
     setVideoElement,
     startWebcam,

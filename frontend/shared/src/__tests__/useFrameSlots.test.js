@@ -56,6 +56,16 @@ describe('photoSlotAspect', () => {
     const geometry = { canvas: { width: 1200, height: 1800 }, slots: [{ x: 0, y: 0, w: 0, h: 0 }] }
     expect(photoSlotAspect(4, geometry)).toBeCloseTo(1.4758, 4)
   })
+
+  it('memakai ukuran artwork asli saat metadata canvas tidak cocok', () => {
+    // Canvas metadata bilang 600x1800, tapi berkas bingkai aslinya 1200x1800.
+    const geometry = {
+      canvas: { width: 600, height: 1800 },
+      slots: [{ x: 0.0475, y: 0.025, w: 0.4033, h: 0.1833 }]
+    }
+    expect(photoSlotAspect(4, geometry)).toBeCloseTo(0.7334, 4)
+    expect(photoSlotAspect(4, geometry, { width: 1200, height: 1800 })).toBeCloseTo(1.4668, 4)
+  })
 })
 
 describe('photoCropRect', () => {
