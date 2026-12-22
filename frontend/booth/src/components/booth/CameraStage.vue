@@ -34,7 +34,8 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_200px] gap-xl items-start">
       <div
-        class="relative min-w-0 w-full rounded-md overflow-hidden border border-rule bg-primary shadow-card aspect-[16/10] flex items-center justify-center"
+        class="relative min-w-0 w-full rounded-md overflow-hidden border border-rule bg-primary shadow-card flex items-center justify-center"
+        :style="{ aspectRatio: slotAspect }"
       >
         <video
           :ref="setVideoRef"
@@ -248,6 +249,7 @@ defineProps({
   frameGeometry: { type: Object, default: null },
   previewWidth: { type: Number, default: 150 },
   objectPosition: { type: String, default: '50% 50%' },
+  slotAspect: { type: Number, default: 1.476 },
   demoMode: { type: Boolean, default: false },
   setVideoRef: { type: Function, required: true }
 })

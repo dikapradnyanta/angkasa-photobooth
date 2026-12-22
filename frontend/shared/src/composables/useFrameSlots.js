@@ -88,17 +88,22 @@ function primaryGeometrySlot(geometry) {
 }
 
 // Rasio diambil dari slot yang dirender, bukan konstanta terpisah.
-export function photoSlotAspect(count = 4, geometry = null) {
+// `artwork` = ukuran berkas bingkai asli (px). Slot adalah fraksi dari berkas itu,
+// jadi kalau metadata canvas (mis. 600x1800) tidak sama dengan artwork (mis. 1200x1800),
+// rasio slot jadi keliru: hasil jepretan terpotong jauh lebih sempit daripada viewfinder.
+export function photoSlotAspect(count = 4, geometry = null, artwork = null) {
   const template = FRAME_TEMPLATES[normalizePhotoCount(count)]
   const slot = primaryGeometrySlot(geometry)
+  const artWidth = Number(artwork?.width) > 0 ? Number(artwork.width) : 0
+  const artHeight = Number(artwork?.height) > 0 ? Number(artwork.height) : 0
 
   if (slot) {
-    const canvasWidth = Number(geometry?.canvas?.width) > 0 ? Number(geometry.canvas.width) : template.canvas.width
-    const canvasHeight = Number(geometry?.canvas?.height) > 0 ? Number(geometry.canvas.height) : template.canvas.height
+    const canvasWidth = artWidth || (Number(geometry?.canvas?.width) > 0 ? Number(geometry.canvas.width) : template.canvas.width)
+    const canvasHeight = artHeight || (Number(geometry?.canvas?.height) > 0 ? Number(geometry.canvas.height) : template.canvas.height)
     return (slot.w * canvasWidth) / (slot.h * canvasHeight)
   }
 
-  return (template.width * template.canvas.width) / (template.height * template.canvas.height)
+  return (template.width * (artWidth || template.canvas.width)) / (template.height * (artHeight || template.canvas.height))
 }
 
 export function photoCropRect(sourceWidth, sourceHeight, count = 4, geometry = null, targetAspect = null) {
