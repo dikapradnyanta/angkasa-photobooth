@@ -207,10 +207,10 @@ import GaleriShowcase from '@/components/landing/GaleriShowcase.vue'
 import { activeLandingTab } from '@/composables/usePhotobooth'
 import { appUrl, stripTrailingSlash } from '@/config/urls'
 
-import imgStrip1 from '@/assets/landing/strip-1.webp'
-import imgPose1 from '@/assets/landing/pose-1.webp'
-import imgPose3 from '@/assets/landing/pose-3.webp'
-import imgWedding from '@/assets/landing/wedding.webp'
+import imgStep1Pose from '@/assets/landing/step-1-pose.jpg'
+import imgStep2Qr from '@/assets/landing/step-2-qr.jpg'
+import imgStep3Decor from '@/assets/landing/step-3-decor.jpg'
+import imgStep4Print from '@/assets/landing/step-4-print.jpg'
 
 const route = useRoute()
 const router = useRouter()
@@ -227,29 +227,29 @@ const steps = [
     no: '01',
     title: 'Pilih & Berpose',
     desc: 'Sentuh layar kiosk, pilih Strip Klasik atau Grid 2×2, lalu ikuti hitungan kamera.',
-    image: imgStrip1,
-    alt: 'Pilih layout dan berpose di bilik kiosk'
+    image: imgStep1Pose,
+    alt: 'Dua orang berpose di bilik photobooth'
   },
   {
     no: '02',
     title: 'Pindai QR',
     desc: 'Sesi langsung terbuka di browser ponselmu tanpa perlu menginstal aplikasi.',
-    image: imgPose1,
-    alt: 'Pindai QR untuk membuka sesi di ponsel'
+    image: imgStep2Qr,
+    alt: 'Layar kiosk menampilkan kode QR untuk dipindai dari ponsel'
   },
   {
     no: '03',
     title: 'Hias di Ponsel',
     desc: 'Pilih warna frame, tempel stiker, dan tulis catatan singkat dari ponsel sendiri.',
-    image: imgPose3,
-    alt: 'Hias frame dan stiker langsung dari ponsel'
+    image: imgStep3Decor,
+    alt: 'Memilih dan menghias foto langsung dari ponsel'
   },
   {
     no: '04',
     title: 'Bayar & Cetak',
     desc: 'Selesaikan pembayaran QRIS, ambil cetak 4R dari kiosk, dan unduh file HD.',
-    image: imgWedding,
-    alt: 'Bayar QRIS dan ambil cetak 4R instan'
+    image: imgStep4Print,
+    alt: 'Hasil cetak photostrip yang siap dibawa pulang'
   }
 ]
 
