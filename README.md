@@ -268,4 +268,4 @@ Jika pengujian di backend lokal Anda sukses tetapi CI di GitHub Actions gagal (m
 
 ---
 
-*AngkasaBooth — Fase F1 Fondasi | Status: Beta (Development)*
+*AngkasaBooth — Fase F5 Hardening | Status: Beta (Development)*
